@@ -21457,6 +21457,16 @@ components:
           type: number
           format: double
           readOnly: true
+        corrected_avoided_emissions:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        ghg_delta:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
         details:
           type: array
           items:
@@ -21481,6 +21491,7 @@ components:
         - _entity
         - avoided_emissions
         - biofuel
+        - corrected_avoided_emissions
         - created_at
         - credited_entity
         - debited_entity
@@ -21488,6 +21499,7 @@ components:
         - energy
         - export_country
         - from_depot
+        - ghg_delta
         - id
         - sector
         - to_depot
@@ -21737,6 +21749,16 @@ components:
           type: number
           format: double
           readOnly: true
+        corrected_avoided_emissions:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        ghg_delta:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
         year:
           type: integer
           readOnly: true
@@ -21748,11 +21770,13 @@ components:
         - _entity
         - avoided_emissions
         - biofuel
+        - corrected_avoided_emissions
         - created_at
         - credited_entity
         - debited_entity
         - energy
         - from_depot
+        - ghg_delta
         - id
         - sector
         - to_depot
