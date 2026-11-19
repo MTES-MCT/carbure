@@ -17746,6 +17746,10 @@ export enum CropTypeEnum {
   PRIMARY = "PRIMARY",
   INTERMEDIATE = "INTERMEDIATE",
 }
+export enum DebtTypeEnum {
+  VOLUME = "VOLUME",
+  TCO2 = "TCO2",
+}
 export enum DeliveryTypeEnum {
   UNKNOWN = "UNKNOWN",
   RFC = "RFC",
