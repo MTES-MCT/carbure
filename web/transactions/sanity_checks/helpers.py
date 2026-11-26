@@ -252,7 +252,7 @@ def get_prefetched_data(entity=None):
     eps = EPStats.objects.select_related("feedstock", "biofuel").all()
     data["ep"] = {s.feedstock.code + s.biofuel.code: s for s in eps}
 
-    # used as cache in CarbureLot model - recalc reliability score
+    # Certificate existence cache shared across reliability score calculations
     data["checked_certificates"] = {}
 
     data["declarations_by_entity"] = defaultdict(dict)

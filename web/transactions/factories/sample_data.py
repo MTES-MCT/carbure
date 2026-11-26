@@ -15,7 +15,8 @@ from transactions.factories.production_site import (
 )
 from transactions.models.depot import Depot
 from transactions.models.entity_site import EntitySite
-from transactions.sanity_checks.sanity_checks import bulk_sanity_checks, bulk_scoring
+from transactions.sanity_checks.sanity_checks import bulk_sanity_checks
+from transactions.services.reliability_scoring import bulk_scoring
 
 DEMO_YEAR = 2026
 

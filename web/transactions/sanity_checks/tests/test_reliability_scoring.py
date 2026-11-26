@@ -9,7 +9,7 @@ from producers.models import ProductionSiteInput, ProductionSiteOutput
 from transactions.factories.certificate import EntityCertificateFactory, GenericCertificateFactory
 from transactions.models import Depot, EntitySite, ProductionSite
 from transactions.sanity_checks.helpers import get_prefetched_data
-from transactions.sanity_checks.sanity_checks import bulk_scoring
+from transactions.services.reliability_scoring import bulk_scoring, recalc_reliability_score
 
 
 class ReliabilityScoringTest(TestCase):
@@ -64,10 +64,9 @@ class ReliabilityScoringTest(TestCase):
     def score(self, lot):
         """Adapt the current calculation to plain business data.
 
-        When scoring moves out of the model, only this adapter needs to change.
         The scenarios below depend on the grade and criteria, not on ORM objects.
         """
-        entries = lot.recalc_reliability_score(get_prefetched_data())
+        entries = recalc_reliability_score(lot, get_prefetched_data())
         return {
             "grade": lot.data_reliability_score,
             "criteria": {

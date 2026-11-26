@@ -13,7 +13,7 @@ from django.db import transaction  # noqa: E402
 from tqdm import tqdm  # noqa: E402
 
 from core.models import CarbureLot  # noqa: E402
-from transactions.sanity_checks.sanity_checks import bulk_scoring  # noqa: E402
+from transactions.services.reliability_scoring import bulk_scoring  # noqa: E402
 
 
 @transaction.atomic

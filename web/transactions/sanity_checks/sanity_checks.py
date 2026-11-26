@@ -1,9 +1,8 @@
 import traceback
 
-from django.db import transaction
 from django.db.models import QuerySet
 
-from core.models import CarbureLot, CarbureLotReliabilityScore, GenericError
+from core.models import CarbureLot, GenericError
 
 from .biofuel_feedstock import check_deprecated_mp, check_mp_bc_incoherent, check_provenance_mp
 from .certificates import check_certificate_validity
@@ -154,27 +153,6 @@ def bulk_sanity_checks(lots, prefetched_data=None, dry_run=False):
         GenericError.objects.bulk_create(errors, batch_size=1000)
 
     return errors
-
-
-def bulk_scoring(lots, prefetched_data=None):
-    if not prefetched_data:
-        prefetched_data = get_prefetched_data()
-
-    if isinstance(lots, QuerySet):
-        lots = annotate_lots(lots)
-
-    # delete scoring entries for the lots
-    lotids = [lot.id for lot in lots]
-    CarbureLotReliabilityScore.objects.filter(lot_id__in=lotids).delete()
-    # recalc score
-    clrs = []
-    # bulk update lots
-    with transaction.atomic():
-        for lot in lots:
-            clrs_entries = lot.recalc_reliability_score(prefetched_data)
-            clrs += clrs_entries
-        CarbureLot.objects.bulk_update(lots, ["data_reliability_score"])
-        CarbureLotReliabilityScore.objects.bulk_create(clrs)
 
 
 def annotate_lots(lots: QuerySet[CarbureLot]):

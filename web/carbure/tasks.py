@@ -18,7 +18,8 @@ from ml.scripts.calc_ml_score import calc_ml_score
 from ml.scripts.load_data import load_ml_data
 from saf.models.saf_ticket_source import create_ticket_sources_from_lots
 from tiruert.services.operation import OperationService
-from transactions.sanity_checks.sanity_checks import bulk_sanity_checks, bulk_scoring
+from transactions.sanity_checks.sanity_checks import bulk_sanity_checks
+from transactions.services.reliability_scoring import bulk_scoring
 
 
 @db_task()

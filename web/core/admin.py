@@ -42,6 +42,7 @@ from core.models import (
 )
 from core.models.certificate import valid_certificate_scope
 from transactions.sanity_checks.helpers import get_prefetched_data
+from transactions.services.reliability_scoring import recalc_reliability_score
 
 
 def custom_titled_filter(title):
@@ -431,7 +432,7 @@ class CarbureLotAdmin(admin.ModelAdmin):
     def recalc_score(self, request, queryset):
         prefetched_data = get_prefetched_data()
         for lot in queryset:
-            lot.recalc_reliability_score(prefetched_data)
+            recalc_reliability_score(lot, prefetched_data)
             lot.save()
 
     recalc_score.short_description = "Recalculer Note"
