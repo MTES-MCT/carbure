@@ -41,8 +41,7 @@ from core.models import (
     UserRightsRequests,
 )
 from core.models.certificate import valid_certificate_scope
-from transactions.sanity_checks.helpers import get_prefetched_data
-from transactions.services.reliability_scoring import recalc_reliability_score
+from transactions.services.reliability_scoring import get_prefetched_data, recalc_reliability_score
 
 
 def custom_titled_filter(title):
@@ -430,8 +429,9 @@ class CarbureLotAdmin(admin.ModelAdmin):
     regen_carbure_id.short_description = "Regénérer CarbureID"
 
     def recalc_score(self, request, queryset):
-        prefetched_data = get_prefetched_data()
-        for lot in queryset:
+        lots = list(queryset)
+        prefetched_data = get_prefetched_data(lots)
+        for lot in lots:
             recalc_reliability_score(lot, prefetched_data)
             lot.save()
 

@@ -51,5 +51,5 @@ def duplicate_lot(request, *args, **kwargs):
     e.save()
     data = get_prefetched_data(Entity.objects.get(id=entity_id))
     bulk_sanity_checks([lot], data)
-    bulk_scoring([lot], data)
+    bulk_scoring([lot])
     return JsonResponse({"status": "success"})

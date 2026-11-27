@@ -3,8 +3,6 @@ import os
 
 import django
 
-from transactions.sanity_checks.helpers import get_prefetched_data
-
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "carbure.settings")
 django.setup()
 
@@ -24,39 +22,17 @@ def data_reliability_scoring(year, batch):
         CarbureLot.objects.filter(year=year)
         .exclude(lot_status__in=[CarbureLot.DRAFT, CarbureLot.DELETED])
         .order_by("id")
-        .select_related(
-            "carbure_producer",
-            "carbure_supplier",
-            "carbure_client",
-            "added_by",
-            "carbure_production_site",
-            "carbure_production_site__created_by",
-            "carbure_production_site__country",
-            "production_country",
-            "carbure_dispatch_site",
-            "carbure_dispatch_site__country",
-            "dispatch_site_country",
-            "carbure_delivery_site",
-            "carbure_delivery_site__country",
-            "delivery_site_country",
-            "feedstock",
-            "biofuel",
-            "country_of_origin",
-            "parent_stock",
-            "parent_lot",
-        )
     )
 
     print(f"> Found {lots.count()} lots")
 
     paginator = Paginator(lots, batch)
-    prefetched_data = get_prefetched_data()
 
     print(f"> Run scoring for lots (by batches of {batch})")
     for page_number in tqdm(paginator.page_range):
         page = paginator.page(page_number)
         page_lots = page.object_list
-        bulk_scoring(page_lots, prefetched_data)
+        bulk_scoring(page_lots)
 
 
 if __name__ == "__main__":

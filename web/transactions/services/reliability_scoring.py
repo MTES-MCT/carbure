@@ -1,18 +1,64 @@
+from typing import TypedDict
+
 from django.db import transaction
-from django.db.models import QuerySet
 
-from core.models import CarbureLot, CarbureLotReliabilityScore, GenericCertificate
-from transactions.sanity_checks.helpers import PrefetchedData, get_prefetched_data
-from transactions.sanity_checks.sanity_checks import annotate_lots
+from core.models import CarbureLot, CarbureLotReliabilityScore, EntityCertificate, GenericCertificate
+from producers.models import ProductionSiteInput, ProductionSiteOutput
+from transactions.models import EntitySite
 
 
-def bulk_scoring(lots, prefetched_data: PrefetchedData | None = None):
+class ScoringData(TypedDict):
+    validated_certificates: set[tuple[int, str]]
+    registered_feedstocks: set[tuple[int, str]]
+    registered_biofuels: set[tuple[int, str]]
+    registered_delivery_sites: set[tuple[int, int]]
+    certificates: set[str]
+
+
+def get_prefetched_data(lots: list[CarbureLot]) -> ScoringData:
+    """Fetch the membership checks needed by the three criteria that use related data."""
+    entity_ids = {lot.carbure_producer_id for lot in lots} | {lot.carbure_supplier_id for lot in lots}
+    site_ids = {lot.carbure_production_site_id for lot in lots}
+    certificate_ids = {
+        reference for lot in lots for reference in (lot.production_site_certificate, lot.supplier_certificate) if reference
+    }
+
+    return {
+        "validated_certificates": set(
+            EntityCertificate.objects.filter(
+                entity_id__in=entity_ids,
+                certificate__certificate_id__in=certificate_ids,
+                checked_by_admin=True,
+            ).values_list("entity_id", "certificate__certificate_id")
+        ),
+        "registered_feedstocks": set(
+            ProductionSiteInput.objects.filter(
+                production_site_id__in=site_ids,
+            ).values_list("production_site_id", "matiere_premiere_id")
+        ),
+        "registered_biofuels": set(
+            ProductionSiteOutput.objects.filter(
+                production_site_id__in=site_ids,
+            ).values_list("production_site_id", "biocarburant_id")
+        ),
+        "registered_delivery_sites": set(
+            EntitySite.objects.filter(
+                entity_id__in={lot.carbure_client_id for lot in lots},
+                site_id__in={lot.carbure_delivery_site_id for lot in lots},
+            ).values_list("entity_id", "site_id")
+        ),
+        "certificates": set(
+            GenericCertificate.objects.filter(
+                certificate_id__in=certificate_ids,
+            ).values_list("certificate_id", flat=True)
+        ),
+    }
+
+
+def bulk_scoring(lots):
     """Recalculate and persist grades and scoring criteria for the selected lots."""
-    if not prefetched_data:
-        prefetched_data = get_prefetched_data()
-
-    if isinstance(lots, QuerySet):
-        lots = annotate_lots(lots)
+    lots = list(lots)
+    prefetched_data = get_prefetched_data(lots)
 
     lot_ids = [lot.id for lot in lots]
     CarbureLotReliabilityScore.objects.filter(lot_id__in=lot_ids).delete()
@@ -26,7 +72,7 @@ def bulk_scoring(lots, prefetched_data: PrefetchedData | None = None):
         CarbureLotReliabilityScore.objects.bulk_create(score_entries)
 
 
-def recalc_reliability_score(lot: CarbureLot, prefetched_data: PrefetchedData) -> list[CarbureLotReliabilityScore]:
+def recalc_reliability_score(lot: CarbureLot, prefetched_data: ScoringData) -> list[CarbureLotReliabilityScore]:
     """Update the lot's grade in memory and return its unsaved scoring criteria."""
     score_entries = [
         _score_data_source_is_producer(lot),
@@ -42,7 +88,7 @@ def recalc_reliability_score(lot: CarbureLot, prefetched_data: PrefetchedData) -
 
 def _score_data_source_is_producer(lot: CarbureLot) -> CarbureLotReliabilityScore:
     """Award three points when the lot has a known CarbuRe producer."""
-    producer_known = lot.carbure_producer is not None
+    producer_known = lot.carbure_producer_id is not None
 
     return CarbureLotReliabilityScore(
         lot=lot,
@@ -64,18 +110,14 @@ def _score_lot_declared(lot: CarbureLot) -> CarbureLotReliabilityScore:
     )
 
 
-def _score_certificates_validated(lot: CarbureLot, prefetched_data: PrefetchedData) -> CarbureLotReliabilityScore:
+def _score_certificates_validated(lot: CarbureLot, prefetched_data: ScoringData) -> CarbureLotReliabilityScore:
     """Award one point for each entity certificate checked by the administration."""
 
-    def certificate_checked(entity, certificate_id):
-        if entity is None:
-            return False
-        certificate = prefetched_data["entity_certificates"].get(entity.id, {}).get(certificate_id)
-        return certificate is not None and certificate.checked_by_admin
-
     meta = {
-        "producer_certificate_checked": certificate_checked(lot.carbure_producer, lot.production_site_certificate),
-        "supplier_certificate_checked": certificate_checked(lot.carbure_supplier, lot.supplier_certificate),
+        "producer_certificate_checked": (lot.carbure_producer_id, lot.production_site_certificate)
+        in prefetched_data["validated_certificates"],
+        "supplier_certificate_checked": (lot.carbure_supplier_id, lot.supplier_certificate)
+        in prefetched_data["validated_certificates"],
     }
 
     score = 0
@@ -93,19 +135,15 @@ def _score_certificates_validated(lot: CarbureLot, prefetched_data: PrefetchedDa
     )
 
 
-def _score_configuration(lot: CarbureLot, prefetched_data: PrefetchedData) -> CarbureLotReliabilityScore:
+def _score_configuration(lot: CarbureLot, prefetched_data: ScoringData) -> CarbureLotReliabilityScore:
     """Award one point when the production inputs, outputs and delivery site are registered."""
-    meta = {"feedstock_registered": False, "biofuel_registered": False, "delivery_site_registered": False}
-
-    if lot.carbure_production_site:
-        production_site = prefetched_data["production_sites"].get(lot.carbure_production_site.id)
-        if production_site is not None:
-            meta["feedstock_registered"] = lot.feedstock.id in production_site["feedstock_ids"]
-            meta["biofuel_registered"] = lot.biofuel.id in production_site["biofuel_ids"]
-
-    if lot.carbure_delivery_site and lot.carbure_client:
-        client_depots = prefetched_data["depotsbyentity"].get(lot.carbure_client.id, [])
-        meta["delivery_site_registered"] = lot.carbure_delivery_site.depot_id in client_depots
+    meta = {
+        "feedstock_registered": (lot.carbure_production_site_id, lot.feedstock_id)
+        in prefetched_data["registered_feedstocks"],
+        "biofuel_registered": (lot.carbure_production_site_id, lot.biofuel_id) in prefetched_data["registered_biofuels"],
+        "delivery_site_registered": (lot.carbure_client_id, lot.carbure_delivery_site_id)
+        in prefetched_data["registered_delivery_sites"],
+    }
 
     configuration_registered = (
         meta["feedstock_registered"] and meta["biofuel_registered"] and meta["delivery_site_registered"]
@@ -120,20 +158,14 @@ def _score_configuration(lot: CarbureLot, prefetched_data: PrefetchedData) -> Ca
     )
 
 
-def _score_certificates(lot: CarbureLot, prefetched_data: PrefetchedData) -> CarbureLotReliabilityScore:
+def _score_certificates(lot: CarbureLot, prefetched_data: ScoringData) -> CarbureLotReliabilityScore:
     """Award one point when both certificate references are provided and exist in the database."""
-
-    def certificate_exists(certificate_id):
-        checked_certificates = prefetched_data["checked_certificates"]
-        if certificate_id not in checked_certificates:
-            checked_certificates[certificate_id] = GenericCertificate.objects.filter(certificate_id=certificate_id).exists()
-        return checked_certificates[certificate_id]
 
     meta = {
         "producer_certificate_provided": bool(lot.production_site_certificate),
-        "producer_certificate_exists": certificate_exists(lot.production_site_certificate),
+        "producer_certificate_exists": lot.production_site_certificate in prefetched_data["certificates"],
         "supplier_certificate_provided": bool(lot.supplier_certificate),
-        "supplier_certificate_exists": certificate_exists(lot.supplier_certificate),
+        "supplier_certificate_exists": lot.supplier_certificate in prefetched_data["certificates"],
     }
 
     certificates_complete = (

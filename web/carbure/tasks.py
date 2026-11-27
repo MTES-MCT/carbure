@@ -28,8 +28,8 @@ def background_bulk_sanity_checks(lots: QuerySet, prefetched_data: dict | None =
 
 
 @db_task()
-def background_bulk_scoring(lots: QuerySet, prefetched_data: dict | None = None) -> None:
-    bulk_scoring(lots, prefetched_data)
+def background_bulk_scoring(lots: QuerySet) -> None:
+    bulk_scoring(lots)
 
 
 @db_task()

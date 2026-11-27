@@ -8,8 +8,7 @@ from entity.factories.entity import EntityFactory
 from producers.models import ProductionSiteInput, ProductionSiteOutput
 from transactions.factories.certificate import EntityCertificateFactory, GenericCertificateFactory
 from transactions.models import Depot, EntitySite, ProductionSite
-from transactions.sanity_checks.helpers import get_prefetched_data
-from transactions.services.reliability_scoring import bulk_scoring, recalc_reliability_score
+from transactions.services.reliability_scoring import bulk_scoring, get_prefetched_data, recalc_reliability_score
 
 
 class ReliabilityScoringTest(TestCase):
@@ -66,7 +65,7 @@ class ReliabilityScoringTest(TestCase):
 
         The scenarios below depend on the grade and criteria, not on ORM objects.
         """
-        entries = recalc_reliability_score(lot, get_prefetched_data())
+        entries = recalc_reliability_score(lot, get_prefetched_data([lot]))
         return {
             "grade": lot.data_reliability_score,
             "criteria": {
