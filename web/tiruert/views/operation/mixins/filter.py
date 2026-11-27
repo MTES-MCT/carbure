@@ -1,5 +1,6 @@
 from django.db.models import Case, CharField, IntegerField, Value, When
 from django.db.models.functions import Cast, Coalesce, Concat, ExtractMonth, ExtractYear, Substr
+from django_filters.utils import translate_validation
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -73,6 +74,8 @@ class FilterActionMixin:
             query_params.pop(filter)
 
         filterset = self.filterset_class(query_params, queryset=self.get_queryset(), request=request)
+        if not filterset.is_valid():
+            raise translate_validation(filterset.errors)
         queryset = filterset.qs
 
         filters = {
@@ -199,6 +202,8 @@ class FilterActionMixin:
         origin_country_values = query_params.pop("origin_country", [])
 
         filterset = OperationFilterForBalance(query_params, queryset=self.get_queryset(), request=request)
+        if not filterset.is_valid():
+            raise translate_validation(filterset.errors)
         operation_qs = filterset.qs
 
         details_qs = OperationDetail.objects.filter(operation__in=operation_qs)

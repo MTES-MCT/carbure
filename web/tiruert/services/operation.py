@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
+from django_filters.utils import translate_validation
 from rest_framework import serializers
 
 from certificates.models import DoubleCountingRegistration
@@ -222,7 +223,10 @@ class OperationService:
             request.GET.setlist("customs_category", [customs_category])
         else:
             request.GET["customs_category"] = [customs_category]
-        operations = OperationFilterForBalance(request.GET, queryset=Operation.objects.all(), request=request).qs
+        operation_filter = OperationFilterForBalance(request.GET, queryset=Operation.objects.all(), request=request)
+        if not operation_filter.is_valid():
+            raise translate_validation(operation_filter.errors)
+        operations = operation_filter.qs
 
         balance = BalanceService.calculate_balance(
             operations,

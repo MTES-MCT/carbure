@@ -31,6 +31,7 @@ class AcceptActionMixin:
         request=None,
         responses={
             status.HTTP_200_OK: OpenApiResponse(response={"status": "accepted"}, description="Success message"),
+            status.HTTP_403_FORBIDDEN: OpenApiResponse(description="Only the credited entity can accept an operation."),
             status.HTTP_404_NOT_FOUND: OpenApiResponse(response={"detail": "Not found."}, description="Operation not found"),
             status.HTTP_400_BAD_REQUEST: OpenApiResponse(
                 response={"error": AcceptActionMixinErrors.OPERATION_ALREADY_ACCEPTED_VALIDATED}, description="Error message"
@@ -56,9 +57,17 @@ class AcceptActionMixin:
                 {"error": AcceptActionMixinErrors.OPERATION_TYPE_NOT_ALLOWED}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        operation.status = operation_status
-        operation.validation_date = datetime.now()
-        operation.save()
+        if operation.credited_entity_id != request.entity.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        updated = Operation.objects.filter(
+            pk=operation.pk, status=Operation.PENDING, type=operation.type, credited_entity=request.entity
+        ).update(status=operation_status, validation_date=datetime.now())
+        if not updated:
+            return Response(
+                {"error": AcceptActionMixinErrors.OPERATION_ALREADY_ACCEPTED_VALIDATED}, status=status.HTTP_400_BAD_REQUEST
+            )
+
         return Response({"status": "accepted"}, status=status.HTTP_200_OK)
 
     @extend_schema(
