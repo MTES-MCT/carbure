@@ -16,8 +16,12 @@ class DoubleCountingApplicationPermissionTest(TestCase, PermissionTestMixin):
                     [(HasProducerRights | HasDoubleCountingAdminRights)()],
                 ),
                 (
-                    ["check_file", "add", "upload_files", "delete_file"],
+                    ["check_file", "upload_files", "delete_file"],
                     [HasProducerWriteRights()],
+                ),
+                (
+                    ["add"],
+                    [(HasProducerWriteRights | HasDoubleCountingAdminWriteRights)()],
                 ),
                 (
                     ["list_admin", "export", "download_all_documents"],
