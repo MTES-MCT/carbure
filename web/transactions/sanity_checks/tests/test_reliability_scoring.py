@@ -2,13 +2,20 @@ from datetime import date
 from itertools import product
 
 from django.test import TestCase
+from django.urls import reverse
 
-from core.models import Biocarburant, CarbureLot, Entity, GenericCertificate, MatierePremiere
+from core.models import Biocarburant, CarbureLot, Entity, GenericCertificate, MatierePremiere, UserRights
+from core.tests_utils import setup_current_user
 from entity.factories.entity import EntityFactory
 from producers.models import ProductionSiteInput, ProductionSiteOutput
 from transactions.factories.certificate import EntityCertificateFactory, GenericCertificateFactory
 from transactions.models import Depot, EntitySite, ProductionSite
-from transactions.services.reliability_scoring import bulk_scoring, get_prefetched_data, recalc_reliability_score
+from transactions.services.reliability_scoring import (
+    bulk_scoring,
+    get_prefetched_data,
+    get_reliability_score_details,
+    recalc_reliability_score,
+)
 
 
 class ReliabilityScoringTest(TestCase):
@@ -63,13 +70,14 @@ class ReliabilityScoringTest(TestCase):
     def score(self, lot):
         """Adapt the current calculation to plain business data.
 
-        The scenarios below depend on the grade and criteria, not on ORM objects.
+        The scenarios below depend on the grade and criteria.
         """
         entries = recalc_reliability_score(lot, get_prefetched_data([lot]))
         return {
             "grade": lot.data_reliability_score,
             "criteria": {
-                entry.item: {"score": entry.score, "max_score": entry.max_score, "meta": entry.meta} for entry in entries
+                entry["item"]: {"score": entry["score"], "max_score": entry["max_score"], "meta": entry["meta"]}
+                for entry in entries
             },
         }
 
@@ -370,6 +378,61 @@ class ReliabilityScoringTest(TestCase):
         result = self.score(lot)
         self.assertEqual(result["grade"], "A")
         self.assertEqual(result["criteria"]["LOT_DECLARED"]["score"], 1)
+
+    def test_details_use_current_related_data_without_changing_the_stored_grade(self):
+        lot = self.make_lot()
+        lot.save()
+        bulk_scoring([lot])
+        before = CarbureLot.objects.filter(pk=lot.pk).values().get()
+
+        self.supplier_link.checked_by_admin = False
+        self.supplier_link.save()
+        ProductionSiteInput.objects.filter(production_site=self.production_site).delete()
+
+        entries = {entry["item"]: entry for entry in get_reliability_score_details(lot)}
+
+        self.assertEqual(entries["CERTIFICATES_VALIDATED"]["score"], 1)
+        self.assertFalse(entries["CERTIFICATES_VALIDATED"]["meta"]["supplier_certificate_checked"])
+        self.assertEqual(entries["ANOMALIES_CONFIGURATION"]["score"], 0)
+        self.assertFalse(entries["ANOMALIES_CONFIGURATION"]["meta"]["feedstock_registered"])
+        self.assertEqual(lot.data_reliability_score, "A")
+        after = CarbureLot.objects.filter(pk=lot.pk).values().get()
+        self.assertEqual(after, before)
+
+    def test_all_lot_detail_endpoints_recompute_the_breakdown(self):
+        lot = self.make_lot()
+        lot.save()
+        bulk_scoring([lot])
+        admin = EntityFactory(entity_type=Entity.ADMIN)
+        auditor = EntityFactory(entity_type=Entity.AUDITOR)
+        endpoints = (
+            ("transactions-lots-details", self.producer, [(self.producer, UserRights.RW)]),
+            ("admin-controls-lot-details", admin, [(admin, UserRights.ADMIN)]),
+            (
+                "transactions-audit-lot-details",
+                auditor,
+                [(auditor, UserRights.RW), (self.producer, UserRights.AUDITOR)],
+            ),
+        )
+
+        for endpoint, entity, rights in endpoints:
+            with self.subTest(endpoint=endpoint):
+                setup_current_user(self, f"{endpoint}@example.com", "Score reader", "password", rights, is_staff=True)
+                for checked in (True, False):
+                    self.supplier_link.checked_by_admin = checked
+                    self.supplier_link.save()
+
+                    response = self.client.get(reverse(endpoint), {"lot_id": lot.pk, "entity_id": entity.pk})
+
+                    self.assertEqual(response.status_code, 200)
+                    data = response.json()["data"]
+                    self.assertEqual(data["score"], get_reliability_score_details(lot))
+                    self.assertEqual(len(data["score"]), 5)
+                    for entry in data["score"]:
+                        self.assertEqual(set(entry), {"item", "score", "max_score", "meta"})
+                    validation = next(entry for entry in data["score"] if entry["item"] == "CERTIFICATES_VALIDATED")
+                    self.assertEqual(validation["score"], 1 + int(checked))
+                    self.assertEqual(data["lot"]["data_reliability_score"], "A")
 
     def test_bulk_scoring_persists_grades_for_lists_and_querysets(self):
         for use_queryset in (False, True):

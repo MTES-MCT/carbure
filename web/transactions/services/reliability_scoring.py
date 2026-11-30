@@ -1,8 +1,7 @@
+from enum import StrEnum
 from typing import TypedDict
 
-from django.db import transaction
-
-from core.models import CarbureLot, CarbureLotReliabilityScore, EntityCertificate, GenericCertificate
+from core.models import CarbureLot, EntityCertificate, GenericCertificate
 from producers.models import ProductionSiteInput, ProductionSiteOutput
 from transactions.models import EntitySite
 
@@ -13,6 +12,21 @@ class ScoringData(TypedDict):
     registered_biofuels: set[tuple[int, str]]
     registered_delivery_sites: set[tuple[int, int]]
     certificates: set[str]
+
+
+class ScoreType(StrEnum):
+    DATA_SOURCE_IS_PRODUCER = "DATA_SOURCE_IS_PRODUCER"
+    LOT_DECLARED = "LOT_DECLARED"
+    CERTIFICATES_VALIDATED = "CERTIFICATES_VALIDATED"
+    ANOMALIES_CONFIGURATION = "ANOMALIES_CONFIGURATION"
+    ANOMALIES_CERTIFICATES = "ANOMALIES_CERTIFICATES"
+
+
+class ScoreEntry(TypedDict):
+    item: ScoreType
+    max_score: int
+    score: int
+    meta: dict[str, bool] | None
 
 
 def get_prefetched_data(lots: list[CarbureLot]) -> ScoringData:
@@ -56,61 +70,64 @@ def get_prefetched_data(lots: list[CarbureLot]) -> ScoringData:
 
 
 def bulk_scoring(lots):
-    """Recalculate and persist grades and scoring criteria for the selected lots."""
+    """Recalculate and persist only the final grades for the selected lots."""
     lots = list(lots)
+    if not lots:
+        return
     prefetched_data = get_prefetched_data(lots)
 
-    lot_ids = [lot.id for lot in lots]
-    CarbureLotReliabilityScore.objects.filter(lot_id__in=lot_ids).delete()
+    for lot in lots:
+        recalc_reliability_score(lot, prefetched_data)
 
-    with transaction.atomic():
-        score_entries = []
-        for lot in lots:
-            score_entries.extend(recalc_reliability_score(lot, prefetched_data))
-
-        CarbureLot.objects.bulk_update(lots, ["data_reliability_score"])
-        CarbureLotReliabilityScore.objects.bulk_create(score_entries)
+    CarbureLot.objects.bulk_update(lots, ["data_reliability_score"])
 
 
-def recalc_reliability_score(lot: CarbureLot, prefetched_data: ScoringData) -> list[CarbureLotReliabilityScore]:
-    """Update the lot's grade in memory and return its unsaved scoring criteria."""
-    score_entries = [
+def recalc_reliability_score(lot: CarbureLot, prefetched_data: ScoringData) -> list[ScoreEntry]:
+    """Update the lot's grade in memory and return its scoring criteria."""
+    score_entries = get_reliability_score_details(lot, prefetched_data)
+    total_points = sum(entry["score"] for entry in score_entries)
+    lot.data_reliability_score = _grade_for_points(total_points)
+    return score_entries
+
+
+def get_reliability_score_details(lot: CarbureLot, prefetched_data: ScoringData | None = None) -> list[ScoreEntry]:
+    """Compute the current breakdown without changing or persisting the lot's grade."""
+    if prefetched_data is None:
+        prefetched_data = get_prefetched_data([lot])
+    return [
         _score_data_source_is_producer(lot),
         _score_lot_declared(lot),
         _score_certificates_validated(lot, prefetched_data),
         _score_configuration(lot, prefetched_data),
         _score_certificates(lot, prefetched_data),
     ]
-    total_points = sum(entry.score for entry in score_entries)
-    lot.data_reliability_score = _grade_for_points(total_points)
-    return score_entries
 
 
-def _score_data_source_is_producer(lot: CarbureLot) -> CarbureLotReliabilityScore:
+def _score_data_source_is_producer(lot: CarbureLot) -> ScoreEntry:
     """Award three points when the lot has a known CarbuRe producer."""
     producer_known = lot.carbure_producer_id is not None
 
-    return CarbureLotReliabilityScore(
-        lot=lot,
-        item=CarbureLotReliabilityScore.DATA_SOURCE_IS_PRODUCER,
+    return ScoreEntry(
+        item=ScoreType.DATA_SOURCE_IS_PRODUCER,
         max_score=3,
         score=3 if producer_known else 0,
+        meta=None,
     )
 
 
-def _score_lot_declared(lot: CarbureLot) -> CarbureLotReliabilityScore:
+def _score_lot_declared(lot: CarbureLot) -> ScoreEntry:
     """Award one point when the lot is frozen."""
     lot_frozen = lot.lot_status == CarbureLot.FROZEN
 
-    return CarbureLotReliabilityScore(
-        lot=lot,
-        item=CarbureLotReliabilityScore.LOT_DECLARED,
+    return ScoreEntry(
+        item=ScoreType.LOT_DECLARED,
         max_score=1,
         score=1 if lot_frozen else 0,
+        meta=None,
     )
 
 
-def _score_certificates_validated(lot: CarbureLot, prefetched_data: ScoringData) -> CarbureLotReliabilityScore:
+def _score_certificates_validated(lot: CarbureLot, prefetched_data: ScoringData) -> ScoreEntry:
     """Award one point for each entity certificate checked by the administration."""
 
     meta = {
@@ -126,16 +143,15 @@ def _score_certificates_validated(lot: CarbureLot, prefetched_data: ScoringData)
     if meta["supplier_certificate_checked"]:
         score += 1
 
-    return CarbureLotReliabilityScore(
-        lot=lot,
-        item=CarbureLotReliabilityScore.CERTIFICATES_VALIDATED,
+    return ScoreEntry(
+        item=ScoreType.CERTIFICATES_VALIDATED,
         max_score=2,
         score=score,
         meta=meta,
     )
 
 
-def _score_configuration(lot: CarbureLot, prefetched_data: ScoringData) -> CarbureLotReliabilityScore:
+def _score_configuration(lot: CarbureLot, prefetched_data: ScoringData) -> ScoreEntry:
     """Award one point when the production inputs, outputs and delivery site are registered."""
     meta = {
         "feedstock_registered": (lot.carbure_production_site_id, lot.feedstock_id)
@@ -149,16 +165,15 @@ def _score_configuration(lot: CarbureLot, prefetched_data: ScoringData) -> Carbu
         meta["feedstock_registered"] and meta["biofuel_registered"] and meta["delivery_site_registered"]
     )
 
-    return CarbureLotReliabilityScore(
-        lot=lot,
-        item=CarbureLotReliabilityScore.ANOMALIES_CONFIGURATION,
+    return ScoreEntry(
+        item=ScoreType.ANOMALIES_CONFIGURATION,
         max_score=1,
         score=1 if configuration_registered else 0,
         meta=meta,
     )
 
 
-def _score_certificates(lot: CarbureLot, prefetched_data: ScoringData) -> CarbureLotReliabilityScore:
+def _score_certificates(lot: CarbureLot, prefetched_data: ScoringData) -> ScoreEntry:
     """Award one point when both certificate references are provided and exist in the database."""
 
     meta = {
@@ -175,9 +190,8 @@ def _score_certificates(lot: CarbureLot, prefetched_data: ScoringData) -> Carbur
         and meta["supplier_certificate_exists"]
     )
 
-    return CarbureLotReliabilityScore(
-        lot=lot,
-        item=CarbureLotReliabilityScore.ANOMALIES_CERTIFICATES,
+    return ScoreEntry(
+        item=ScoreType.ANOMALIES_CERTIFICATES,
         max_score=1,
         score=1 if certificates_complete else 0,
         meta=meta,
