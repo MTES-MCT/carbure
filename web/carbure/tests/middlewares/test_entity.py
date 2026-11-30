@@ -105,6 +105,16 @@ class EntityMiddlewareTest(SimpleTestCase):
             with self.subTest(path=url):
                 self.assert_rejected_before_view(self.factory.get(url), status.HTTP_403_FORBIDDEN)
 
+    def test_repeated_conflicting_form_ids_without_query_are_forbidden(self):
+        """Reject conflicting repeated form IDs even when no query ID is provided."""
+        requests = [
+            self.factory.post("/", {"entity_id": ["12", "13"]}),
+            self.factory.post("/", "entity_id=12&entity_id=13", content_type="application/x-www-form-urlencoded"),
+        ]
+        for request in requests:
+            with self.subTest(content_type=request.content_type):
+                self.assert_rejected_before_view(request, status.HTTP_403_FORBIDDEN)
+
     def test_present_empty_ids_are_not_ignored(self):
         """Reject an empty ID when the other source contains a nonempty ID."""
         requests = [

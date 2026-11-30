@@ -8,16 +8,12 @@ class EntityMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        query_ids = request.GET.getlist("entity_id")
-        if query_ids:
-            query_id = query_ids[-1]
-            if any(value != query_id for value in query_ids):
-                return HttpResponseForbidden("Conflicting entity_id")
+        entity_ids = set(request.GET.getlist("entity_id")) | set(request.POST.getlist("entity_id"))
 
-            if any(value != query_id for value in request.POST.getlist("entity_id")):
-                return HttpResponseForbidden("Conflicting entity_id")
+        if len(entity_ids) > 1:
+            return HttpResponseForbidden("Conflicting entity_id")
 
-        entity_id = request.POST.get("entity_id", request.GET.get("entity_id")) or None
+        entity_id = next(iter(entity_ids), None)
         request.entity = None
 
         if entity_id and entity_id.isdigit():
