@@ -1,6 +1,7 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
+from edelivery.ebms.converters import UDBConversionError
 from edelivery.management.commands.export_national_scheme_certificates import (
     carbure_entities,
     carbure_entity_certificates,
@@ -114,6 +115,7 @@ class CarbureEntityCertificatesTest(TestCase):
     def setUp(self):
         module = "edelivery.management.commands.export_national_scheme_certificates"
         self.patched_EntityCertificate = patch(f"{module}.EntityCertificate").start()
+        self.patched_CertificateIssuerConverter = patch(f"{module}.CertificateIssuerConverter").start()
         self.patched_valid_certificate_scope = patch(f"{module}.valid_certificate_scope", return_value=True).start()
 
     def tearDown(self):
@@ -180,6 +182,40 @@ class CarbureEntityCertificatesTest(TestCase):
         entities = [EntityFactory.build(name="ENTITY 1")]
         (entity_certificates, _) = carbure_entity_certificates(entities)
         self.assertEqual(["CERT_2"], [ec.certificate.certificate_id for ec in entity_certificates])
+
+    def test_checks_certificate_issuer(self):
+        patched_to_udb = self.patched_CertificateIssuerConverter.return_value.to_udb
+        self.patched_EntityCertificate.all_for_entities_with_valid_national_scheme_certificate.return_value = [
+            MagicMock(**{"certificate.certificate_issuer": "Some issuer"}),
+        ]
+
+        entities = [EntityFactory.build(name="ENTITY 1")]
+        (entity_certificates, _) = carbure_entity_certificates(entities)
+        patched_to_udb.assert_called_with("Some issuer")
+        self.assertEqual(1, len(entity_certificates))
+
+    def test_adds_error_messages_if_unknown_certificate_issuer(self):
+        patched_to_udb = self.patched_CertificateIssuerConverter.return_value.to_udb
+        patched_to_udb.side_effect = [UDBConversionError("Oops"), "UDB_CERTIFICATE_ISSUER_ID"]
+        self.patched_EntityCertificate.all_for_entities_with_valid_national_scheme_certificate.return_value = [
+            MagicMock(name="EC1", **{"certificate.certificate_id": "CERT_1"}),
+            MagicMock(name="EC2", **{"certificate.certificate_id": "CERT_2"}),
+        ]
+
+        entities = [EntityFactory.build(name="ENTITY 1")]
+        (_, errors) = carbure_entity_certificates(entities)
+        self.assertEqual(["Invalid certificate issuer for certificate 'CERT_1': Oops"], errors)
+
+    def test_does_not_keep_entity_certificate_if_unknown_certificate_issuer(self):
+        patched_to_udb = self.patched_CertificateIssuerConverter.return_value.to_udb
+        patched_to_udb.side_effect = UDBConversionError("Oops")
+        self.patched_EntityCertificate.all_for_entities_with_valid_national_scheme_certificate.return_value = [
+            MagicMock(name="EC1")
+        ]
+
+        entities = [EntityFactory.build(name="ENTITY 1")]
+        with self.assertRaises(RuntimeError):
+            carbure_entity_certificates(entities)
 
     def test_adds_encountered_errors_to_previous_errors(self):
         self.patched_EntityCertificate.all_for_entities_with_valid_national_scheme_certificate.return_value = [
