@@ -15,7 +15,7 @@ class AgreementPublicListActionMixin:
     )
     @action(methods=["get"], detail=False, url_path="agreement-public")
     def agreements_public_list(self, request, *args, **kwargs):
-        queryset = DoubleCountingRegistration.objects.all()
+        queryset = DoubleCountingRegistration.objects.exclude(certificate_id=DoubleCountingRegistration.NON_ELIGIBLE_TIRUERT)
         year = datetime.now().year
 
         agreements_active = (
