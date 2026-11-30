@@ -199,6 +199,42 @@ class BiomethaneSupplyInputViewSetTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     ### Tests for DREAL ###
+    def test_admin_red_and_tariff_filters(self):
+        """List can be filtered by the red II status and tariff reference."""
+        setup_current_user(self, "dreal@carbure.local", "DREAL", "gogogo", [(self.dreal, "ADMIN")])
+        EntityScope.objects.create(
+            entity=self.dreal, content_type=ContentType.objects.get_for_model(Department), object_id=self.dept_02.id
+        )
+        BiomethaneContractFactory.create(producer=self.producer_entity_2, tariff_reference="2011")
+        BiomethaneContractFactory.create(producer=self.producer_entity_3, tariff_reference="2023")
+        Entity.objects.filter(pk=self.producer_entity_2.pk).update(is_red_ii=True)
+        Entity.objects.filter(pk=self.producer_entity_3.pk).update(is_red_ii=False)
+        input_2 = create_supply_plan_and_inputs(self.producer_entity_2, 2020, inputs_count=1)[0]
+        input_3 = create_supply_plan_and_inputs(self.producer_entity_3, 2020, inputs_count=1)[0]
+        params = {"entity_id": self.dreal.id, "year": 2020}
+
+        for red, tariff, expected in [
+            ("true", "2011", [input_2.id]),
+            ("false", "2023", [input_3.id]),
+            ("true", "2023", []),
+        ]:
+            with self.subTest(red=red, tariff=tariff):
+                response = self.client.get(self.url_base, {**params, "is_red_ii": red, "tariff_reference": tariff})
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual([row["id"] for row in response.data["results"]], expected)
+
+        response = self.client.get(self.url_base, {**params, "is_red_ii": ["true", "false"]})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertCountEqual([row["id"] for row in response.data["results"]], [input_2.id, input_3.id])
+
+        filters_url = reverse("biomethane-supply-input-filters")
+        response = self.client.get(filters_url, {**params, "filter": "is_red_ii", "tariff_reference": "2023"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json(), [False])
+        response = self.client.get(filters_url, {**params, "filter": "tariff_reference", "is_red_ii": "true"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json(), ["2011"])
+
     def test_list_supply_inputs_success_with_dreal(self):
         """Test successful retrieval of supply inputs with DREAL (only supply inputs from
         the department associated with the DREAL are returned)."""
