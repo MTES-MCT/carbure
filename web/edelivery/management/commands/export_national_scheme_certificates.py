@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand
 from core.models.certificate import valid_certificate_scope
 from core.models.entity import Entity
 from core.models.entity_certificate import EntityCertificate
+from edelivery.ebms.certificate_site import CertificateSite
 from edelivery.ebms.converters import CertificateIssuerConverter, UDBConversionError
 from edelivery.ebms.requests.add_organisation_request import AddOrganisationRequest
 from edelivery.ebms.requests.add_update_certificate_request import AddUpdateCertificateRequest
@@ -17,6 +18,8 @@ def carbure_entities(fetch_all=False, entity_name=None):
     def check_validity(acc, entity):
         try:
             entity.ntr_id()
+            CertificateSite.from_carbure_entity(entity)
+            [CertificateSite.from_carbure_site(s) for s in entity.get_sites()]
             acc[0].append(entity)
         except Exception as e:
             acc[1].append(e.args[0])

@@ -17,7 +17,9 @@ from transactions.factories.certificate import EntityCertificateFactory, Generic
 
 class CarbureEntitiesTest(TestCase):
     def setUp(self):
-        self.patched_Entity = patch("edelivery.management.commands.export_national_scheme_certificates.Entity").start()
+        module = "edelivery.management.commands.export_national_scheme_certificates"
+        self.patched_Entity = patch(f"{module}.Entity").start()
+        self.patched_CertificateSite = patch(f"{module}.CertificateSite").start()
 
     def tearDown(self):
         patch.stopall()
@@ -109,6 +111,31 @@ class CarbureEntitiesTest(TestCase):
         (result, errors) = carbure_entities(fetch_all=True)
         self.assertEqual(["NTR_ID_2"], [e.ntr_id() for e in result])
         self.assertEqual(["Oops"], errors)
+
+    def test_checks_entity_can_be_converted_into_UDB_certificate_site_fragment(self):
+        entity = MagicMock(name="Entity 1", **{"ntr_id.return_value": "NTR_ID_1"})
+        self.patched_Entity.all_currently_certified_under_national_scheme.return_value = [entity]
+        patched_from_carbure_entity = self.patched_CertificateSite.from_carbure_entity
+        patched_from_carbure_entity.side_effect = ValueError("Oops")
+
+        with self.assertRaises(RuntimeError) as context:
+            carbure_entities(fetch_all=True)
+
+        patched_from_carbure_entity.assert_called_with(entity)
+        self.assertEqual("No valid entity found: Oops", context.exception.args[0])
+
+    def test_checks_sites_can_be_converted_into_certificate_site_fragment(self):
+        site = MagicMock(name="Site 1")
+        entity = MagicMock(name="Entity 1", **{"ntr_id.return_value": "NTR_ID_1", "get_sites.return_value": [site]})
+        self.patched_Entity.all_currently_certified_under_national_scheme.return_value = [entity]
+        patched_from_carbure_site = self.patched_CertificateSite.from_carbure_site
+        patched_from_carbure_site.side_effect = ValueError("Oops")
+
+        with self.assertRaises(RuntimeError) as context:
+            carbure_entities(fetch_all=True)
+
+        patched_from_carbure_site.assert_called_with(site)
+        self.assertEqual("No valid entity found: Oops", context.exception.args[0])
 
 
 class CarbureEntityCertificatesTest(TestCase):
