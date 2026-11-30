@@ -4,7 +4,7 @@
 	makemigrations merge-migrations migrate seed ipython \
 	lint lint-fix translate translate-missing \
 	check-diff check-types generate-and-check-types \
-	flush reset-db fallback scalingo-login
+	flush reset-db fallback
 
 -include .env
 export
@@ -99,8 +99,3 @@ flush:
 
 fallback:
 	uv run python fallback/generate.py
-
-scalingo-login:
-	@read -rsp "Token Scalingo : " token && \
-		echo && \
-		scalingo login --api-token="$$token"
