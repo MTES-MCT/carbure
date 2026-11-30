@@ -371,6 +371,7 @@ class DoubleCountApplicationsTest(TestCase):
         return response
 
     def test_production_site_address_mandatory(self):
+        self.production_site.created_by = self.producer
         self.production_site.address = ""
         self.production_site.save()
         response = self.add_file("dc_agreement_application_valid.xlsx")

@@ -20,7 +20,7 @@ from .custom_filters import CustomOrderingFilter
 
 
 class BaseFilter(FilterSet):
-    entity_id = CharFilter(method="filter_entity")
+    entity_id = CharFilter(method="filter_entity", required=True)
     selected_entity_id = NumberFilter(method="ignore")
     operation = MultipleChoiceFilter(
         choices=Operation.OPERATION_TYPES + (("ACQUISITION", "ACQUISITION"),), field_name="type"

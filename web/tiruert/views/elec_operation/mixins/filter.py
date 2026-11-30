@@ -2,6 +2,7 @@ from datetime import timezone
 
 from django.db.models import IntegerField
 from django.db.models.functions import ExtractYear
+from django_filters.utils import translate_validation
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -57,6 +58,8 @@ class FilterActionMixin:
             query_params.pop(filter)
 
         filterset = self.filterset_class(query_params, queryset=self.get_queryset(), request=request)
+        if not filterset.is_valid():
+            raise translate_validation(filterset.errors)
         queryset = filterset.qs
 
         filters = {

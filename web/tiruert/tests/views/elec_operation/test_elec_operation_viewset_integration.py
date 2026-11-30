@@ -1,11 +1,12 @@
 from datetime import datetime, timezone
 from io import BytesIO
+from unittest.mock import patch
 
 import openpyxl
 from django.test import TestCase
 from django.urls import reverse
 
-from core.models import Entity
+from core.models import Entity, UserRights
 from core.tests_utils import setup_current_user
 from tiruert.models import ElecOperation
 
@@ -57,7 +58,123 @@ class ElecOperationViewSetIntegrationTest(TestCase):
         )
 
     def setUp(self):
-        setup_current_user(self, "user@carbure.local", "User", "password", [(self.entity, "ADMIN")])
+        self.user = setup_current_user(self, "user@carbure.local", "User", "password", [(self.entity, "ADMIN")])
+
+    def test_partial_update_requires_write_rights(self):
+        """Only users with write rights can update an operation."""
+        url = reverse("elec-operations-detail", kwargs={"pk": self.teneur_operation.id})
+        for role, expected_status in ((UserRights.RO, 403), (UserRights.RW, 200), (UserRights.ADMIN, 200)):
+            with self.subTest(role=role):
+                UserRights.objects.filter(user=self.user, entity=self.entity).update(role=role)
+                self.teneur_operation.quantity = 50
+                self.teneur_operation.save(update_fields=["quantity"])
+
+                response = self.client.patch(
+                    url,
+                    data={"quantity": 60},
+                    content_type="application/json",
+                    query_params={"entity_id": self.entity.id},
+                )
+
+                self.teneur_operation.refresh_from_db()
+                self.assertEqual(response.status_code, expected_status)
+                self.assertEqual(self.teneur_operation.quantity, 50 if role == UserRights.RO else 60)
+
+    def test_partial_update_allows_producer_without_mac_with_write_rights(self):
+        """A producer with write rights can update an operation without a MAC."""
+        self.entity.entity_type = Entity.PRODUCER
+        self.entity.has_mac = False
+        self.entity.save(update_fields=["entity_type", "has_mac"])
+        url = reverse("elec-operations-detail", kwargs={"pk": self.teneur_operation.id})
+
+        response = self.client.patch(
+            url,
+            data={"quantity": 60},
+            content_type="application/json",
+            query_params={"entity_id": self.entity.id},
+        )
+
+        self.teneur_operation.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.teneur_operation.quantity, 60)
+
+    def test_partial_update_rejects_administration(self):
+        """An administration cannot update another entity's operation."""
+        admin = Entity.objects.create(name="Admin", entity_type=Entity.ADMIN)
+        UserRights.objects.create(user=self.user, entity=admin, role=UserRights.ADMIN)
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+
+        response = self.client.patch(
+            reverse("elec-operations-detail", kwargs={"pk": self.teneur_operation.id}),
+            data={"quantity": 60},
+            content_type="application/json",
+            query_params={"entity_id": admin.id, "selected_entity_id": self.entity.id},
+        )
+
+        self.teneur_operation.refresh_from_db()
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.teneur_operation.quantity, 50)
+
+    def test_detail_action_requires_query_entity_even_with_form_entity(self):
+        """A form entity alone cannot authorize an action requiring a query entity."""
+        response = self.client.post(
+            reverse("elec-operations-accept", kwargs={"pk": self.debit_operation.id}),
+            data={"entity_id": self.entity.id},
+        )
+        self.debit_operation.refresh_from_db()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.debit_operation.status, ElecOperation.PENDING)
+
+    def test_filters_reject_invalid_filterset_data(self):
+        """The filters endpoint rejects invalid filter values."""
+        response = self.client.get(
+            reverse("elec-operations-filters"),
+            {"entity_id": self.entity.id, "filter": "status", "date_to": "invalid"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("date_to", response.data)
+
+    def test_balance_rejects_invalid_filterset_data(self):
+        """The balance endpoint rejects invalid filter values."""
+        response = self.client.get(reverse("elec-operations-balance"), {"entity_id": self.entity.id, "date_to": "invalid"})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("date_to", response.data)
+
+    def test_selected_entity_requires_admin(self):
+        """Non-administrators cannot select another entity for lists or filters."""
+        query = {"entity_id": self.entity.id, "selected_entity_id": self.other_entity.id}
+        for url in (reverse("elec-operations-list"), reverse("elec-operations-filters")):
+            with self.subTest(url=url):
+                response = self.client.get(url, {**query, "filter": "status"})
+                self.assertEqual(response.status_code, 403)
+
+    def test_admin_selected_entity_filters_list_and_filter_options(self):
+        """An administration can filter operations and options by a selected entity."""
+        admin = Entity.objects.create(name="Admin", entity_type=Entity.ADMIN)
+        UserRights.objects.create(user=self.user, entity=admin, role=UserRights.ADMIN)
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        query = {"entity_id": admin.id, "selected_entity_id": self.other_entity.id}
+
+        response = self.client.get(reverse("elec-operations-list"), query)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.data["results"]], [self.other_entity_operation.id])
+
+        response = self.client.get(reverse("elec-operations-filters"), {**query, "filter": "status"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, [ElecOperation.ACCEPTED])
+
+    @patch("tiruert.serializers.elec_operation.ElecOperationService.perform_checks_before_create")
+    def test_create_form_only_stays_scoped_to_authorized_entity(self, _checks):
+        """Create does not use a FilterSet; its serializer still enforces the debited entity."""
+        payload = {"entity_id": self.entity.id, "type": ElecOperation.TENEUR, "quantity": 10}
+        response = self.client.post(reverse("elec-operations-list"), {**payload, "debited_entity": self.other_entity.id})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(ElecOperation.objects.filter(debited_entity=self.other_entity, type=ElecOperation.TENEUR).exists())
+        response = self.client.post(reverse("elec-operations-list"), {**payload, "debited_entity": self.entity.id})
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(ElecOperation.objects.filter(debited_entity=self.entity, quantity=10).exists())
 
     def test_destroy_allows_pending_cession(self):
         """DELETE /elec-operations/:id/ should delete allowed operations."""
@@ -134,6 +251,7 @@ class ElecOperationViewSetIntegrationTest(TestCase):
         self.assertNotIn(recent_operation.id, ids)
 
     def test_export_operations_to_excel_uses_filters_and_ignores_pagination(self):
+        """The Excel export applies filters but is not limited by pagination."""
         url = reverse("elec-operations-export-operations-to-excel")
         response = self.client.get(
             url,

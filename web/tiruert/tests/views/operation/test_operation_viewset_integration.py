@@ -127,6 +127,15 @@ class OperationViewSetIntegrationTest(TestCase):
         self.url = reverse("operations-list")
         self.factory = APIRequestFactory()
 
+    def test_filter_endpoints_reject_invalid_filterset_data(self):
+        for name in ("operations-filters", "operations-filters-balance"):
+            with self.subTest(endpoint=name):
+                response = self.client.get(
+                    reverse(name), {"entity_id": self.entity.id, "filter": "biofuel", "sector": "invalid"}
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("sector", response.data)
+
     def test_list_operations_returns_all_operations(self):
         """Test GET /operations/ returns list of operations."""
         query = {"entity_id": self.entity.id}

@@ -1,3 +1,5 @@
+from django.http import HttpResponseForbidden
+
 from core.models import Entity
 
 
@@ -6,7 +8,12 @@ class EntityMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        entity_id = request.POST.get("entity_id", request.GET.get("entity_id")) or None
+        entity_ids = set(request.GET.getlist("entity_id")) | set(request.POST.getlist("entity_id"))
+
+        if len(entity_ids) > 1:
+            return HttpResponseForbidden("Conflicting entity_id")
+
+        entity_id = next(iter(entity_ids), None)
         request.entity = None
 
         if entity_id and entity_id.isdigit():
