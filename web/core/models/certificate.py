@@ -84,6 +84,7 @@ class GenericCertificate(models.Model):
         db_table = "carbure_certificates"
         indexes = [
             models.Index(fields=["certificate_type"]),
+            models.Index(fields=["certificate_id"]),
         ]
         verbose_name = "CarbureCertificates"
         verbose_name_plural = "CarbureCertificates"
