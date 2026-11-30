@@ -521,6 +521,20 @@ paths:
             type: integer
           description: Authorised entity ID.
           required: true
+        - in: query
+          name: is_red_ii
+          schema:
+            type: array
+            items:
+              type: boolean
+              enum:
+                - "false"
+                - "true"
+          description: |-
+            * `true` - True
+            * `false` - False
+          explode: true
+          style: form
         - name: ordering
           required: false
           in: query
@@ -634,11 +648,26 @@ paths:
             type: string
             enum:
               - department
+              - is_red_ii
               - producer
               - status
               - tariff_reference
           description: Filter string to apply
           required: true
+        - in: query
+          name: is_red_ii
+          schema:
+            type: array
+            items:
+              type: boolean
+              enum:
+                - "false"
+                - "true"
+          description: |-
+            * `true` - True
+            * `false` - False
+          explode: true
+          style: form
         - name: ordering
           required: false
           in: query
@@ -719,6 +748,7 @@ paths:
                 ExampleOfFiltersResponse.:
                   value:
                     - department
+                    - is_red_ii
                     - producer
                     - status
                     - tariff_reference
@@ -2192,6 +2222,20 @@ paths:
               type: string
           explode: true
           style: form
+        - in: query
+          name: is_red_ii
+          schema:
+            type: array
+            items:
+              type: boolean
+              enum:
+                - "false"
+                - "true"
+          description: |-
+            * `true` - True
+            * `false` - False
+          explode: true
+          style: form
         - name: ordering
           required: false
           in: query
@@ -2615,11 +2659,26 @@ paths:
             enum:
               - department
               - feedstock
+              - is_red_ii
               - producer_name
               - source
               - tariff_reference
           description: Filter string to apply
           required: true
+        - in: query
+          name: is_red_ii
+          schema:
+            type: array
+            items:
+              type: boolean
+              enum:
+                - "false"
+                - "true"
+          description: |-
+            * `true` - True
+            * `false` - False
+          explode: true
+          style: form
         - name: ordering
           required: false
           in: query
@@ -2708,9 +2767,9 @@ paths:
                   value:
                     - department
                     - feedstock
+                    - is_red_ii
                     - producer_name
                     - source
-                    - tariff_reference
                   summary: Example of filters response.
           description: ""
   /api/biomethane/supply-input/tariff-coefficient-proportions/:
@@ -17961,7 +18020,11 @@ components:
         - ownership_type
     CreateEntityRequest:
       type: object
-      description: Optional fields for entity creation (DREAL only).
+      description: >-
+        Serializer for entity creation
+
+        With optional site fields for biomethane producers (NOT used for any
+        other entity types).
       properties:
         name:
           type: string
