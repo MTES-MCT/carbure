@@ -49,7 +49,6 @@ class CarbureCertificatesErrors:
 
 class CarbureSanityCheckErrors:
     GHG_REDUC_SUP_100 = "GHG_REDUC_SUP_100"
-    GHG_REDUC_SUP_99 = "GHG_REDUC_SUP_99"
     GHG_REDUC_INF_50 = "GHG_REDUC_INF_50"
     GHG_ETD_0 = "GHG_ETD_0"
     GHG_EP_0 = "GHG_EP_0"

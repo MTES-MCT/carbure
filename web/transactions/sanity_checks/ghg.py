@@ -161,15 +161,11 @@ def check_ghg_reduc(lot: CarbureLot):
     if is_red_ii(lot):
         if lot.ghg_reduction_red_ii >= 100:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_100, lot=lot)
-        elif lot.ghg_reduction_red_ii > 99:
-            return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_99, lot=lot)
         elif lot.ghg_reduction_red_ii < 50:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_INF_50, lot=lot, is_blocking=True)
     else:
         if lot.ghg_reduction >= 100:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_100, lot=lot)
-        elif lot.ghg_reduction > 99:
-            return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_99, lot=lot)
         elif lot.ghg_reduction < 50:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_INF_50, lot=lot, is_blocking=True)
 

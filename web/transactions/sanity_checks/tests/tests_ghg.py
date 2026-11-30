@@ -3,11 +3,11 @@ import datetime
 from django.test import TestCase
 
 from core.carburetypes import CarbureMLGHGErrors, CarbureSanityCheckErrors
-from core.models import Entity, MatierePremiere
+from core.models import CarbureLot, Entity, MatierePremiere
 from ml.models import ETDStats
 from transactions.factories import CarbureLotFactory
 
-from ..ghg import jan2021, oct2015
+from ..ghg import check_ghg_reduc, jan2021, oct2015
 from ..helpers import enrich_lot, get_prefetched_data, has_error, july1st2021
 from ..sanity_checks import sanity_checks
 
@@ -67,23 +67,21 @@ class GhgSanityChecksTest(TestCase):
         error_list = self.run_checks(lot_red_ii)
         assert has_error(error, error_list)
 
-    def test_ghg_reduc_sup_99(self):
-        error = CarbureSanityCheckErrors.GHG_REDUC_SUP_99
+    def test_ghg_reduc_between_99_and_100(self):
+        for delivery_date, reduction_field in (
+            (july1st2021 - datetime.timedelta(days=15), "ghg_reduction"),
+            (july1st2021 + datetime.timedelta(days=15), "ghg_reduction_red_ii"),
+        ):
+            for reduction in (99, 99.9, 99.99):
+                with self.subTest(delivery_date=delivery_date, reduction=reduction):
+                    lot = CarbureLot(
+                        delivery_date=delivery_date,
+                        ghg_reduction=105,
+                        ghg_reduction_red_ii=105,
+                    )
+                    setattr(lot, reduction_field, reduction)
 
-        # prepare a lot for RED II values
-        lot = self.create_lot(
-            delivery_date=july1st2021 + datetime.timedelta(days=15),
-            ghg_reduction_red_ii=95,
-            ghg_reduction=105,  # put a wrong RED I value to confirm it will be ignored
-        )
-
-        error_list = self.run_checks(lot)
-        assert not has_error(error, error_list)
-
-        lot.ghg_reduction_red_ii = 99.9
-
-        error_list = self.run_checks(lot)
-        assert has_error(error, error_list)
+                    self.assertIsNone(check_ghg_reduc(lot))
 
     def test_ghg_reduc_inf_50(self):
         error = CarbureSanityCheckErrors.GHG_REDUC_INF_50

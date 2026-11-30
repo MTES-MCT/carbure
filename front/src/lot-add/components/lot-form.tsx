@@ -559,7 +559,6 @@ const errorsToFields: Record<string, (keyof LotFormValue)[]> = {
   GHG_REDUC_INF_60: ["ghg_reduction", "ghg_reduction_red_ii"],
   GHG_REDUC_INF_65: ["ghg_reduction", "ghg_reduction_red_ii"],
   GHG_REDUC_SUP_100: ["ghg_reduction", "ghg_reduction_red_ii"],
-  GHG_REDUC_SUP_99: ["ghg_reduction", "ghg_reduction_red_ii"],
   INCORRECT_DELIVERY_DATE: ["delivery_date"],
   INCORRECT_DELIVERY_SITE_COUNTRY: ["delivery_site_country"],
   INCORRECT_FORMAT_DELIVERY_DATE: ['delivery_date'],
