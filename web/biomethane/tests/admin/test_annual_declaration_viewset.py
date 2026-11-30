@@ -376,6 +376,41 @@ class BiomethaneAdminAnnualDeclarationViewSetTest(TestCase, FiltersActionTestMix
         self.assertEqual(results[0]["producer"]["id"], self.producer_dept_02.id)
         self.assertEqual(results[0]["status"], BiomethaneAnnualDeclaration.NOT_STARTED)
 
+    def test_search_and_red_filter(self):
+        """List can be filtered by the red II status and search terms."""
+        self.producer_dept_01.is_red_ii = True
+        self.producer_dept_01.save(update_fields=["is_red_ii"])
+
+        for search, red, expected in [
+            ("producteur", "true", [self.producer_dept_01.id]),
+            ("PRODUCTEUR", "false", [self.producer_dept_02.id]),
+            ("02", "true", []),
+        ]:
+            with self.subTest(search=search, red=red):
+                response = self.client.get(
+                    self.admin_declarations_url,
+                    self._list_params(self.dreal.id, search=search, is_red_ii=red),
+                )
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual([row["producer"]["id"] for row in response.json()["results"]], expected)
+
+        response = self.client.get(
+            self.admin_declarations_url,
+            {"entity_id": self.dreal.id, "year": self.current_year, "is_red_ii": ["true", "false"]},
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertCountEqual(
+            [row["producer"]["id"] for row in response.json()["results"]],
+            [self.producer_dept_01.id, self.producer_dept_02.id],
+        )
+        self.assertFilterOptions(
+            BiomethaneAdminAnnualDeclarationViewSet,
+            "is_red_ii",
+            [False, True],
+            params={"year": self.current_year},
+            entity=self.dreal,
+        )
+
     def test_list_applies_five_year_contract_filter_only_for_ademe(self):
         """ADEME only sees producers with contractswhere effective_date year is >= current year - 4."""
         ineligible_effective_date = date(self.current_year - 5, 1, 1)

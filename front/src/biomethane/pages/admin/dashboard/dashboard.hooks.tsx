@@ -14,6 +14,7 @@ import { AnnualDeclarationStatus } from "biomethane/types"
 import { useGetTariffReferenceLabel } from "biomethane/pages/contract/components/contract-infos/contract-infos.hooks"
 import { getDeclarationStatusLabel } from "biomethane/utils"
 import { TariffReference } from "biomethane/pages/contract/types"
+import { normalizeBoolean } from "common/utils/normalizers"
 
 export const useDashboardColumns =
   (): Column<BiomethaneAdminAnnualDeclaration>[] => {
@@ -79,9 +80,12 @@ export const useGetDashboardFilterOptions = (
       [BiomethaneAdminAnnualDeclarationFilters.tariff_reference]:
         t("Arrêté tarifaire"),
       [BiomethaneAdminAnnualDeclarationFilters.department]: t("Départements"),
+      [BiomethaneAdminAnnualDeclarationFilters.is_red_ii]: t("RED"),
     }
 
   const normalizers = {
+    [BiomethaneAdminAnnualDeclarationFilters.is_red_ii]: (value: boolean | string) =>
+      normalizeBoolean(String(value)),
     [BiomethaneAdminAnnualDeclarationFilters.status]: (value: string) => ({
       value,
       label: getDeclarationStatusLabel(value as AnnualDeclarationStatus),

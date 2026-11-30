@@ -26,6 +26,7 @@ class BiomethaneAdminAnnualDeclarationViewSet(GenericViewSet, ListModelMixin, Fi
 
     queryset = Entity.objects.filter(entity_type=Entity.BIOMETHANE_PRODUCER)
     filterset_class = BiomethaneAdminAnnualDeclarationFilter
+    search_fields = ["name"]
     permission_classes = [CanAccessAdminModule]
     serializer_class = BiomethaneAdminAnnualDeclarationSerializer
 
