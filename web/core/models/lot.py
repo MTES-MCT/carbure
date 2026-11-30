@@ -324,41 +324,6 @@ class CarbureLot(models.Model):
         self.update_ghg()
 
 
-class CarbureLotReliabilityScore(models.Model):
-    CUSTOMS_AND_CARBURE_MATCH = "CUSTOMS_AND_CARBURE_MATCH"  # 0 or 4 --- NO META
-    DATA_SOURCE_IS_PRODUCER = "DATA_SOURCE_IS_PRODUCER"  # 0 or 3 --- NO META
-    LOT_DECLARED = "LOT_DECLARED"  # 0 or 1 --- NO META
-
-    CERTIFICATES_VALIDATED = "CERTIFICATES_VALIDATED"  # 0, 1, 2 --- META
-    ANOMALIES_CERTIFICATES = "ANOMALIES_CERTIFICATES"  # 0, 1 --- META
-    ANOMALIES_CONFIGURATION = "ANOMALIES_CONFIGURATION"  # 0, 1 ---META
-
-    SCORE_ITEMS = (
-        (CUSTOMS_AND_CARBURE_MATCH, CUSTOMS_AND_CARBURE_MATCH),
-        (DATA_SOURCE_IS_PRODUCER, DATA_SOURCE_IS_PRODUCER),
-        (LOT_DECLARED, LOT_DECLARED),
-        (ANOMALIES_CERTIFICATES, ANOMALIES_CERTIFICATES),
-        (ANOMALIES_CONFIGURATION, ANOMALIES_CONFIGURATION),
-    )
-
-    lot = models.ForeignKey(CarbureLot, blank=False, null=False, on_delete=models.CASCADE)
-    max_score = models.FloatField(default=1)
-    score = models.FloatField(default=1)
-    item = models.CharField(max_length=32, choices=SCORE_ITEMS, blank=False, null=False, default="Unknown")
-    meta = models.JSONField(blank=True, null=True, default=None)
-
-    def __str__(self):
-        return self.item
-
-    class Meta:
-        db_table = "carbure_lots_scores"
-        indexes = [
-            models.Index(fields=["lot"]),
-        ]
-        verbose_name = "CarbureLotReliabilityScore"
-        verbose_name_plural = "CarbureLotReliabilityScores"
-
-
 class GenericError(models.Model):
     error = models.CharField(max_length=256, null=False, blank=False)
 
