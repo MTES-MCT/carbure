@@ -2,6 +2,7 @@ from datetime import datetime, time
 
 from django.http import Http404
 from django.utils.timezone import make_aware
+from django_filters.utils import translate_validation
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
@@ -178,12 +179,14 @@ class ObjectiveViewSet(UnitMixin, GenericViewSet):
 
         # Operations bounded to the period end date (same logic as ObjectiveSnapshotService.compute)
         date_to = make_aware(datetime.combine(period.end_date, time.max))
-        operations = OperationFilterForBalance(query_params, queryset=Operation.objects.all(), request=request).qs.filter(
-            created_at__lte=date_to
-        )
-        elec_ops = ElecOperationFilterForBalance(
-            query_params, queryset=ElecOperation.objects.all(), request=request
-        ).qs.filter(created_at__lte=date_to)
+        operation_filter = OperationFilterForBalance(query_params, queryset=Operation.objects.all(), request=request)
+        if not operation_filter.is_valid():
+            raise translate_validation(operation_filter.errors)
+        operations = operation_filter.qs.filter(created_at__lte=date_to)
+        elec_filter = ElecOperationFilterForBalance(query_params, queryset=ElecOperation.objects.all(), request=request)
+        if not elec_filter.is_valid():
+            raise translate_validation(elec_filter.errors)
+        elec_ops = elec_filter.qs.filter(created_at__lte=date_to)
 
         return ObjectiveService.build_objectives_result(
             objectives, macs, operations, elec_ops, target_entity_id, period_start, year=query_params.get("year")

@@ -17,7 +17,7 @@ class EntityProducerFilter(FilterSet):
     """
 
     producer_lookup = "producer__id"
-    entity_id = CharFilter(method="filter_by_entity")
+    entity_id = CharFilter(method="filter_by_entity", required=True)
     producer_id = CharFilter(method="ignore")  # for typing purposes only
 
     def filter_by_entity(self, queryset, name, value):

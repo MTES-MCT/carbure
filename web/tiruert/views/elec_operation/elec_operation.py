@@ -54,7 +54,17 @@ class ElecOperationViewSet(ModelViewSet, ActionMixin):
     pagination_class = ElecOperationPagination
 
     def get_permissions(self):
-        if self.action in ["reject", "accept", "create", "destroy", "export_operations_to_excel"]:
+        if self.action == "declare_teneur":
+            return [(HasTiruertWriteRights & HasTiruertRightsBalanceAndOperations)()]
+        if self.action in [
+            "reject",
+            "accept",
+            "create",
+            "update",
+            "partial_update",
+            "destroy",
+            "export_operations_to_excel",
+        ]:
             return [HasTiruertWriteRights()]
         else:
             return [(HasTiruertRightsBalanceAndOperations | TiruertAdminRights)()]

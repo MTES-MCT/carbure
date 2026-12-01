@@ -28,8 +28,7 @@ class NotificationSerializer(serializers.Serializer):
     def __init__(self, *args, **kwargs):
         entity_id = kwargs.pop("entity_id", None)
         super().__init__(*args, **kwargs)
-        if entity_id:
-            self.fields["notification_ids"].queryset = CarbureNotification.objects.filter(dest_id=entity_id)
+        self.fields["notification_ids"].child_relation.queryset = CarbureNotification.objects.filter(dest_id=entity_id)
 
 
 class NotificationViewSet(ListModelMixin, viewsets.GenericViewSet):
@@ -98,12 +97,12 @@ class NotificationViewSet(ListModelMixin, viewsets.GenericViewSet):
     )
     @action(detail=False, methods=["post"], url_path="ack")
     def ack(self, request):
-        entity_id = self.request.query_params.get("entity_id")
+        entity_id = request.entity.id
         serializer = NotificationSerializer(data=request.data, entity_id=entity_id)
         if serializer.is_valid():
             notifications = serializer.validated_data["notification_ids"]
             notification_ids = [notification.id for notification in notifications]
-            CarbureNotification.objects.filter(id__in=notification_ids).update(acked=True)
+            CarbureNotification.objects.filter(id__in=notification_ids, dest_id=entity_id).update(acked=True)
 
             return Response({"status": "success", "updated_count": len(notification_ids)})
 

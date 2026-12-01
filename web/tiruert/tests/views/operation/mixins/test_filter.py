@@ -259,7 +259,9 @@ class FilterBalanceSectorAnnotationTest(TestCase):
         queryset = Operation.objects.filter(id=operation.id)
         self.view.queryset = queryset
         self.view.filterset_class = lambda *args, **kwargs: SimpleNamespace(qs=queryset)
-        request = Request(self.factory.get("/operations/balance/filters/?filter=sector"))
+        django_request = self.factory.get("/operations/balance/filters/", {"filter": "sector", "entity_id": entity.id})
+        django_request.entity = entity
+        request = Request(django_request)
         self.view.request = request
 
         response = self.view.filters_balance(request)

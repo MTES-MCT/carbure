@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -22,6 +20,7 @@ class AcceptActionMixin:
         request=None,
         responses={
             status.HTTP_200_OK: OpenApiResponse(response={"status": "accepted"}, description="Success message"),
+            status.HTTP_403_FORBIDDEN: OpenApiResponse(description="Only the credited entity can accept a cession."),
             status.HTTP_404_NOT_FOUND: OpenApiResponse(
                 response={"error": AcceptActionMixinErrors.OPERATION_NOT_FOUND}, description="Error message"
             ),
@@ -42,15 +41,22 @@ class AcceptActionMixin:
                 {"error": AcceptActionMixinErrors.OPERATION_ALREADY_ACCEPTED_VALIDATED}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        if operation.type == ElecOperation.CESSION:
-            operation.status = ElecOperation.ACCEPTED
-        else:
+        if operation.type != ElecOperation.CESSION:
             return Response(
                 {"error": AcceptActionMixinErrors.OPERATION_TYPE_NOT_ALLOWED}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        operation.validation_date = datetime.now()
-        operation.save()
+        if operation.credited_entity_id != request.entity.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        updated = ElecOperation.objects.filter(
+            pk=operation.pk, status=ElecOperation.PENDING, type=ElecOperation.CESSION, credited_entity=request.entity
+        ).update(status=ElecOperation.ACCEPTED)
+        if not updated:
+            return Response(
+                {"error": AcceptActionMixinErrors.OPERATION_ALREADY_ACCEPTED_VALIDATED}, status=status.HTTP_400_BAD_REQUEST
+            )
+
         return Response({"status": "accepted"}, status=status.HTTP_200_OK)
 
     @extend_schema(
