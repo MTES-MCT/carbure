@@ -76,10 +76,7 @@ class BiomethaneProviderDeclarationSerializer(serializers.Serializer):
         summary = self._get_tariff_summary(obj)
         if summary is None:
             return None
-        tonnages = summary["tonnages"]
-        non_primed = self._non_primed_tonnage(tonnages)
-        proportion = round(non_primed / tonnages["total"] * 100, 2) if tonnages["total"] else 0.0
-        return {**summary["proportions"], "non_primed": proportion}
+        return summary["proportions"]
 
     @extend_schema_field(TariffTonnagesSerializer(allow_null=True))
     def get_tariff_tonnages(self, obj):
@@ -87,10 +84,7 @@ class BiomethaneProviderDeclarationSerializer(serializers.Serializer):
         if summary is None:
             return None
         tonnages = summary["tonnages"]
-        return {
-            **{key: round(value, 2) for key, value in tonnages.items()},
-            "non_primed": round(self._non_primed_tonnage(tonnages), 2),
-        }
+        return {key: round(value, 2) for key, value in tonnages.items()}
 
     @extend_schema_field(serializers.FloatField())
     def get_electricity_consumption(self, obj):
@@ -104,10 +98,6 @@ class BiomethaneProviderDeclarationSerializer(serializers.Serializer):
         if "tariff_coefficient_summaries" not in self.context:
             self.context["tariff_coefficient_summaries"] = compute_tariff_coefficient_summaries_for_declarations([obj])
         return get_tariff_coefficient_summary(obj, self.context["tariff_coefficient_summaries"])
-
-    @staticmethod
-    def _non_primed_tonnage(tonnages):
-        return max(0.0, tonnages["total"] - sum(value for key, value in tonnages.items() if key != "total"))
 
     def _get_energy_metrics(self, obj):
         if "declaration_energies" not in self.context:

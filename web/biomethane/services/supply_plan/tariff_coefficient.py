@@ -61,8 +61,23 @@ def compute_tariff_coefficient_summaries(queryset: QuerySet[BiomethaneSupplyInpu
     Example:
     {
         (42, 2025): {
-            "proportions": {"p1": 50.0, "p2": 10.0, "p3": 0.0, "p": 0.0, "pef": 0.0},
-            "tonnages": {"total": 500.0, "p1": 250.0, "p2": 50.0, "p3": 0.0, "p": 0.0, "pef": 0.0},
+            "proportions": {
+                "p1": 50.0,
+                "p2": 10.0,
+                "p3": 0.0,
+                "p": 0.0,
+                "pef": 0.0,
+                "non_primed": 40.0,
+            },
+            "tonnages": {
+                "total": 500.0,
+                "p1": 250.0,
+                "p2": 50.0,
+                "p3": 0.0,
+                "p": 0.0,
+                "pef": 0.0,
+                "non_primed": 200.0,
+            },
         }
     }
     """
@@ -73,13 +88,15 @@ def compute_tariff_coefficient_summaries(queryset: QuerySet[BiomethaneSupplyInpu
         _annotate_tonnages(queryset)
         .order_by()
         .values("supply_plan__producer_id", "supply_plan__year")
-        .annotate(**_tonnage_aggregates())
+        .annotate(**_tonnage_aggregates(), non_primed=_non_primed_tonnage_aggregate())
     )
     result = {}
     for row in rows:
         tonnages = {"total": row["total"] or 0.0}
         tonnages.update({coeff.lower(): row[coeff.lower()] or 0.0 for coeff in COEFFICIENTS})
+        tonnages["non_primed"] = row["non_primed"] or 0.0
         proportions = {coeff.lower(): _percentage(tonnages[coeff.lower()], tonnages["total"]) for coeff in COEFFICIENTS}
+        proportions["non_primed"] = _percentage(tonnages["non_primed"], tonnages["total"]) if tonnages["total"] else 0.0
         result[(row["supply_plan__producer_id"], row["supply_plan__year"])] = {
             "proportions": proportions,
             "tonnages": tonnages,
@@ -105,7 +122,10 @@ def get_tariff_coefficient_summary(declaration, summaries):
     zeros = {coefficient.lower(): 0.0 for coefficient in COEFFICIENTS}
     return summaries.get(
         (declaration.producer_id, declaration.year),
-        {"proportions": zeros, "tonnages": {"total": 0.0, **zeros}},
+        {
+            "proportions": {**zeros, "non_primed": 0.0},
+            "tonnages": {"total": 0.0, **zeros, "non_primed": 0.0},
+        },
     )
 
 
@@ -134,6 +154,16 @@ def _tonnage_aggregates():
             for coeff in COEFFICIENTS
         },
     }
+
+
+def _non_primed_tonnage_aggregate():
+    return Sum(
+        Case(
+            When(effective_coefficient__in=COEFFICIENTS, then=Value(0.0)),
+            default=F("wet_matter_tonnage"),
+            output_field=FloatField(),
+        )
+    )
 
 
 def _effective_coefficient_subquery():
