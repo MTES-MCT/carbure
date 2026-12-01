@@ -11,6 +11,7 @@ def get_provider_declarations(provider):
         BiomethaneAnnualDeclaration.annotated_objects.filter(producer__biomethane_contract__buyer=provider)
         .select_related("producer__biomethane_contract")
         .select_related("producer__biomethane_production_unit")
+        .select_related("producer__biomethane_injection_site")
         .order_by("year", "producer__name", "id")
     )
 
