@@ -18,11 +18,14 @@ class ListWithObjectPermissionsMixin:
         """
         return first_obj
 
+    def allow_empty_list_without_object_permissions(self):
+        return False
+
     def list(self, request, *args, **kwargs):
         """List objects with object-level permission check on the first result."""
         queryset = self.filter_queryset(self.get_queryset())
         first_obj = queryset.first()
         permission_obj = self.get_permission_object(first_obj)
-        if permission_obj is not None:
+        if first_obj is not None or permission_obj is not None or not self.allow_empty_list_without_object_permissions():
             self.check_object_permissions(request, permission_obj)
         return super().list(request, *args, **kwargs)

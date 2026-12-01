@@ -114,6 +114,15 @@ class BiomethaneSupplyInputViewSetTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data["results"]), 0)
 
+    def test_list_empty_supply_inputs_for_producer_without_contract(self):
+        """A producer can still list their own empty supply plan without a contract."""
+        self.producer_entity.biomethane_contract.delete()
+
+        response = self.client.get(self.url_base, {**self.base_params, "year": 2020})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["results"], [])
+
     def test_list_supply_inputs_success_with_no_supply_plan(self):
         """Test successful retrieval of supply inputs when no existing supply plan"""
         self.supply_input.volume = 100.0
@@ -304,6 +313,43 @@ class BiomethaneSupplyInputViewSetTests(TestCase):
         response = self.client.get(self.url_base, params)
 
         self.assertEqual(response.status_code, 403)
+
+    def test_list_empty_supply_inputs_forbidden_for_out_of_scope_producer_without_contract(self):
+        """An empty targeted list still checks DREAL object permissions without a contract."""
+        setup_current_user(self, "dreal@carbure.local", "DREAL", "gogogo", [(self.dreal, "ADMIN")])
+        params = {"entity_id": self.dreal.id, "producer_id": self.producer_entity_3.id, "year": 2020}
+
+        response = self.client.get(self.url_base, params)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_list_empty_supply_inputs_checks_target_contract(self):
+        """An existing contract remains subject to DREAL department permissions."""
+        setup_current_user(self, "dreal@carbure.local", "DREAL", "gogogo", [(self.dreal, "ADMIN")])
+        for producer in (self.producer_entity_2, self.producer_entity_3):
+            BiomethaneContractFactory.create(producer=producer)
+
+        for producer, expected in (
+            (self.producer_entity_2, status.HTTP_200_OK),
+            (self.producer_entity_3, status.HTTP_403_FORBIDDEN),
+        ):
+            with self.subTest(producer=producer.id):
+                params = {"entity_id": self.dreal.id, "producer_id": producer.id, "year": 2020}
+                response = self.client.get(self.url_base, params)
+                self.assertEqual(response.status_code, expected)
+
+    def test_list_empty_supply_inputs_for_biomethane_external_admin_without_producer(self):
+        """DREAL and ADEME can list an empty filtered global supply plan."""
+        ademe = Entity.objects.create(name="Test ADEME", entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=ademe, right=ExternalAdminRights.ADEME)
+
+        for entity in (self.dreal, ademe):
+            with self.subTest(entity=entity.name):
+                setup_current_user(self, f"{entity.id}@carbure.local", entity.name, "gogogo", [(entity, "ADMIN")])
+                response = self.client.get(self.url_base, {"entity_id": entity.id, "year": 2020})
+
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(response.data["results"], [])
 
     def test_list_supply_inputs_error_with_producer_using_producer_id_param(self):
         """Test that a producer cannot use producer_id param to access another producer's data (IDOR protection)."""
