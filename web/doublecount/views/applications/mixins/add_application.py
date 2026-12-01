@@ -73,7 +73,8 @@ class AddActionMixin:
     @action(methods=["post"], detail=False)
     @transaction.atomic
     def add(self, request, *args, **kwargs):
-        return self.add_application_by_type(request, Entity.ADMIN)
+        entity_type = Entity.PRODUCER if request.entity.entity_type == Entity.PRODUCER else Entity.ADMIN
+        return self.add_application_by_type(request, entity_type)
 
     @staticmethod
     def upload_file_to_s3(s3_path, file, dca, extra_files):
@@ -100,12 +101,13 @@ class AddActionMixin:
         file = serializer.validated_data.get("file")
         extra_files = serializer.validated_data.get("extra_files")
 
+        if production_site.created_by_id is not None and production_site.created_by_id != producer.pk:
+            raise ValidationError({"message": CarbureError.ENTITY_NOT_ALLOWED})
+
         if entity_type == Entity.PRODUCER:
-            entity_id = serializer.validated_data["entity_id"]
-            if producer.id != entity_id:
+            if producer.pk != request.entity.pk or production_site.created_by_id != request.entity.pk:
                 raise ValidationError({"message": CarbureError.ENTITY_NOT_ALLOWED})
-        elif entity_type == Entity.ADMIN:
-            certificate_id_to_link = certificate_id_to_link
+            producer = request.entity
 
         if not production_site.address or not production_site.city or not production_site.postal_code:
             raise ValidationError({"message": DoubleCountingAddError.PRODUCTION_SITE_ADDRESS_UNDEFINED})
@@ -154,35 +156,29 @@ class AddActionMixin:
                 ]
             ),
         )
+        if entity_type == Entity.PRODUCER:
+            identical_replacable_application = identical_replacable_application.filter(producer=request.entity)
 
-        if identical_replacable_application.exists():
-            if should_replace:
-                identical_replacable_application.delete()
-            else:
-                raise ValidationError({"message": DoubleCountingAddError.APPLICATION_ALREADY_EXISTS})
+        if not should_replace and identical_replacable_application.exists():
+            raise ValidationError({"message": DoubleCountingAddError.APPLICATION_ALREADY_EXISTS})
 
         # check if the agreement to link already exists
-        if entity_type == Entity.ADMIN:
-            if certificate_id_to_link:
-                try:
-                    agreement = DoubleCountingRegistration.objects.get(certificate_id=certificate_id_to_link)
-                except Exception:
-                    return Response(
-                        {"message": DoubleCountingAddError.AGREEMENT_NOT_FOUND},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-            else:
-                try:
-                    agreement = DoubleCountingRegistration.objects.get(
-                        production_site=production_site,
-                        valid_from=start,
-                    )
-                    return Response(
-                        {"message": DoubleCountingAddError.AGREEMENT_ALREADY_EXISTS},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                except Exception:
-                    agreement = None
+        if entity_type == Entity.ADMIN and certificate_id_to_link:
+            try:
+                agreement = DoubleCountingRegistration.objects.get(certificate_id=certificate_id_to_link)
+            except (DoubleCountingRegistration.DoesNotExist, DoubleCountingRegistration.MultipleObjectsReturned):
+                return Response(
+                    {"message": DoubleCountingAddError.AGREEMENT_NOT_FOUND},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        elif DoubleCountingRegistration.objects.filter(production_site=production_site, valid_from=start).exists():
+            return Response(
+                {"message": DoubleCountingAddError.AGREEMENT_ALREADY_EXISTS},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if should_replace:
+            identical_replacable_application.delete()
 
         # create application
         dca, created = DoubleCountingApplication.objects.get_or_create(

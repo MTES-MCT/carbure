@@ -17,7 +17,7 @@ from tiruert.models import ElecOperation
 
 
 class BaseFilter(FilterSet):
-    entity_id = CharFilter(method="filter_entity")
+    entity_id = CharFilter(method="filter_entity", required=True)
     selected_entity_id = NumberFilter(method="ignore")
     date_to = DateFilter(field_name="created_at", lookup_expr="lte")
     operation = CharFilter(method="filter_operation")

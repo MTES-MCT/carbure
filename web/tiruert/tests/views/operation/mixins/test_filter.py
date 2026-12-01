@@ -224,7 +224,7 @@ class FilterBalanceSectorAnnotationTest(TestCase):
         self.view = DummyFilterView()
 
     def test_balance_sector_filter_returns_gpl_for_gpl_compatible_biofuel(self):
-        """The balance sector annotation should include GPL_C."""
+        """The balance sector annotation should include GPL."""
         entity = Entity.objects.filter(entity_type=Entity.OPERATOR).first()
         feedstock = MatierePremiere.biofuel.filter(category=MatierePremiere.CONV).first()
         biofuel = Biocarburant.objects.create(
@@ -259,9 +259,11 @@ class FilterBalanceSectorAnnotationTest(TestCase):
         queryset = Operation.objects.filter(id=operation.id)
         self.view.queryset = queryset
         self.view.filterset_class = lambda *args, **kwargs: SimpleNamespace(qs=queryset)
-        request = Request(self.factory.get("/operations/balance/filters/?filter=sector"))
+        django_request = self.factory.get("/operations/balance/filters/", {"filter": "sector", "entity_id": entity.id})
+        django_request.entity = entity
+        request = Request(django_request)
         self.view.request = request
 
         response = self.view.filters_balance(request)
 
-        self.assertEqual(response.data, [Operation.GPL_C])
+        self.assertEqual(response.data, [Operation.GPL])
