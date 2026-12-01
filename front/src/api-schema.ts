@@ -5238,7 +5238,10 @@ export interface components {
              */
             useful_temperature?: number | null;
         };
-        /** @description Optional fields for entity creation (DREAL only). */
+        /**
+         * @description Serializer for entity creation
+         *     With optional site fields for biomethane producers (NOT used for any other entity types).
+         */
         CreateEntityRequest: {
             name: string;
             entity_type?: components["schemas"]["EntityTypeEnum"];
@@ -8329,6 +8332,11 @@ export interface operations {
                 department?: string[];
                 /** @description Authorised entity ID. */
                 entity_id: number;
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -8378,6 +8386,11 @@ export interface operations {
                 entity_id: number;
                 /** @description Filter string to apply */
                 filter: PathsApiBiomethaneAdminAnnualDeclarationsFiltersGetParametersQueryFilter;
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 producer?: string[];
@@ -9489,6 +9502,11 @@ export interface operations {
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 feedstock?: string[];
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -9717,6 +9735,11 @@ export interface operations {
                 feedstock?: string[];
                 /** @description Filter string to apply */
                 filter: PathsApiBiomethaneSupplyInputFiltersGetParametersQueryFilter;
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description Producer entity ID (optional, used by DREAL to filter specific producer). */
@@ -11277,7 +11300,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                used_in_tiruert?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                used_in_tiruert?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 year?: number;
             };
             header?: never;
@@ -11479,7 +11502,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                used_in_tiruert?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                used_in_tiruert?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 year?: number;
             };
             header?: never;
@@ -11682,7 +11705,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -11759,7 +11782,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -11840,7 +11863,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -11913,7 +11936,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -13258,7 +13281,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                has_personal_vehicle_connector?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                has_personal_vehicle_connector?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -13454,7 +13477,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                has_personal_vehicle_connector?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                has_personal_vehicle_connector?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -16925,6 +16948,10 @@ export interface operations {
         };
     };
 }
+export enum PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii {
+    false = "false",
+    true = "true"
+}
 export enum PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryStatus {
     DECLARED = "DECLARED",
     IN_PROGRESS = "IN_PROGRESS",
@@ -16939,6 +16966,7 @@ export enum PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryTariff_re
 }
 export enum PathsApiBiomethaneAdminAnnualDeclarationsFiltersGetParametersQueryFilter {
     department = "department",
+    is_red_ii = "is_red_ii",
     producer = "producer",
     status = "status",
     tariff_reference = "tariff_reference"
@@ -16950,6 +16978,7 @@ export enum PathsApiBiomethaneSupplyInputGetParametersQuerySource {
 export enum PathsApiBiomethaneSupplyInputFiltersGetParametersQueryFilter {
     department = "department",
     feedstock = "feedstock",
+    is_red_ii = "is_red_ii",
     producer_name = "producer_name",
     source = "source",
     tariff_reference = "tariff_reference"
@@ -17062,10 +17091,6 @@ export enum PathsApiElecTransferCertificatesGetParametersQueryOrder_by {
     operator = "operator",
     status = "status",
     transfer_date = "transfer_date"
-}
-export enum PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert {
-    false = "false",
-    true = "true"
 }
 export enum PathsApiElecTransferCertificatesFiltersGetParametersQueryFilter {
     cpo = "cpo",
