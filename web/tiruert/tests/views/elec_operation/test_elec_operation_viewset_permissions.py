@@ -14,11 +14,15 @@ class ElecOperationViewSetPermissionsTest(TestCase, PermissionTestMixin):
             ElecOperationViewSet,
             [
                 (
-                    ["reject", "accept", "create", "destroy", "export_operations_to_excel"],
+                    ["reject", "accept", "create", "update", "partial_update", "destroy", "export_operations_to_excel"],
                     [HasTiruertWriteRights()],
                 ),
                 (
-                    ["list", "retrieve", "update", "partial_update", "filters", "declare_teneur", "balance"],
+                    ["declare_teneur"],
+                    [(HasTiruertWriteRights & HasTiruertRightsBalanceAndOperations)()],
+                ),
+                (
+                    ["list", "retrieve", "filters", "balance"],
                     [(HasTiruertRightsBalanceAndOperations | TiruertAdminRights)()],
                 ),
             ],

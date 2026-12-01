@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
+from rest_framework import status
 
 from core.models import Biocarburant, Entity
 from core.tests_utils import setup_current_user
@@ -77,8 +78,8 @@ class AcceptActionMixinTest(TestCase):
         operation = OperationFactory(
             type=Operation.CESSION,
             status=Operation.PENDING,
-            debited_entity=self.entity,
-            credited_entity=self.other_entity,
+            debited_entity=self.other_entity,
+            credited_entity=self.entity,
         )
         url = reverse("operations-accept", kwargs={"pk": operation.id})
 
@@ -91,6 +92,49 @@ class AcceptActionMixinTest(TestCase):
         self.assertEqual(operation.status, Operation.ACCEPTED)
         self.assertEqual(operation.validation_date, mock_now.date())
 
+    def test_accept_rejects_sender(self):
+        """The sender cannot accept a cession or transfer for its recipient."""
+        for operation_type in (Operation.CESSION, Operation.TRANSFERT):
+            with self.subTest(operation_type=operation_type):
+                operation = OperationFactory(
+                    type=operation_type,
+                    status=Operation.PENDING,
+                    debited_entity=self.entity,
+                    credited_entity=self.other_entity,
+                )
+
+                response = self.client.post(
+                    reverse("operations-accept", kwargs={"pk": operation.id}), query_params=self.base_params
+                )
+
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+                operation.refresh_from_db()
+                self.assertEqual(operation.status, Operation.PENDING)
+                self.assertIsNone(operation.validation_date)
+
+    def test_accept_preserves_recipient_transfer_and_incorporation(self):
+        """The credited entity can still accept transfers and validate incorporations."""
+        for operation_type, expected_status in (
+            (Operation.TRANSFERT, Operation.ACCEPTED),
+            (Operation.INCORPORATION, Operation.VALIDATED),
+        ):
+            with self.subTest(operation_type=operation_type):
+                operation = OperationFactory(
+                    type=operation_type,
+                    status=Operation.PENDING,
+                    debited_entity=self.other_entity if operation_type == Operation.TRANSFERT else None,
+                    credited_entity=self.entity,
+                )
+
+                response = self.client.post(
+                    reverse("operations-accept", kwargs={"pk": operation.id}), query_params=self.base_params
+                )
+
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                operation.refresh_from_db()
+                self.assertEqual(operation.status, expected_status)
+                self.assertIsNotNone(operation.validation_date)
+
     def test_accept_only_allows_pending_status(self):
         """Test POST /operations/:id/accept/ only accepts PENDING operations, rejects all other statuses."""
         for status_value, _status_label in Operation.OPERATION_STATUSES:
@@ -98,8 +142,8 @@ class AcceptActionMixinTest(TestCase):
                 operation = OperationFactory(
                     type=Operation.CESSION,
                     status=status_value,
-                    debited_entity=self.entity,
-                    credited_entity=self.other_entity,
+                    debited_entity=self.other_entity,
+                    credited_entity=self.entity,
                 )
                 url = reverse("operations-accept", kwargs={"pk": operation.id})
 
@@ -113,10 +157,12 @@ class AcceptActionMixinTest(TestCase):
                     self.assertEqual(operation.status, Operation.ACCEPTED)
                     self.assertIsNotNone(operation.validation_date)
                 else:
-                    # All other statuses should return 400
+                    # Credit drafts are hidden from the recipient.
                     response = self.client.post(url, query_params=self.base_params)
-                    self.assertEqual(response.status_code, 400)
-                    self.assertEqual(response.json(), {"error": "OPERATION_ALREADY_ACCEPTED_VALIDATED"})
+                    expected_status = status.HTTP_404_NOT_FOUND if status_value == Operation.DRAFT else 400
+                    self.assertEqual(response.status_code, expected_status)
+                    if status_value != Operation.DRAFT:
+                        self.assertEqual(response.json(), {"error": "OPERATION_ALREADY_ACCEPTED_VALIDATED"})
                     # Operation should not change
                     operation.refresh_from_db()
                     self.assertEqual(operation.status, status_value)
@@ -127,8 +173,8 @@ class AcceptActionMixinTest(TestCase):
         operation = OperationFactory(
             type=Operation.CESSION,
             status=Operation.PENDING,
-            debited_entity=self.entity,
-            credited_entity=self.other_entity,
+            debited_entity=self.other_entity,
+            credited_entity=self.entity,
         )
         url = reverse("operations-accept", kwargs={"pk": operation.id})
 
@@ -251,3 +297,110 @@ class DeclareTeneurActionMixinTest(TestCase):
 
         self.assertEqual(operation1.status, Operation.DECLARED)
         self.assertEqual(operation2.status, Operation.PENDING)  # Unchanged
+
+    def test_declare_teneur_rejects_conflicting_form_entity(self):
+        """A form entity must not authorize declaring another entity's operations."""
+        operation = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.other_entity)
+
+        response = self.client.post(
+            reverse("operations-declare-teneur"),
+            data={"entity_id": self.entity.id},
+            query_params={"entity_id": self.other_entity.id},
+        )
+
+        operation.refresh_from_db()
+        self.assertEqual(operation.status, Operation.PENDING)
+        self.assertIn(response.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN])
+
+    def test_declare_teneur_without_query_entity_does_not_declare_other_entity(self):
+        """A form-only entity must not leave the operation queryset unscoped."""
+        operation = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.other_entity)
+
+        self.client.post(reverse("operations-declare-teneur"), data={"entity_id": self.entity.id})
+
+        operation.refresh_from_db()
+        self.assertEqual(operation.status, Operation.PENDING)
+
+    def test_declare_teneur_without_query_entity_does_not_declare_authorized_entity(self):
+        """A form-only request must not declare operations without a query entity."""
+        operation = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.entity)
+        other = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.other_entity)
+
+        response = self.client.post(reverse("operations-declare-teneur"), data={"entity_id": self.entity.id})
+
+        operation.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(operation.status, Operation.PENDING)
+        self.assertEqual(other.status, Operation.PENDING)
+
+    def test_declare_teneur_rejects_conflicting_repeated_query_entities(self):
+        """Repeated query identifiers must not allow an ambiguous entity selection."""
+        operation = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.entity)
+
+        response = self.client.post(
+            reverse("operations-declare-teneur"),
+            data={"entity_id": self.entity.id},
+            query_params={"entity_id": [self.other_entity.id, self.entity.id]},
+        )
+
+        operation.refresh_from_db()
+        self.assertEqual(operation.status, Operation.PENDING)
+        self.assertIn(response.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN])
+
+    def test_declare_teneur_json_entity_does_not_override_query(self):
+        operation = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.entity)
+        other = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.other_entity)
+
+        response = self.client.post(
+            reverse("operations-declare-teneur"),
+            data={"entity_id": self.other_entity.id},
+            content_type="application/json",
+            query_params={"entity_id": self.entity.id},
+        )
+
+        operation.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(operation.status, Operation.DECLARED)
+        self.assertEqual(other.status, Operation.PENDING)
+
+    def test_declare_teneur_rejects_invalid_query_with_json(self):
+        """A JSON body cannot supply a missing or invalid authorization entity."""
+        cases = [
+            ({"entity_id": [self.other_entity.id, self.entity.id]}, self.entity.id),
+            ({}, self.entity.id),
+            ({"entity_id": "not-an-id"}, self.entity.id),
+        ]
+        for query_params, body_entity in cases:
+            with self.subTest(query_params=query_params, body_entity=body_entity):
+                operation = OperationFactory(type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.entity)
+                response = self.client.post(
+                    reverse("operations-declare-teneur"),
+                    data={"entity_id": body_entity},
+                    content_type="application/json",
+                    query_params=query_params,
+                )
+
+                operation.refresh_from_db()
+                self.assertEqual(operation.status, Operation.PENDING)
+                self.assertIn(response.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN])
+
+    def test_declare_teneur_rejects_empty_or_invalid_query_entity(self):
+        """A valid form entity must not bypass validation of the query entity."""
+        self.client.raise_request_exception = False
+
+        for entity_id in ["", "not-an-id"]:
+            with self.subTest(entity_id=entity_id):
+                operation = OperationFactory(
+                    type=Operation.TENEUR, status=Operation.PENDING, debited_entity=self.other_entity
+                )
+                response = self.client.post(
+                    reverse("operations-declare-teneur"),
+                    data={"entity_id": self.entity.id},
+                    query_params={"entity_id": entity_id},
+                )
+
+                operation.refresh_from_db()
+                self.assertEqual(operation.status, Operation.PENDING)
+                self.assertIn(response.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN])

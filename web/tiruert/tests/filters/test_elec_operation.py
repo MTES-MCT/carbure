@@ -3,11 +3,11 @@ from unittest.mock import Mock
 
 from django.db.models import Q
 from django.http import QueryDict
-from django.test import RequestFactory, SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from rest_framework.exceptions import PermissionDenied
 
 from core.models import Entity
-from tiruert.filters.elec_operation import ElecOperationFilter
+from tiruert.filters.elec_operation import ElecOperationFilter, ElecOperationFilterForBalance
 from tiruert.models import ElecOperation
 
 
@@ -148,3 +148,14 @@ class ElecOperationFilterTest(SimpleTestCase):
 
         with self.assertRaises(PermissionDenied):
             filter_set.filter_entity(self.queryset, "entity_id", "1")
+
+
+class ElecOperationFilterValidationTest(TestCase):
+    def test_both_filtersets_require_entity_id_when_validated(self):
+        """Both filters reject missing or empty entity IDs."""
+        for filter_class in (ElecOperationFilter, ElecOperationFilterForBalance):
+            for query in ("", "entity_id="):
+                with self.subTest(filter_class=filter_class, query=query):
+                    filter_set = filter_class(QueryDict(query), queryset=ElecOperation.objects.all())
+                    self.assertFalse(filter_set.is_valid())
+                    self.assertIn("entity_id", filter_set.errors)

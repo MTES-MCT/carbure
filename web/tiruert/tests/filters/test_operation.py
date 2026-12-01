@@ -281,6 +281,16 @@ class OperationFilterTest(TestCase):
         self.assertEqual(result, annotated_queryset)
 
 
+class OperationFilterValidationTest(TestCase):
+    def test_both_filtersets_require_entity_id_when_validated(self):
+        for filter_class in (OperationFilter, OperationFilterForBalance):
+            for query in ("", "entity_id="):
+                with self.subTest(filter_class=filter_class, query=query):
+                    filterset = filter_class(QueryDict(query), queryset=Operation.objects.all())
+                    self.assertFalse(filterset.is_valid())
+                    self.assertIn("entity_id", filterset.errors)
+
+
 class OperationFilterForBalanceTest(TestCase):
     """Unit tests for OperationFilterForBalance."""
 

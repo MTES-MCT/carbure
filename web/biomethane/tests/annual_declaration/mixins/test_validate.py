@@ -82,3 +82,28 @@ class ValidateAnnualDeclarationAPITests(TestCase):
         response = self.client.post(self.validate_url, query_params=self.base_params)
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    @mock.patch(
+        "biomethane.services.annual_declaration.BiomethaneAnnualDeclarationService.is_declaration_complete",
+        return_value=True,
+    )
+    def test_validate_requires_query_entity(self, mock_is_complete):
+        """A form entity alone cannot authorize declaration validation."""
+        other_producer = Entity.objects.create(name="Other Producer", entity_type=Entity.BIOMETHANE_PRODUCER)
+        declaration = BiomethaneAnnualDeclaration.objects.create(
+            producer=other_producer,
+            year=BiomethaneAnnualDeclarationService.get_current_declaration_year(),
+            status=BiomethaneAnnualDeclaration.IN_PROGRESS,
+            submission_date=None,
+        )
+
+        response = self.client.post(
+            self.validate_url,
+            data={"entity_id": self.producer_entity.id},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        mock_is_complete.assert_not_called()
+        declaration.refresh_from_db()
+        self.assertEqual(declaration.status, BiomethaneAnnualDeclaration.IN_PROGRESS)
+        self.assertIsNone(declaration.submission_date)

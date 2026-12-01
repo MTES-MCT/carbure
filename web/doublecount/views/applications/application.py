@@ -43,7 +43,9 @@ class ApplicationViewSet(ActionMixin, RetrieveModelMixin, UpdateModelMixin, Gene
         return super().get_serializer_class()
 
     def get_permissions(self):
-        if self.action in ["check_file", "add", "upload_files", "delete_file"]:
+        if self.action == "add":
+            return [(HasProducerWriteRights | HasDoubleCountingAdminWriteRights)()]
+        if self.action in ["check_file", "upload_files", "delete_file"]:
             return [HasProducerWriteRights()]
         if self.action in ["list_admin", "export", "download_all_documents"]:
             return [HasDoubleCountingAdminRights()]

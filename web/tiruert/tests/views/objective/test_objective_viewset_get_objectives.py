@@ -1,5 +1,5 @@
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.core.cache import cache
 from django.test import TestCase
@@ -8,7 +8,8 @@ from rest_framework import status
 
 from core.models import Entity
 from core.tests_utils import setup_current_user
-from tiruert.models import ObjectiveSnapshot
+from tiruert.factories import ElecOperationFactory
+from tiruert.models import ElecOperation, ObjectiveSnapshot
 from tiruert.services.objective_snapshot import ObjectiveSnapshotService
 
 OBJECTIVES_URL = reverse("get-objectives")
@@ -118,6 +119,31 @@ class ObjectiveViewSetAdminAggregatedTest(TestCase):
         response = self.client.get(SNAPSHOT_BALANCE_URL, {"entity_id": self.admin_entity.id, "year": 2025})
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_admin_selected_entity_filters_electric_objectives(self):
+        """The direct electric filter honors the admin's selected entity."""
+        selected = Entity.objects.create(name="Selected", entity_type=Entity.OPERATOR, is_tiruert_liable=True)
+        other = Entity.objects.create(name="Other", entity_type=Entity.OPERATOR)
+        own = ElecOperationFactory.create_teneur(selected, status=ElecOperation.PENDING, quantity=10)
+        ElecOperationFactory.create_teneur(other, status=ElecOperation.PENDING, quantity=10)
+        period = MagicMock(start_date=date(2025, 1, 1), end_date=date(2030, 12, 31))
+        with (
+            patch(
+                "tiruert.views.objective.objective.DeclarationPeriodService.get_current_declaration_year", return_value=2025
+            ),
+            patch("tiruert.views.objective.objective.DeclarationPeriodService.get_period_by_year", return_value=period),
+            patch("tiruert.views.objective.objective.ObjectiveViewSet.filter_queryset") as objectives,
+            patch("tiruert.views.objective.objective.MacFilter") as mac_filter,
+            patch("tiruert.views.objective.objective.ObjectiveService.build_objectives_result", return_value=None) as build,
+        ):
+            objectives.return_value.exists.return_value = True
+            mac_filter.return_value.qs.exists.return_value = True
+            response = self.client.get(
+                OBJECTIVES_URL, {"entity_id": self.admin_entity.id, "selected_entity_id": selected.id, "year": 2025}
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(list(build.call_args.args[3]), [own])
+
 
 class ObjectiveViewSetOperatorTest(TestCase):
     """Integration tests verifying operators do not go through the admin aggregated path."""
@@ -134,6 +160,49 @@ class ObjectiveViewSetOperatorTest(TestCase):
     def setUp(self):
         cache.clear()
         setup_current_user(self, "op@carbure.local", "Op", "password", [(self.operator_entity, "RW")])
+
+    def test_invalid_electric_filter_is_rejected_before_objectives_calculation(self):
+        """The direct electric FilterSet access must validate all its parameters."""
+        period = MagicMock(start_date=date(2025, 1, 1), end_date=date(2025, 12, 31))
+        with (
+            patch(
+                "tiruert.views.objective.objective.DeclarationPeriodService.get_current_declaration_year", return_value=2025
+            ),
+            patch("tiruert.views.objective.objective.DeclarationPeriodService.get_period_by_year", return_value=period),
+            patch("tiruert.views.objective.objective.ObjectiveViewSet.filter_queryset") as objectives,
+            patch("tiruert.views.objective.objective.MacFilter") as mac_filter,
+            patch("tiruert.views.objective.objective.ObjectiveService.build_objectives_result") as build,
+        ):
+            objectives.return_value.exists.return_value = True
+            mac_filter.return_value.qs.exists.return_value = True
+            response = self.client.get(
+                OBJECTIVES_URL, {"entity_id": self.operator_entity.id, "year": 2025, "date_to": "invalid"}
+            )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("date_to", response.data)
+        build.assert_not_called()
+
+    def test_electric_operations_are_filtered_for_objectives(self):
+        """The direct FilterSet path passes only the authorized entity's operations."""
+        own = ElecOperationFactory.create_teneur(self.operator_entity, status=ElecOperation.PENDING, quantity=10)
+        other = Entity.objects.create(name="Other", entity_type=Entity.OPERATOR)
+        ElecOperationFactory.create_teneur(other, status=ElecOperation.PENDING, quantity=10)
+        period = MagicMock(start_date=date(2025, 1, 1), end_date=date(2030, 12, 31))
+        with (
+            patch(
+                "tiruert.views.objective.objective.DeclarationPeriodService.get_current_declaration_year", return_value=2025
+            ),
+            patch("tiruert.views.objective.objective.DeclarationPeriodService.get_period_by_year", return_value=period),
+            patch("tiruert.views.objective.objective.ObjectiveViewSet.filter_queryset") as objectives,
+            patch("tiruert.views.objective.objective.MacFilter") as mac_filter,
+            patch("tiruert.views.objective.objective.ObjectiveService.build_objectives_result", return_value=None) as build,
+        ):
+            objectives.return_value.exists.return_value = True
+            mac_filter.return_value.qs.exists.return_value = True
+            response = self.client.get(OBJECTIVES_URL, {"entity_id": self.operator_entity.id, "year": 2025})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(list(build.call_args.args[3]), [own])
 
     def test_operator_does_not_use_aggregated_cache(self):
         """Operator always goes through per-entity path; aggregated cache is never consulted."""
