@@ -6,6 +6,8 @@ from django.core.management.base import BaseCommand
 from core.models.certificate import valid_certificate_scope
 from core.models.entity import Entity
 from core.models.entity_certificate import EntityCertificate
+from edelivery.ebms.certificate_site import CertificateSite
+from edelivery.ebms.converters import CertificateIssuerConverter, UDBConversionError
 from edelivery.ebms.requests.add_organisation_request import AddOrganisationRequest
 from edelivery.ebms.requests.add_update_certificate_request import AddUpdateCertificateRequest
 from edelivery.ebms.requests.get_organisation_by_id_request import GetOrganisationByIDRequest
@@ -16,6 +18,8 @@ def carbure_entities(fetch_all=False, entity_name=None):
     def check_validity(acc, entity):
         try:
             entity.ntr_id()
+            CertificateSite.from_carbure_entity(entity)
+            [CertificateSite.from_carbure_site(s) for s in entity.get_sites()]
             acc[0].append(entity)
         except Exception as e:
             acc[1].append(e.args[0])
@@ -48,10 +52,16 @@ def carbure_entities(fetch_all=False, entity_name=None):
 def carbure_entity_certificates(entities, errors=None):
     def check_validity(acc, entity_certificate):
         certificate = entity_certificate.certificate
-        if valid_certificate_scope(certificate.certificate_type, certificate.scope):
-            acc[0].append(entity_certificate)
-        else:
-            acc[1].append(f"Scope invalid for certificate '{certificate.certificate_id}'")
+        try:
+            CertificateIssuerConverter().to_udb(certificate.certificate_issuer)
+
+            if valid_certificate_scope(certificate.certificate_type, certificate.scope):
+                acc[0].append(entity_certificate)
+            else:
+                acc[1].append(f"Scope invalid for certificate '{certificate.certificate_id}'")
+
+        except UDBConversionError as e:
+            acc[1].append(f"Invalid certificate issuer for certificate '{certificate.certificate_id}': {e.message}")
 
         return acc
 
