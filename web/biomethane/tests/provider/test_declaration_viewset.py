@@ -11,9 +11,15 @@ from rest_framework.test import APIClient
 from rest_framework_api_key.models import APIKey
 from rest_framework_simplejwt.tokens import AccessToken
 
-from biomethane.factories import BiomethaneContractFactory, BiomethaneProductionUnitFactory
-from biomethane.models import BiomethaneAnnualDeclaration
-from core.models import Entity, UserRights
+from biomethane.factories import (
+    BiomethaneContractFactory,
+    BiomethaneEnergyFactory,
+    BiomethaneInjectionSiteFactory,
+    BiomethaneProductionUnitFactory,
+)
+from biomethane.factories.supply_plan import BiomethaneSupplyInputFactory, BiomethaneSupplyPlanFactory
+from biomethane.models import BiomethaneAnnualDeclaration, BiomethaneFeedstockTariffCoefficient, BiomethaneSupplyInput
+from core.models import Entity, MatierePremiere, UserRights
 from core.tests_utils import setup_current_user, setup_current_user_with_jwt
 from entity.factories import EntityFactory
 
@@ -67,8 +73,8 @@ class BiomethaneProviderDeclarationViewSetTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         # An unfinished declaration of a past year is exposed with the virtual OVERDUE status
         self.assertEqual(
-            {item["producer"]["id"]: item["status"] for item in response.data["results"]},
-            {own.id: "DECLARED", in_progress.id: "OVERDUE"},
+            {item["producer"]["name"]: item["status"] for item in response.data["results"]},
+            {own.name: "DECLARED", in_progress.name: "OVERDUE"},
         )
 
     def test_year_filter(self):
@@ -78,7 +84,7 @@ class BiomethaneProviderDeclarationViewSetTest(TestCase):
 
         response = self._get(year=2023)
 
-        self.assertEqual([item["producer"]["id"] for item in response.data["results"]], [producer_2023.id])
+        self.assertEqual([item["producer"]["name"] for item in response.data["results"]], [producer_2023.name])
 
     def test_year_is_required(self):
         """The year query parameter is mandatory."""
@@ -86,9 +92,13 @@ class BiomethaneProviderDeclarationViewSetTest(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_response_exposes_status_producer_and_production_unit(self):
-        """Each item exposes the declaration status, the producer and its production unit."""
+    def test_response_exposes_declaration_and_tariff_coefficient_fields(self):
+        """Each item exposes declaration details and tariff coefficient information."""
         producer = self._create_producer("Producer", self.provider)
+        injection_site = BiomethaneInjectionSiteFactory.create(
+            producer=producer,
+            unique_identification_number="INJ12345",
+        )
         BiomethaneProductionUnitFactory.create(
             producer=producer,
             site_siret="12345678901234",
@@ -100,9 +110,22 @@ class BiomethaneProviderDeclarationViewSetTest(TestCase):
 
         item = self._get().data["results"][0]
 
-        self.assertEqual(set(item.keys()), {"status", "producer", "production_unit"})
+        self.assertEqual(
+            set(item.keys()),
+            {
+                "status",
+                "producer",
+                "production_unit",
+                "tariff_reference",
+                "tariff_coefficients",
+                "tariff_tonnages",
+                "electricity_consumption",
+                "energy_efficiency_coefficient",
+            },
+        )
         self.assertEqual(item["status"], "DECLARED")
-        self.assertEqual(item["producer"]["id"], producer.id)
+        self.assertNotIn("id", item["producer"])
+        self.assertEqual(item["producer"]["unique_identification_number"], injection_site.unique_identification_number)
         self.assertEqual(
             item["production_unit"],
             {
@@ -113,6 +136,216 @@ class BiomethaneProviderDeclarationViewSetTest(TestCase):
                 "city": "Paris",
             },
         )
+
+    def test_tariff_coefficient_summary_uses_only_declaration_year_and_producer(self):
+        producer = self._create_producer("Producer", self.provider)
+        contract = producer.biomethane_contract
+        contract.tariff_reference = "2011"
+        contract.save(update_fields=["tariff_reference"])
+        p1 = MatierePremiere.objects.create(name="P1 input", code="PROVIDER-P1", is_methanogenic=True)
+        p2 = MatierePremiere.objects.create(name="P2 input", code="PROVIDER-P2", is_methanogenic=True)
+        unclassified = MatierePremiere.objects.create(name="Other input", code="PROVIDER-OTHER", is_methanogenic=True)
+        Coeff = BiomethaneFeedstockTariffCoefficient
+        Coeff.objects.create(feedstock=p1, regime=Coeff.AT_2011, coefficient=Coeff.P1)
+        Coeff.objects.create(feedstock=p2, regime=Coeff.AT_2011, coefficient=Coeff.P2)
+        plan = BiomethaneSupplyPlanFactory.create(producer=producer, year=self.year)
+        BiomethaneSupplyInputFactory.create(
+            supply_plan=plan,
+            feedstock=p1,
+            material_unit=BiomethaneSupplyInput.DRY,
+            volume=100,
+            dry_matter_ratio_percent=40,
+        )
+        BiomethaneSupplyInputFactory.create(
+            supply_plan=plan,
+            feedstock=p2,
+            material_unit=BiomethaneSupplyInput.WET,
+            volume=50,
+        )
+        BiomethaneSupplyInputFactory.create(
+            supply_plan=plan,
+            feedstock=unclassified,
+            material_unit=BiomethaneSupplyInput.WET,
+            volume=200,
+        )
+        other_year = BiomethaneSupplyPlanFactory.create(producer=producer, year=self.year - 1)
+        BiomethaneSupplyInputFactory.create(
+            supply_plan=other_year,
+            feedstock=p1,
+            material_unit=BiomethaneSupplyInput.WET,
+            volume=500,
+        )
+        other_producer = self._create_producer("Other provider producer", self.other_provider)
+        other_plan = BiomethaneSupplyPlanFactory.create(producer=other_producer, year=self.year)
+        BiomethaneSupplyInputFactory.create(
+            supply_plan=other_plan,
+            feedstock=p1,
+            material_unit=BiomethaneSupplyInput.WET,
+            volume=500,
+        )
+
+        item = self._get().data["results"][0]
+
+        self.assertEqual(item["tariff_reference"], "2011")
+        self.assertEqual(
+            item["tariff_coefficients"],
+            {"p1": 50.0, "p2": 10.0, "p3": 0.0, "p": 0.0, "pef": 0.0, "non_primed": 40.0},
+        )
+        self.assertEqual(
+            item["tariff_tonnages"],
+            {"total": 500.0, "p1": 250.0, "p2": 50.0, "p3": 0.0, "p": 0.0, "pef": 0.0, "non_primed": 200.0},
+        )
+
+    def test_tariff_coefficient_summary_is_null_without_referential(self):
+        self._create_producer("Producer", self.provider)
+
+        item = self._get().data["results"][0]
+
+        self.assertIsNone(item["tariff_coefficients"])
+        self.assertIsNone(item["tariff_tonnages"])
+
+    def test_tonnages_are_rounded_without_rounding_percentage_input(self):
+        """Tonnages are rounded for output, but percentages use the unrounded difference."""
+        p1 = MatierePremiere.objects.create(name="P1 input", code="PROVIDER-ROUND-P1", is_methanogenic=True)
+        other = MatierePremiere.objects.create(name="Other input", code="PROVIDER-ROUND-OTHER", is_methanogenic=True)
+        Coeff = BiomethaneFeedstockTariffCoefficient
+        Coeff.objects.create(feedstock=p1, regime=Coeff.AT_2011, coefficient=Coeff.P1)
+
+        for name, primed, non_primed in (
+            ("Decimal", 1000.12, 155.57),
+            ("Small", 0.9951, 0.0049),
+            ("Total", 0.1, 0.2),
+        ):
+            producer = self._create_producer(name, self.provider)
+            contract = producer.biomethane_contract
+            contract.tariff_reference = "2011"
+            contract.save(update_fields=["tariff_reference"])
+            plan = BiomethaneSupplyPlanFactory.create(producer=producer, year=self.year)
+            for feedstock, volume in ((p1, primed), (other, non_primed)):
+                BiomethaneSupplyInputFactory.create(
+                    supply_plan=plan, feedstock=feedstock, material_unit=BiomethaneSupplyInput.WET, volume=volume
+                )
+
+        items = {item["producer"]["name"]: item for item in self._get().data["results"]}
+        self.assertEqual(items["Decimal"]["tariff_tonnages"]["non_primed"], 155.57)
+        self.assertEqual(items["Small"]["tariff_tonnages"]["non_primed"], 0.0)
+        self.assertEqual(items["Small"]["tariff_tonnages"]["p1"], 1.0)
+        self.assertEqual(items["Small"]["tariff_coefficients"]["non_primed"], 0.49)
+        self.assertEqual(items["Small"]["tariff_coefficients"]["p1"], 99.51)
+        self.assertEqual(items["Total"]["tariff_tonnages"]["total"], 0.3)
+
+    def test_tariff_coefficient_summaries_are_independent_for_multiple_contracts(self):
+        first = self._create_producer("First", self.provider)
+        second = self._create_producer("Second", self.provider)
+        first.biomethane_contract.tariff_reference = "2011"
+        first.biomethane_contract.save(update_fields=["tariff_reference"])
+        second.biomethane_contract.tariff_reference = "2023"
+        second.biomethane_contract.save(update_fields=["tariff_reference"])
+        feedstock = MatierePremiere.objects.create(name="Input", code="PROVIDER-CONDITIONAL", is_methanogenic=True)
+        Coeff = BiomethaneFeedstockTariffCoefficient
+        Coeff.objects.create(feedstock=feedstock, regime=Coeff.AT_2011, coefficient=Coeff.P1)
+        Coeff.objects.create(feedstock=feedstock, regime=Coeff.AT_2020_PLUS, coefficient=Coeff.PEF)
+        for producer in (first, second):
+            plan = BiomethaneSupplyPlanFactory.create(producer=producer, year=self.year)
+            BiomethaneSupplyInputFactory.create(
+                supply_plan=plan,
+                feedstock=feedstock,
+                material_unit=BiomethaneSupplyInput.WET,
+                volume=100,
+            )
+
+        items = {item["producer"]["name"]: item for item in self._get().data["results"]}
+
+        self.assertEqual(items[first.name]["tariff_coefficients"]["p1"], 100.0)
+        self.assertEqual(items[first.name]["tariff_tonnages"]["p1"], 100.0)
+        self.assertEqual(items[second.name]["tariff_coefficients"]["pef"], 100.0)
+        self.assertEqual(items[second.name]["tariff_tonnages"]["pef"], 100.0)
+        self.assertEqual(items[second.name]["tariff_tonnages"]["p1"], 0.0)
+        self.assertEqual(items[second.name]["tariff_coefficients"]["non_primed"], 0.0)
+        self.assertEqual(items[second.name]["tariff_tonnages"]["non_primed"], 0.0)
+
+    def test_tariff_coefficient_summary_is_zero_without_inputs(self):
+        producer = self._create_producer("Producer", self.provider)
+        feedstock = MatierePremiere.objects.create(name="Input", code="PROVIDER-EMPTY", is_methanogenic=True)
+        Coeff = BiomethaneFeedstockTariffCoefficient
+        Coeff.objects.create(feedstock=feedstock, regime=Coeff.AT_2011, coefficient=Coeff.P1)
+
+        item = self._get().data["results"][0]
+
+        self.assertEqual(item["tariff_reference"], producer.biomethane_contract.tariff_reference)
+        self.assertEqual(
+            item["tariff_coefficients"],
+            {"p1": 0.0, "p2": 0.0, "p3": 0.0, "p": 0.0, "pef": 0.0, "non_primed": 0.0},
+        )
+        self.assertEqual(
+            item["tariff_tonnages"],
+            {"total": 0.0, "p1": 0.0, "p2": 0.0, "p3": 0.0, "p": 0.0, "pef": 0.0, "non_primed": 0.0},
+        )
+
+    def test_energy_values_follow_tariff_and_declaration_year(self):
+        """Energy values use the declaration year and the formula for the producer's tariff."""
+        for tariff in ("2011", "2020", "2021", "2023"):
+            producer = self._create_producer(tariff, self.provider)
+            contract = producer.biomethane_contract
+            contract.tariff_reference = tariff
+            contract.save(update_fields=["tariff_reference"])
+            BiomethaneEnergyFactory.create(
+                producer=producer,
+                year=self.year,
+                purification_electric_consumption_kwe=200,
+                purified_biogas_quantity_nm3=100,
+                total_unit_electric_consumption_kwe=300,
+                injected_biomethane_gwh_pcs_per_year=100,
+            )
+            BiomethaneEnergyFactory.create(
+                producer=producer,
+                year=self.year - 1,
+                purification_electric_consumption_kwe=500,
+                total_unit_electric_consumption_kwe=500,
+            )
+
+        items = {item["producer"]["name"]: item for item in self._get().data["results"]}
+        for tariff in ("2011", "2020", "2021"):
+            self.assertEqual(items[tariff]["electricity_consumption"], 200)
+            self.assertEqual(items[tariff]["energy_efficiency_coefficient"], 2)
+        self.assertEqual(items["2023"]["electricity_consumption"], 300)
+        self.assertAlmostEqual(items["2023"]["energy_efficiency_coefficient"], 0.000003)
+
+    def test_energy_values_are_zero_when_missing_or_denominator_is_zero(self):
+        """Missing energy, missing consumption and zero denominators are represented as zero."""
+        missing = self._create_producer("Missing", self.provider)
+        for tariff in ("2011", "2023"):
+            producer = self._create_producer(tariff, self.provider)
+            contract = producer.biomethane_contract
+            contract.tariff_reference = tariff
+            contract.save(update_fields=["tariff_reference"])
+            BiomethaneEnergyFactory.create(
+                producer=producer,
+                year=self.year,
+                purification_electric_consumption_kwe=None,
+                purified_biogas_quantity_nm3=0,
+                total_unit_electric_consumption_kwe=None,
+                injected_biomethane_gwh_pcs_per_year=0,
+            )
+            zero_denominator = self._create_producer(f"{tariff} zero denominator", self.provider)
+            contract = zero_denominator.biomethane_contract
+            contract.tariff_reference = tariff
+            contract.save(update_fields=["tariff_reference"])
+            BiomethaneEnergyFactory.create(
+                producer=zero_denominator,
+                year=self.year,
+                purification_electric_consumption_kwe=100,
+                purified_biogas_quantity_nm3=0,
+                total_unit_electric_consumption_kwe=100,
+                injected_biomethane_gwh_pcs_per_year=0,
+            )
+
+        items = {item["producer"]["name"]: item for item in self._get().data["results"]}
+        self.assertEqual(items[missing.name]["electricity_consumption"], 0)
+        for item in items.values():
+            expected_consumption = 100 if item["producer"]["name"].endswith("zero denominator") else 0
+            self.assertEqual(item["electricity_consumption"], expected_consumption)
+            self.assertEqual(item["energy_efficiency_coefficient"], 0)
 
     def test_production_unit_is_null_without_production_unit(self):
         """Without a production unit, production_unit is null."""
@@ -231,7 +464,7 @@ class BiomethaneProviderDeclarationFrontTest(TestCase):
         response = self.client.get(self.url, {"entity_id": self.provider.id, "year": 2024})
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual([item["producer"]["id"] for item in response.data["results"]], [producer.id])
+        self.assertEqual([item["producer"]["name"] for item in response.data["results"]], [producer.name])
 
     def test_session_without_verified_otp_is_forbidden(self):
         """A logged-in session without a verified OTP cannot access the provider page API."""
