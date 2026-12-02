@@ -7,7 +7,6 @@ from core.models import (
     CarbureLot,
     CarbureLotComment,
     CarbureLotEvent,
-    CarbureLotReliabilityScore,
     CarbureNotification,
     CarbureStock,
     CarbureStockTransformation,
@@ -705,12 +704,6 @@ class CarbureLotPreviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = CarbureLot
         fields = ["id", "carbure_id", "volume", "delivery_date"]
-
-
-class CarbureLotReliabilityScoreSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = CarbureLotReliabilityScore
-        fields = ["item", "max_score", "score", "meta"]
 
 
 class GenericCertificateSerializer(serializers.ModelSerializer):

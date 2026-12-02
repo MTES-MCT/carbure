@@ -196,5 +196,5 @@ def stock_split(request, *args, **kwargs):
         e.entity = entity
         e.save()
     background_bulk_sanity_checks(new_lots, prefetched_data)
-    background_bulk_scoring(new_lots, prefetched_data)
+    background_bulk_scoring(new_lots)
     return JsonResponse({"status": "success", "data": [lot.id for lot in new_lots]})

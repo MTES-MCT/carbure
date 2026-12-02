@@ -118,7 +118,6 @@ class PrefetchedData(TypedDict):
     etd: dict[str, float]
     eec: dict[str, float]
     ep: dict[str, float]
-    checked_certificates: dict
 
 
 def get_prefetched_data(entity=None):
@@ -142,7 +141,6 @@ def get_prefetched_data(entity=None):
         "etd": {},
         "eec": {},
         "ep": {},
-        "checked_certificates": {},
     }
 
     data["countries"] = {p.code_pays: p for p in Pays.objects.all()}
@@ -251,9 +249,6 @@ def get_prefetched_data(entity=None):
 
     eps = EPStats.objects.select_related("feedstock", "biofuel").all()
     data["ep"] = {s.feedstock.code + s.biofuel.code: s for s in eps}
-
-    # used as cache in CarbureLot model - recalc reliability score
-    data["checked_certificates"] = {}
 
     data["declarations_by_entity"] = defaultdict(dict)
     declarations = SustainabilityDeclaration.objects.filter(declared=True).order_by("entity", "period")
