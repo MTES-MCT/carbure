@@ -123,9 +123,8 @@ def load_etd_data():
         "HUILES_OU_GRAISSES_ANIMALES_CAT1_CAT2": 1.5,
         "HUILES_OU_GRAISSES_ANIMALES_CAT3": 1.5,
     }
-    for k, v in data.items():
-        feedstock = MatierePremiere.biofuel.get(code=k)
-        ETDStats.objects.update_or_create(feedstock=feedstock, default_value=v)
+    for feedstock in MatierePremiere.biofuel.filter(code__in=data):
+        ETDStats.objects.update_or_create(feedstock=feedstock, defaults={"default_value": data[feedstock.code]})
 
 
 def load_ml_data():
