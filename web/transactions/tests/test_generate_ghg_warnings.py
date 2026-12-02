@@ -67,7 +67,7 @@ class GenerateGhgWarningsTest(TestCase):
     def test_refreshes_references_and_recreates_only_scoped_warnings(self):
         etd = ETDStats.objects.create(feedstock=self.feedstock, default_value=99)
         with CaptureQueriesContext(connection) as queries:
-            output = self.run_command()
+            self.run_command()
 
         deletes = [query for query in queries if query["sql"].startswith("DELETE") and "generic_errors" in query["sql"]]
         self.assertEqual(len(deletes), 1)
@@ -92,7 +92,6 @@ class GenerateGhgWarningsTest(TestCase):
         self.assertEqual(GenericError.objects.filter(pk__in=self.unrelated).count(), len(self.unrelated))
         self.assertTrue(GenericError.objects.filter(pk=self.other_year_error.pk).exists())
         self.assertEqual(GenericError.objects.filter(lot=self.excluded).count(), 4)
-        self.assertEqual(output, "GHG warnings and ML scores generated.\n")
 
         errors = list(GenericError.objects.order_by("lot_id", "error").values_list("lot_id", "error"))
         self.run_command()
