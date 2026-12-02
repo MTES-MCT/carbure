@@ -14,7 +14,7 @@ def check_etd_no_eu_too_low(lot: CarbureLot, prefetched_data):
     if etd is None:
         return
 
-    if (not lot.country_of_origin or not lot.country_of_origin.is_in_europe) and lot.etd < etd:
+    if (not lot.country_of_origin or not lot.country_of_origin.is_in_europe) and lot.etd < 0.7 * etd:
         return generic_error(
             error=CarbureMLGHGErrors.ETD_NO_EU_TOO_LOW,
             lot=lot,
@@ -42,7 +42,7 @@ def check_eec_anormal_low(lot: CarbureLot, prefetched_data):
     if eec is None:
         return
 
-    if lot.eec < 0.7 * min(eec.default_value, eec.average):
+    if lot.eec < 0.5 * min(eec.default_value, eec.average):
         return generic_error(
             error=CarbureMLGHGErrors.EEC_ANORMAL_LOW,
             lot=lot,
@@ -56,7 +56,7 @@ def check_ep_anormal_low(lot: CarbureLot, prefetched_data):
     if ep is None:
         return
 
-    if lot.ep < 0.5 * min(ep.average, ep.default_value_min_ep):
+    if lot.ep < 0.3 * min(ep.average, ep.default_value_min_ep):
         return generic_error(
             error=CarbureMLGHGErrors.EP_ANORMAL_LOW,
             lot=lot,
