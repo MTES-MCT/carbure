@@ -162,7 +162,8 @@ class GenerateGhgWarningsTest(TestCase):
         scored_lots = CarbureLot.objects.filter(year=2026, lot_status=CarbureLot.ACCEPTED)
         self.assertFalse(scored_lots.exclude(volume=0).exists())
         self.assertFalse(scored_lots.exclude(carbure_id="existing-id").exists())
-        self.assertAlmostEqual(scored_lots.first().ml_scoring, 1.805)
+        for lot in scored_lots:
+            self.assertAlmostEqual(lot.ml_scoring, 1.805)
         self.assertFalse(scored_lots.filter(ml_control_requested=False).exists())
 
         with CaptureQueriesContext(connection) as queries:

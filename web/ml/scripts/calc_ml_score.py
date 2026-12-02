@@ -1,7 +1,6 @@
 import argparse
 import datetime
 import os
-from itertools import batched
 
 import django
 from django.utils import timezone
@@ -46,8 +45,8 @@ def calc_ml_score(year=None, period=None, show_progress=True, prefetched_data=No
     if period:
         lots = lots.filter(period=period)
 
+    changed = []
     for lot in tqdm(lots.iterator(), disable=not show_progress):
-        changed = []
         score = 0
         # eec penalisation
         if lot.feedstock and lot.country_of_origin:
@@ -86,7 +85,7 @@ def calc_ml_score(year=None, period=None, show_progress=True, prefetched_data=No
             if score > 0:
                 lot.ml_control_requested = True
             changed.append(lot)
-        CarbureLot.objects.bulk_update(changed, ["ml_scoring", "ml_control_requested"])
+    CarbureLot.objects.bulk_update(changed, ["ml_scoring", "ml_control_requested"])
 
 
 def main():
