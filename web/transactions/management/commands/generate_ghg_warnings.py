@@ -1,5 +1,4 @@
 from itertools import batched
-from time import perf_counter
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -30,18 +29,8 @@ class Command(BaseCommand):
         if batch_size <= 0:
             raise CommandError("--batch-size must be greater than zero.")
 
-        verbose = options["verbosity"] >= 2
-        start = perf_counter()
         load_ml_data()
-        if verbose:
-            self.stdout.write(f"Refresh reference statistics: {perf_counter() - start:.2f}s")
-
-        start = perf_counter()
         data = get_prefetched_data()
-        if verbose:
-            self.stdout.write(f"Prefetch check data: {perf_counter() - start:.2f}s")
-
-        start = perf_counter()
         lots = (
             CarbureLot.objects.filter(
                 year=options["year"],
@@ -70,13 +59,7 @@ class Command(BaseCommand):
                 errors = [check(lot, data) for lot in batch]
                 errors = [error for error in errors if error is not None]
                 GenericError.objects.bulk_create(errors, batch_size=batch_size)
-        if verbose:
-            self.stdout.write(f"Generate threshold warnings: {perf_counter() - start:.2f}s")
-
-        start = perf_counter()
         calc_ml_score(year=options["year"], show_progress=False, prefetched_data=data)
-        if verbose:
-            self.stdout.write(f"Calculate ML scores: {perf_counter() - start:.2f}s")
 
         if options["dry_run"]:
             transaction.set_rollback(True)
