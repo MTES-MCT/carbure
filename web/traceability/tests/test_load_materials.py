@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError
 from django.test import TestCase
@@ -60,6 +61,27 @@ class LoadMaterialsTest(TestCase):
         self.material.refresh_from_db()
         self.assertEqual(self.material.description, "")
 
+    def test_imports_waste_or_residue_and_defaults_to_false(self):
+        self.load("code,name,unit,is_waste_or_residue\nA,Alpha,kg, 1 \nB,Beta,kg,0\n")
+        self.material.refresh_from_db()
+        self.other.refresh_from_db()
+        self.assertTrue(self.material.is_waste_or_residue)
+        self.assertFalse(self.other.is_waste_or_residue)
+
+        self.load("code,name,unit\nA,Alpha,kg\n")
+        self.material.refresh_from_db()
+        self.assertFalse(self.material.is_waste_or_residue)
+
+        self.load("code,name,unit,is_waste_or_residue\nA,Alpha,kg,\n")
+        self.material.refresh_from_db()
+        self.assertFalse(self.material.is_waste_or_residue)
+
+    def test_rejects_invalid_waste_or_residue(self):
+        with self.assertRaises(ValidationError):
+            self.load("code,name,unit,is_waste_or_residue\nA,Nom modifié,kg,yes\n")
+        self.material.refresh_from_db()
+        self.assertEqual(self.material.name, "Alpha")
+
     def test_imports_and_clears_ademe(self):
         self.load("code,name,unit,ademe\nA,Alpha,kg, 1A-PFA \nC,Gamma,kg,4A-GR\n")
         self.material.refresh_from_db()
@@ -68,8 +90,9 @@ class LoadMaterialsTest(TestCase):
 
         self.load("code,name,unit\nA,Alpha,kg\n")
         self.material.refresh_from_db()
-        self.assertEqual(self.material.ademe, "1A-PFA")
+        self.assertEqual(self.material.ademe, "")
 
+        self.load("code,name,unit,ademe\nA,Alpha,kg,1A-PFA\n")
         self.load("code,name,unit,ademe\nA,Alpha,kg,\n")
         self.material.refresh_from_db()
         self.assertEqual(self.material.ademe, "")
@@ -92,7 +115,7 @@ class LoadMaterialsTest(TestCase):
 
         self.load("code,name,unit\nA,Alpha,kg\n")
         self.material.refresh_from_db()
-        self.assertEqual(self.material.classification.category, "Nouvelle catégorie")
+        self.assertEqual(self.material.classification, None)
 
         self.load("code,name,unit,category\nA,Alpha,kg,\n")
         self.material.refresh_from_db()
