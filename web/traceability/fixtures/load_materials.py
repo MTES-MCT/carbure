@@ -36,6 +36,7 @@ def read_catalog(filename):
 
 def sync_materials(catalog):
     categories = {row["category"] for row in catalog.values() if row.get("category")}
+
     classifications = {
         category: Classification.objects.get_or_create(group="", category=category, subcategory="")[0]
         for category in categories
@@ -44,18 +45,17 @@ def sync_materials(catalog):
     materials = []
     for code, row in catalog.items():
         material = {
+            "is_active": True,
             "code": code,
             "name": row["name"],
             "unit": row["unit"],
             "description": row.get("description", ""),
             "lhv": row.get("lhv") or None,
             "density": row.get("density") or None,
-            "is_active": True,
+            "classification": classifications.get(row.get("category")),
             "ademe": row.get("ademe", ""),
+            "is_waste_or_residue": row.get("is_waste_or_residue") or False,
         }
-
-        if "category" in row:
-            material["classification"] = classifications.get(row["category"])
 
         materials.append(material)
 

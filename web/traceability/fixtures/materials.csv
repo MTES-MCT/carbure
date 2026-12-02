@@ -1,4 +1,4 @@
-code,name,category,description,industry,unit,lhv,density,ademe
-H2-RFNBO,Hydrogène RFNBO,Hydrogène,Hydrogène renouvelable d'origine non biologique.,H2,kg,120,,
-H2-BIO,Bio-H2,Hydrogène,Hydrogène produit à partir de biomasse.,H2,kg,120,,
-BOIS-ROND,Bois rond,Bois rond,Bois brut sous forme de troncs ou de sections de troncs.,SB,kg,,,
+code,name,category,description,industry,unit,lhv,density,ademe,is_waste_or_residue
+H2-RFNBO,Hydrogène RFNBO,Hydrogène,Hydrogène renouvelable d'origine non biologique.,H2,kg,120,,,0
+H2-BIO,Bio-H2,Hydrogène,Hydrogène produit à partir de biomasse.,H2,kg,120,,,0
+BOIS-ROND,Bois rond,Bois rond,Bois brut sous forme de troncs ou de sections de troncs.,SB,kg,,,,0
