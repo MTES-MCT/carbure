@@ -51,9 +51,12 @@ def sync_materials(catalog):
             "lhv": row.get("lhv") or None,
             "density": row.get("density") or None,
             "is_active": True,
+            "ademe": row.get("ademe", ""),
         }
+
         if "category" in row:
             material["classification"] = classifications.get(row["category"])
+
         materials.append(material)
 
     bulk_update_or_create(Material, "code", materials)
