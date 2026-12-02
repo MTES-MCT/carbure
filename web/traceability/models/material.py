@@ -26,9 +26,10 @@ class Material(models.Model):
     objects = models.Manager()
     active = ActiveMaterialManager()
 
+    is_active = models.BooleanField(verbose_name="Active", default=True)
+
     code = models.CharField(verbose_name="Code", max_length=16, unique=True)
     name = models.CharField(verbose_name="Nom", max_length=128, unique=True)
-    is_active = models.BooleanField(verbose_name="Active", default=True)
     description = models.CharField(verbose_name="Description", max_length=512, blank=True, default="")
 
     lhv = models.DecimalField(
@@ -60,6 +61,8 @@ class Material(models.Model):
         null=True,
         blank=True,
     )
+
+    is_waste_or_residue = models.BooleanField(verbose_name="Déchet ou résidu", default=False)
 
     ademe = models.CharField(verbose_name="Référentiel ADEME", max_length=128, choices=ADEME_CHOICES, blank=True, default="")
 
