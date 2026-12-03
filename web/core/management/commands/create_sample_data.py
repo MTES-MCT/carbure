@@ -18,8 +18,6 @@ class Command(BaseCommand):
         if kwargs["reset"]:
             self._reset_database()
 
-        self._load_reference_fixtures()
-
         if app_name is None:
             for app_config in apps.get_app_configs():
                 self._create_sample_data(app_config.name)
