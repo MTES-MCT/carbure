@@ -1,8 +1,6 @@
 from datetime import date
 from decimal import Decimal
 
-from django.core.management import call_command
-
 from core.factories.sample_data import (
     set_user_access,
     setup_admin_user,
@@ -241,14 +239,26 @@ def setup_h2_inherited_material_chain() -> Action:
 
 
 def setup_h2_producer_certificates() -> None:
-    producer_certificates = GenericCertificate.objects.filter(certificate_type=GenericCertificate.CERTIFHY)
-
-    if not producer_certificates.exists():
-        call_command("import_certifhy_certificates")
+    for certificate_id, holder in (
+        ("DEMO-CERTIFHY-001", "Producteur H2 Démo Nord"),
+        ("DEMO-CERTIFHY-002", "Producteur H2 Démo Sud"),
+        ("DEMO-CERTIFHY-003", "Producteur H2 Démo Ouest"),
+    ):
+        GenericCertificate.objects.get_or_create(
+            certificate_id=certificate_id,
+            defaults={
+                "certificate_type": GenericCertificate.CERTIFHY,
+                "certificate_holder": holder,
+                "certificate_issuer": "Organisme de certification Démo",
+                "valid_from": date(2025, 1, 1),
+                "valid_until": date(2035, 12, 31),
+                "last_status_update": date(2025, 1, 1),
+                "status": GenericCertificate.VALID,
+            },
+        )
 
 
 def create_sample_data():
-    # Get producer certificates from CertifHy
     setup_h2_producer_certificates()
     setup_h2_entity()
     setup_h2_stations()
