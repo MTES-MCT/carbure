@@ -21,6 +21,40 @@ from transactions.services.reliability_scoring import bulk_scoring
 DEMO_YEAR = 2026
 
 
+def setup_biofuel():
+    biofuel, _ = Biocarburant.objects.get_or_create(
+        code="ETH",
+        defaults={
+            "name": "Éthanol",
+            "name_en": "Ethanol",
+            "description": "Éthanol provenant de sources renouvelables",
+            "pci_kg": 27,
+            "pci_litre": 21,
+            "masse_volumique": 0.778,
+            "is_alcool": True,
+            "compatible_essence": True,
+        },
+    )
+    return biofuel
+
+
+def setup_feedstock():
+    feedstock, _ = MatierePremiere.objects.get_or_create(
+        code="ALGUES",
+        defaults={
+            "name": "Algues",
+            "name_en": "Algae",
+            "description": "",
+            "compatible_alcool": True,
+            "compatible_graisse": True,
+            "is_double_compte": True,
+            "category": MatierePremiere.IXA,
+            "is_biofuel_feedstock": True,
+        },
+    )
+    return feedstock
+
+
 def link_entity_to_sample_users(entity: Entity) -> None:
     admin_user = setup_admin_user()
     regular_user = setup_regular_user()
@@ -60,8 +94,8 @@ def link_entity_to_site(entity: Entity, site) -> EntitySite:
 def setup_producer_entity():
     france = setup_france()
 
-    biofuel = Biocarburant.objects.order_by("code").first()
-    feedstock = MatierePremiere.biofuel.order_by("code").first()
+    biofuel = setup_biofuel()
+    feedstock = setup_feedstock()
 
     producer = EntityFactory(
         name="Producteur biofuel",
@@ -176,8 +210,8 @@ def setup_transaction_lots(
     DEMO_STOCK_VOLUME = 5_000
     DEMO_CHILD_LOT_VOLUME = DEMO_LOT_VOLUME - DEMO_STOCK_VOLUME
 
-    biofuel = Biocarburant.objects.get(code="ETH")
-    feedstock = MatierePremiere.biofuel.get(code="ALGUES")
+    biofuel = setup_biofuel()
+    feedstock = setup_feedstock()
 
     source_lot = CarbureLotFactory(
         carbure_id="L202609-FR-DEMO-DEPOT-001-1",
