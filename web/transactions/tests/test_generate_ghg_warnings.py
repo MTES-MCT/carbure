@@ -153,7 +153,7 @@ class GenerateGhgWarningsTest(TestCase):
                 ]
             )
             with CaptureQueriesContext(connection) as queries:
-                calc_ml_score(year=2026, show_progress=False)
+                calc_ml_score(year=2026)
             query_counts.append(len(queries))
 
         self.assertEqual(query_counts[0], query_counts[1])
@@ -166,15 +166,34 @@ class GenerateGhgWarningsTest(TestCase):
         self.assertFalse(scored_lots.filter(ml_control_requested=False).exists())
 
         with CaptureQueriesContext(connection) as queries:
-            calc_ml_score(year=2026, show_progress=False)
+            calc_ml_score(year=2026)
         self.assertFalse(any(query["sql"].startswith("UPDATE") for query in queries))
 
         # A positive score must still request control when the score itself is unchanged.
         scored = scored_lots.first()
         scored_lots.filter(pk=scored.pk).update(ml_control_requested=False)
-        calc_ml_score(year=2026, show_progress=False)
+        calc_ml_score(year=2026)
         scored.refresh_from_db()
         self.assertTrue(scored.ml_control_requested)
+
+    def test_scoring_updates_full_and_partial_batches(self):
+        load_ml_data()
+        CarbureLot.objects.bulk_create([self.make_lot(lot_status=CarbureLot.ACCEPTED, eec=1, ep=1) for _ in range(5)])
+
+        with CaptureQueriesContext(connection) as queries:
+            calc_ml_score(year=2026, batch_size=2)
+
+        updates = [query for query in queries if query["sql"].startswith("UPDATE")]
+        self.assertEqual(len(updates), 3)
+        scored_lots = CarbureLot.objects.filter(year=2026, lot_status=CarbureLot.ACCEPTED)
+        self.assertEqual(scored_lots.count(), 5)
+        self.assertFalse(scored_lots.filter(ml_control_requested=False).exists())
+        for lot in scored_lots:
+            self.assertAlmostEqual(lot.ml_scoring, 1.805)
+
+        with CaptureQueriesContext(connection) as queries:
+            calc_ml_score(year=2026, batch_size=2)
+        self.assertFalse(any(query["sql"].startswith("UPDATE") for query in queries))
 
     def test_failure_rolls_back_reference_refresh_and_earlier_batches(self):
         errors = list(GenericError.objects.order_by("pk").values())

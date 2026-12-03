@@ -59,7 +59,7 @@ class Command(BaseCommand):
                 errors = [check(lot, data) for lot in batch]
                 errors = [error for error in errors if error is not None]
                 GenericError.objects.bulk_create(errors, batch_size=batch_size)
-        calc_ml_score(year=options["year"], show_progress=False, prefetched_data=data)
+        calc_ml_score(year=options["year"], batch_size=batch_size, prefetched_data=data)
 
         if options["dry_run"]:
             transaction.set_rollback(True)
