@@ -132,16 +132,18 @@ class LoadMaterialsTest(TestCase):
 
 
 class SampleDataMaterialsTest(TestCase):
-    def test_app_seed_loads_the_catalog_before_creating_demo_lots(self):
+    def test_h2_seed_creates_materials_for_demo_lots(self):
         with patch("h2.factories.sample_data.setup_h2_producer_certificates"):
             call_command("create_sample_data", "h2", stdout=StringIO())
 
         lot = Action.unannotated.get(pos_id="H2-DEMO-INIT-001")
         self.assertEqual(lot.material.code, "H2-RFNBO")
-        self.assertEqual(lot.material.classification.category, "Hydrogène")
         self.assertTrue(lot.material.tags.filter(type=Tag.INDUSTRY, value="H2").exists())
+        bio_lot = Action.unannotated.get(pos_id="H2-DEMO-INIT-002")
+        self.assertEqual(bio_lot.material.code, "H2-BIO")
+        self.assertTrue(bio_lot.material.tags.filter(type=Tag.INDUSTRY, value="H2").exists())
 
-    def test_solid_biomass_seed_also_loads_the_catalog(self):
+    def test_solid_biomass_seed_does_not_load_the_material_catalog(self):
         call_command("create_sample_data", "solid_biomass", stdout=StringIO())
 
-        self.assertTrue(Material.active.filter(code="BOIS-ROND", tags__type=Tag.INDUSTRY, tags__value="SB").exists())
+        self.assertFalse(Material.active.filter(code="BOIS-ROND").exists())
