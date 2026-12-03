@@ -10,7 +10,7 @@ from biomethane.factories.production_unit import create_production_unit
 from biomethane.factories.supply_plan import create_supply_plan
 from biomethane.models import BiomethaneDeclarationPeriod
 from biomethane.services.annual_declaration import BiomethaneAnnualDeclarationService
-from core.factories.sample_data import set_user_access, setup_admin_user, setup_regular_user
+from core.factories.sample_data import set_user_access, setup_admin_user, setup_france, setup_regular_user
 from core.models import Entity
 from entity.factories.entity import EntityFactory
 from fixtures.load_matierespremieres import load_matieres_premieres
@@ -39,6 +39,7 @@ def setup_feedstocks():
 def create_sample_data():
     declaration_year = setup_declaration_period()
     setup_feedstocks()
+    france = setup_france()
 
     admin_user = setup_admin_user()
     regular_user = setup_regular_user()
@@ -46,6 +47,7 @@ def create_sample_data():
     entity = EntityFactory.create(
         name="Producteur de biométhane Test",
         entity_type=Entity.BIOMETHANE_PRODUCER,
+        registered_country=france,
     )
 
     set_user_access(admin_user, entity, "ADMIN")
@@ -54,6 +56,7 @@ def create_sample_data():
     provider = EntityFactory.create(
         name="Fournisseur de biométhane Test",
         entity_type=Entity.BIOMETHANE_PROVIDER,
+        registered_country=france,
     )
     set_user_access(regular_user, provider, "RO")
 

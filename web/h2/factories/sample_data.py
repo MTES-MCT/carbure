@@ -28,6 +28,7 @@ def setup_h2_entity() -> Entity:
     hrs_entity = EntityFactory(
         name="Distributeur H2",
         entity_type=Entity.HRS,
+        registered_country=setup_france(),
     )
 
     admin_h2_entity = setup_external_admin_entity("Admin H2", ExternalAdminRights.H2)

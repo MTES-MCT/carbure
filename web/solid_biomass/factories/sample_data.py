@@ -11,6 +11,7 @@ def setup_producer() -> Entity:
     producer = EntityFactory(
         name="Producteur de chaleur et d'électricité Test",
         entity_type=Entity.SOLID_BIOMASS_ENERGY_PRODUCER,
+        registered_country=setup_france(),
     )
     set_user_access(setup_admin_user(), producer, "ADMIN")
     set_user_access(setup_regular_user(), producer, "RO")
