@@ -15,8 +15,9 @@ from entity.factories.entity import EntityFactory
 from h2.factories import H2StationFactory
 from h2.models import H2Station
 from traceability.factories import ActionFactory
-from traceability.models import Action, Industry, Material
+from traceability.models import Action, Industry, Material, MaterialTag
 from traceability.models.action_status import ActionStatus
+from traceability.models.material_tag import Tag
 
 
 def setup_h2_entity() -> Entity:
@@ -68,8 +69,26 @@ def setup_h2_stations() -> tuple[H2Station, H2Station]:
 
 
 def setup_h2_materials() -> tuple[Material, Material]:
-    h2_rfnbo = Material.active.get(code="H2-RFNBO")
-    h2_bio = Material.active.get(code="H2-BIO")
+    h2_rfnbo, _ = Material.objects.get_or_create(
+        code="H2-RFNBO",
+        defaults={
+            "name": "Hydrogène RFNBO",
+            "description": "Hydrogène renouvelable d'origine non biologique.",
+            "lhv": Decimal("120"),
+            "unit": Material.KG,
+        },
+    )
+    h2_bio, _ = Material.objects.get_or_create(
+        code="H2-BIO",
+        defaults={
+            "name": "Bio-H2",
+            "description": "Hydrogène produit à partir de biomasse.",
+            "lhv": Decimal("120"),
+            "unit": Material.KG,
+        },
+    )
+    for material in (h2_rfnbo, h2_bio):
+        MaterialTag.objects.get_or_create(material=material, type=Tag.INDUSTRY, value=Industry.H2)
     return h2_rfnbo, h2_bio
 
 
