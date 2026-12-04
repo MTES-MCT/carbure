@@ -26,6 +26,7 @@ def lock_auto_join_permission(user, target: Entity) -> bool:
             entity__entity_type=Entity.EXTERNAL_ADMIN,
             entity__closed_at__isnull=True,
         )
+        .exclude(role=UserRights.RO)
         .filter(Q(expiration_date__isnull=True) | Q(expiration_date__gt=timezone.now()))
     )
     administration_ids = list(administrations.order_by("entity_id").values_list("entity_id", flat=True))

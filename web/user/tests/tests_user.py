@@ -87,7 +87,7 @@ class AutomaticEntityAccessTest(TestCase):
         self.provider = EntityFactory.create(entity_type=Entity.BIOMETHANE_PROVIDER)
         self.biofuel_producer = EntityFactory.create(entity_type=Entity.PRODUCER)
         self.user = setup_current_user(
-            self, "external-admin@carbure.local", "External admin", "password", [(self.admin, UserRights.RO)]
+            self, "external-admin@carbure.local", "External admin", "password", [(self.admin, UserRights.RW)]
         )
         self.external_right = ExternalAdminRights.objects.create(entity=self.admin, right=ExternalAdminRights.BIOMETHANE)
         self.permission = EntityAutoJoinPermission.objects.create(
@@ -103,8 +103,10 @@ class AutomaticEntityAccessTest(TestCase):
 
     @patch("user.views.request_access.send_mail")
     def test_allowed_types_and_roles_are_accepted_immediately(self, send_mail):
-        """Accept each configured target type and requested role for every source role."""
+        """Accept each configured target type and requested role for non-RO source roles."""
         for source_role, _ in UserRights.ROLES:
+            if source_role == UserRights.RO:
+                continue
             UserRights.objects.filter(user=self.user, entity=self.admin).update(role=source_role)
             for entity in (self.producer, self.provider):
                 for target_role, _ in UserRights.ROLES:
@@ -115,6 +117,32 @@ class AutomaticEntityAccessTest(TestCase):
                         request = UserRightsRequests.objects.get(user=self.user, entity=entity)
                         self.assertEqual((request.status, request.role), ("ACCEPTED", target_role))
         send_mail.assert_not_called()
+
+    @patch("user.views.request_access.send_mail")
+    def test_read_only_membership_requires_approval_for_each_requested_role(self, send_mail):
+        """Keep requests pending when the source administration membership is read-only."""
+        UserRights.objects.filter(user=self.user, entity=self.admin).update(role=UserRights.RO)
+        for target_role, _ in UserRights.ROLES:
+            with self.subTest(target_role=target_role):
+                target = EntityFactory.create(entity_type=Entity.BIOMETHANE_PRODUCER)
+                self.assertEqual(self.request_access(target, target_role).status_code, 200)
+                self.assertFalse(UserRights.objects.filter(user=self.user, entity=target).exists())
+                request = UserRightsRequests.objects.get(user=self.user, entity=target)
+                self.assertEqual((request.status, request.role), ("PENDING", target_role))
+        self.assertEqual(send_mail.call_count, len(UserRights.ROLES))
+
+    @patch("user.views.request_access.send_mail")
+    def test_read_only_source_cannot_contribute_rights_to_another_membership(self, send_mail):
+        """Only use external rights from administrations with a non-RO membership."""
+        UserRights.objects.filter(user=self.user, entity=self.admin).update(role=UserRights.RO)
+        other_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RW)
+        ExternalAdminRights.objects.create(entity=other_admin, right=ExternalAdminRights.H2)
+
+        self.assertEqual(self.request_access(self.producer).status_code, 200)
+        self.assertFalse(UserRights.objects.filter(user=self.user, entity=self.producer).exists())
+        self.assertEqual(UserRightsRequests.objects.get(user=self.user, entity=self.producer).status, "PENDING")
+        send_mail.assert_called_once()
 
     @patch("user.views.request_access.send_mail")
     def test_unrelated_type_uses_normal_request(self, send_mail):
@@ -199,7 +227,7 @@ class AutomaticEntityAccessTest(TestCase):
     def test_another_valid_source_can_authorize_access(self, send_mail):
         """Allow another administration's mapped right to authorize the target type."""
         other_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
-        UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RO)
+        UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RW)
         ExternalAdminRights.objects.create(entity=other_admin, right=ExternalAdminRights.H2)
         EntityAutoJoinPermission.objects.create(
             external_admin_right=ExternalAdminRights.H2, entity_type=Entity.BIOMETHANE_PRODUCER
@@ -213,7 +241,7 @@ class AutomaticEntityAccessTest(TestCase):
     def test_external_admin_rights_are_combined_across_entities(self, send_mail):
         """Combine mapped rights held through multiple external administration entities."""
         other_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
-        UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RO)
+        UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RW)
         ExternalAdminRights.objects.create(entity=other_admin, right=ExternalAdminRights.H2)
         EntityAutoJoinPermission.objects.create(external_admin_right=ExternalAdminRights.H2, entity_type=Entity.PRODUCER)
 
@@ -228,7 +256,7 @@ class AutomaticEntityAccessTest(TestCase):
         """Apply a mapped right to members of any entity that holds that right."""
         other_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
         UserRights.objects.filter(user=self.user, entity=self.admin).delete()
-        UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RO)
+        UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RW)
         ExternalAdminRights.objects.create(entity=other_admin, right=ExternalAdminRights.BIOMETHANE)
 
         self.assertEqual(self.request_access(self.producer).status_code, 200)
@@ -254,13 +282,16 @@ class AutomaticEntityAccessTest(TestCase):
         self.assertFalse(UserRightsRequests.objects.filter(user=self.user, entity=self.producer).exists())
 
     @patch("user.views.request_access.send_mail")
-    def test_staff_retains_immediate_access_to_other_types(self, send_mail):
-        """Preserve staff's immediate access behavior for unconfigured target types."""
+    def test_staff_retains_immediate_access(self, send_mail):
+        """Preserve staff's immediate access regardless of external administration role."""
+        UserRights.objects.filter(user=self.user, entity=self.admin).update(role=UserRights.RO)
         self.user.is_staff = True
         self.user.save(update_fields=["is_staff"])
-        self.assertEqual(self.request_access(self.biofuel_producer, UserRights.RW).status_code, 200)
-        self.assertEqual(UserRights.objects.get(user=self.user, entity=self.biofuel_producer).role, UserRights.RW)
-        self.assertEqual(UserRightsRequests.objects.get(user=self.user, entity=self.biofuel_producer).status, "ACCEPTED")
+        for target in (self.producer, self.biofuel_producer):
+            with self.subTest(target=target.entity_type):
+                self.assertEqual(self.request_access(target, UserRights.RW).status_code, 200)
+                self.assertEqual(UserRights.objects.get(user=self.user, entity=target).role, UserRights.RW)
+                self.assertEqual(UserRightsRequests.objects.get(user=self.user, entity=target).status, "ACCEPTED")
         send_mail.assert_not_called()
 
     def test_unverified_user_is_rejected(self):
