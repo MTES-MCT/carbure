@@ -8,7 +8,7 @@ dependencies = [
     "coverage==7.17.0",
     "dictdiffer==0.10.0",
     # Stay on the security-supported LTS series compatible with MySQL 8.0.
-    "django==5.2.18",
+    "django==5.2.20",
     "django-admin-list-filter-dropdown==1.0.3",
     "django-authtools==2.1.0",
     "django-csp==4.0",
