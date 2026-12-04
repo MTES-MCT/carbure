@@ -320,3 +320,35 @@ class ExternalAdminRights(models.Model):
         db_table = "ext_admin_rights"
         verbose_name = "External Admin Right"
         verbose_name_plural = "External Admin Rights"
+
+
+class EntityAutoJoinPermission(models.Model):
+    TARGET_ENTITY_TYPES = tuple(
+        (entity_type, dict(Entity.ENTITY_TYPES)[entity_type])
+        for entity_type in (
+            Entity.PRODUCER,
+            Entity.OPERATOR,
+            Entity.TRADER,
+            Entity.AUDITOR,
+            Entity.AIRLINE,
+            Entity.CPO,
+            Entity.POWER_OR_HEAT_PRODUCER,
+            Entity.SOLID_BIOMASS_ENERGY_PRODUCER,
+            Entity.SAF_TRADER,
+            Entity.BIOMETHANE_PRODUCER,
+            Entity.BIOMETHANE_PROVIDER,
+            Entity.HRS,
+        )
+    )
+
+    external_admin_right = models.CharField(max_length=32, choices=ExternalAdminRights.RIGHTS)
+    entity_type = models.CharField(max_length=64, choices=TARGET_ENTITY_TYPES)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("external_admin_right", "entity_type"), name="unique_entity_auto_join_permission"
+            )
+        ]
+        verbose_name = "Entity auto-join permission"
+        verbose_name_plural = "Entity auto-join permissions"
