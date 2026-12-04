@@ -28,6 +28,7 @@ from core.models import (
     CarbureStockTransformation,
     DeclarationPeriod,
     Department,
+    EntityAutoJoinPermission,
     EntityCertificate,
     ExternalAdminRights,
     GenericCertificate,
@@ -323,6 +324,13 @@ class ExtAdminRightsAdmin(admin.ModelAdmin):
         "right",
     )
     list_filter = ("right",)
+
+
+@admin.register(EntityAutoJoinPermission)
+class EntityAutoJoinPermissionAdmin(admin.ModelAdmin):
+    list_display = ("external_admin_right", "entity_type")
+    list_filter = ("external_admin_right", "entity_type")
+    search_fields = ("external_admin_right",)
 
 
 class NameSortedRelatedOnlyDropdownFilter(RelatedOnlyDropdownFilter):
