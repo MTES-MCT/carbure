@@ -1,11 +1,11 @@
 from rest_framework import serializers
 
-from core.models import Entity
+from core.models import Entity, UserRights
 
 
 class RequestAccessSerializer(serializers.Serializer):
     comment = serializers.CharField(required=False)
-    role = serializers.CharField()
+    role = serializers.ChoiceField(choices=UserRights.ROLES)
     entity_id = serializers.PrimaryKeyRelatedField(queryset=Entity.objects.all())
 
 

@@ -7212,7 +7212,7 @@ export interface components {
         };
         RequestAccessRequest: {
             comment?: string;
-            role: string;
+            role: components["schemas"]["RoleEnum"];
             entity_id: number;
         };
         RequestActivationLinkSuccess: {
