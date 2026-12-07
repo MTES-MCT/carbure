@@ -32,6 +32,7 @@ type H2LotsPageConfig = Pick<
   | "columns"
   | "fieldsets"
   | "renderQuantityTotal"
+  | "emptyLabel"
 >
 
 export function useH2LotsPage(): {
@@ -70,6 +71,7 @@ export function useH2LotsPage(): {
         filters.shipping_method,
       ],
       columns: pageColumns,
+      emptyLabel: t("Aucun lot"),
       renderQuantityTotal: (count, total) =>
         t("{{count}} lots pour un total de {{total}}", {
           count,
