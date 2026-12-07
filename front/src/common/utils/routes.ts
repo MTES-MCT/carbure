@@ -160,6 +160,9 @@ export const ROUTE_URLS = {
     }
   },
 
+  SOLID_BIOMASS: (entity_id: number, year: number) =>
+    urlWithOrgId(entity_id, `/solid-biomass/lots/${year}`),
+
   HYDROGEN: (entity_id: number, year: number) => {
     const baseUrl = urlWithOrgId(entity_id, "/h2")
 

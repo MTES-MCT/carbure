@@ -11,6 +11,7 @@ import { useEffect } from "react"
 import { useAccounting } from "./hooks/useAccounting"
 import { useBiomethane } from "./hooks/useBiomethane"
 import { useHydrogen } from "./hooks/useHydrogen"
+import { useSolidBiomass } from "./hooks/useSolidBiomass"
 
 export const usePrivateSidebar = () => {
   const entity = useEntity()
@@ -29,6 +30,7 @@ export const usePrivateSidebar = () => {
   const accounting = useAccounting()
   const biomethane = useBiomethane()
   const hydrogen = useHydrogen()
+  const solidBiomass = useSolidBiomass()
 
   useEffect(() => {
     if (entity.id !== -1) {
@@ -46,6 +48,7 @@ export const usePrivateSidebar = () => {
     saf,
     accounting,
     ...hydrogen,
+    ...solidBiomass,
   ]
     .filter(
       (category) =>
