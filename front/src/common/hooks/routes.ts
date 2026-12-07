@@ -36,6 +36,9 @@ export const useRoutes = () => {
 
     SAF: (year: number = currentYear) => ROUTE_URLS.SAF(entity.id, year),
 
+    SOLID_BIOMASS: (year: number = currentYear) =>
+      ROUTE_URLS.SOLID_BIOMASS(entity.id, year),
+
     HYDROGEN: (year: number = currentYear) =>
       ROUTE_URLS.HYDROGEN(entity.id, year),
 

@@ -9,8 +9,9 @@ import { YearsProvider } from "common/providers/years-provider"
 import { lazy, Suspense } from "react"
 import { BiomethaneRoutes } from "biomethane/routes"
 import { H2Routes } from "h2/routes"
+import { SolidBiomassRoutes } from "solid-biomass/routes"
 import { useCacheBuster } from "./hooks/cache-buster"
-import { ExternalAdminPages } from "./types"
+import { EntityType, ExternalAdminPages } from "./types"
 import { useBiomethanePermissions } from "biomethane/hooks/use-biomethane-permissions"
 import { useAccountingPermissions } from "accounting/hooks/use-accounting-permissions"
 import { useH2Permissions } from "h2/hooks/use-h2-permissions"
@@ -156,6 +157,13 @@ const Org = () => {
     <Routes>
       <Route path="settings/*" element={<Settings />} />
       <Route path="registry" element={<Registry />} />
+
+      {entity.entity_type === EntityType.SolidBiomassEnergyProducer && (
+        <>
+          <Route path="solid-biomass/*" element={<SolidBiomassRoutes />} />
+          <Route path="*" element={<Navigate replace to="../solid-biomass/lots" />} />
+        </>
+      )}
 
       {(isIndustry || isPowerOrHeatProducer) && (
         <>
