@@ -55,7 +55,7 @@ def attach_inherited_fields(actions: list[Action]) -> list[Action]:
         if material_id
     }
 
-    materials = Material.objects.in_bulk(material_ids)
+    materials = Material.objects.select_related("classification").in_bulk(material_ids)
     for action in actions:
         action.inherited_fields = {
             "previous_material": materials.get(action.previous_material_id),

@@ -26,6 +26,11 @@ export function useActionFilters() {
       label: t("Destinataire"),
     },
 
+    category: {
+      key: ActionFilter.category,
+      label: t("Catégorie"),
+    },
+
     material: {
       key: ActionFilter.material,
       label: t("Matière"),

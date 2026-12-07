@@ -13730,6 +13730,14 @@ paths:
       description: Add a years action based on an action's working date.
       parameters:
         - in: query
+          name: category
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
           name: entity_id
           schema:
             type: integer
@@ -13877,10 +13885,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Transport routier
+            * `ROAD` - Road transport
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Transport maritime
+            * `SEA` - Maritime transport
           explode: true
           style: form
         - in: query
@@ -14152,6 +14160,14 @@ paths:
       description: Add a years action based on an action's working date.
       parameters:
         - in: query
+          name: category
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
           name: entity_id
           schema:
             type: integer
@@ -14162,6 +14178,7 @@ paths:
           schema:
             type: string
             enum:
+              - category
               - material
               - order_by
               - origin_material
@@ -14305,10 +14322,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Transport routier
+            * `ROAD` - Road transport
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Transport maritime
+            * `SEA` - Maritime transport
           explode: true
           style: form
         - in: query
@@ -14392,11 +14409,11 @@ paths:
               examples:
                 ExampleOfFiltersResponse.:
                   value:
+                    - category
                     - material
                     - order_by
                     - origin_material
                     - period
-                    - recipient
                   summary: Example of filters response.
           description: ""
   /api/traceability/actions/import/:
@@ -14493,6 +14510,14 @@ paths:
       operationId: traceability_actions_years_retrieve
       description: Add a years action based on an action's working date.
       parameters:
+        - in: query
+          name: category
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
         - in: query
           name: entity_id
           schema:
@@ -14629,10 +14654,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Transport routier
+            * `ROAD` - Road transport
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Transport maritime
+            * `SEA` - Maritime transport
           explode: true
           style: form
         - in: query
@@ -15160,10 +15185,10 @@ components:
         - SEA
       type: string
       description: |-
-        * `ROAD` - Transport routier
+        * `ROAD` - Road transport
         * `PIPELINE` - Pipeline
         * `RAILROAD` - Rail
-        * `SEA` - Transport maritime
+        * `SEA` - Maritime transport
     ActionSite:
       type: object
       properties:
@@ -21030,11 +21055,15 @@ components:
           maxLength: 16
         name:
           type: string
-          maxLength: 128
           title: Nom
+          maxLength: 128
         description:
           type: string
           maxLength: 512
+        category:
+          type: string
+          readOnly: true
+          nullable: true
         lhv:
           type: string
           format: decimal
@@ -21052,6 +21081,7 @@ components:
             - $ref: "#/components/schemas/PreferredUnitEnum"
           title: Unité
       required:
+        - category
         - code
         - id
         - name
@@ -22753,12 +22783,12 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-          title: Mot de passe
+          title: Password
         password2:
           type: string
           writeOnly: true
           minLength: 1
-          title: Confirmation du mot de passe
+          title: Password confirmation
       required:
         - password1
         - password2
@@ -24152,12 +24182,12 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-          title: Mot de passe
+          title: Password
         password2:
           type: string
           writeOnly: true
           minLength: 1
-          title: Confirmation du mot de passe
+          title: Password confirmation
       required:
         - email
         - name
@@ -24306,7 +24336,6 @@ components:
           type: string
           format: email
           minLength: 1
-          title: Adresse email
       required:
         - email
     UserRights:

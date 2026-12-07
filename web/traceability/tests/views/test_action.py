@@ -9,6 +9,7 @@ from rest_framework import status
 
 from core.models import Entity, ExternalAdminRights
 from core.tests_utils import setup_current_user
+from feedstocks.models import Classification
 from traceability.factories import ActionFactory, MaterialFactory
 from traceability.models import Action, Industry
 from traceability.services.parent_chain import annotate_parent_chain
@@ -222,6 +223,28 @@ class ActionViewsetQuerysetTest(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["results"], [])
+
+    def test_material_category_is_a_string_and_filters_by_category(self):
+        first = Classification.objects.create(group="", category="Bois", subcategory="")
+        second = Classification.objects.create(group="B", category="Bois", subcategory="Deux")
+        self.own_action.material.classification = first
+        self.own_action.material.save(update_fields=["classification"])
+        other_material = MaterialFactory(classification=second)
+        ActionFactory.create(holder=self.entity, industry=Industry.H2, material=other_material)
+        matching = ActionFactory.create(holder=self.entity, industry=Industry.H2, material=self.own_action.material)
+        unclassified = ActionFactory.create(holder=self.entity, industry=Industry.H2)
+
+        response = self.client.get(self.list_url, {**self.base_params, "category": "Bois"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertCountEqual([row["id"] for row in response.data["results"]], [self.own_action.id, matching.id])
+        self.assertTrue(all(row["material"]["category"] == "Bois" for row in response.data["results"]))
+
+        options = self.client.get(reverse("traceability-action-filters"), {**self.base_params, "filter": "category"})
+        self.assertEqual(options.status_code, status.HTTP_200_OK)
+        self.assertEqual(options.data, ["Bois"])
+
+        response = self.client.get(self.list_url, {**self.base_params, "search": unclassified.pos_id})
+        self.assertIsNone(response.data["results"][0]["material"]["category"])
 
     def test_list_filters_by_origin_material(self):
         other = MaterialFactory(code="CH4", name="Méthane")
