@@ -10,7 +10,7 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 from core.models import Entity, ExternalAdminRights
 from core.tests_utils import PermissionTestMixin, setup_current_user
 from h2.handlers.action import H2ActionHandler
-from h2.permissions import HasH2AdminRights, HasHRSWriteRights
+from h2.permissions import HasH2AdminRights, HasHRSWriteRights, HasTiruertLiableWriteRights
 from traceability.factories import ActionFactory
 from traceability.models import Action, ActionStatus, Industry
 from traceability.views.action import ActionViewset
@@ -103,7 +103,7 @@ class ActionStatusTest(SimpleTestCase, PermissionTestMixin):
     def test_requires_write_permission(self):
         self.assertPermissionsEqual(
             H2ActionHandler.get_permissions("status"),
-            [HasHRSWriteRights()],
+            [(HasHRSWriteRights | HasTiruertLiableWriteRights)()],
         )
 
 
@@ -133,7 +133,11 @@ class ActionStatusIntegrationTest(TestCase):
             query_params={"entity_id": (entity or self.admin).pk, "industry": Industry.H2},
         )
 
-    @patch.object(H2ActionHandler, "write_permission", HasHRSWriteRights | HasH2AdminRights)
+    @patch.object(
+        H2ActionHandler,
+        "get_permissions",
+        staticmethod(lambda action: [(HasHRSWriteRights | HasH2AdminRights)()]),
+    )
     def test_appends_history_and_refuses_second_transition_from_accepted(self):
         response = self.post(ActionStatus.ACCEPTED)
 
@@ -149,7 +153,11 @@ class ActionStatusIntegrationTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(self.action.action_statuses.count(), 2)
 
-    @patch.object(H2ActionHandler, "write_permission", HasHRSWriteRights | HasH2AdminRights)
+    @patch.object(
+        H2ActionHandler,
+        "get_permissions",
+        staticmethod(lambda action: [(HasHRSWriteRights | HasH2AdminRights)()]),
+    )
     def test_cannot_change_action_from_another_industry(self):
         Action.unannotated.filter(pk=self.action.pk).update(industry="OTHER")
 

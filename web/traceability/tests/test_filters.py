@@ -1,9 +1,13 @@
 from datetime import date
+from types import SimpleNamespace
 
 from django.http import QueryDict
 from django.test import TestCase
+from django.urls import reverse
+from rest_framework import status
 
 from core.models import Entity
+from core.tests_utils import setup_current_user
 from traceability.factories import ActionFactory
 from traceability.filters import ActionFilter
 from traceability.models import Action, Industry
@@ -37,3 +41,58 @@ class ActionFilterTest(TestCase):
         self.assertIn(in_2023, filtered)
         self.assertIn(in_2025, filtered)
         self.assertNotIn(in_2024, filtered)
+
+
+class VisibleAsFilterTest(TestCase):
+    fixtures = ["json/countries.json"]
+
+    def setUp(self):
+        self.entity = Entity.objects.create(name="Connectée", entity_type=Entity.OPERATOR, is_tiruert_liable=True)
+        self.other = Entity.objects.create(name="Autre", entity_type=Entity.OPERATOR, is_tiruert_liable=True)
+        self.certificate = ActionFactory.create(
+            holder=self.entity, industry=Industry.H2, parent=None, material=None, site=None
+        )
+        self.issued = ActionFactory.create(
+            holder=self.other, industry=Industry.H2, parent=self.certificate, material=None, site=None
+        )
+        self.both = ActionFactory.create(
+            holder=self.entity, industry=Industry.H2, parent=self.certificate, material=None, site=None
+        )
+        self.request = SimpleNamespace(entity=self.entity)
+
+    def filtered(self, **params):
+        query = QueryDict(mutable=True)
+        for key, value in params.items():
+            query[key] = value
+        return ActionFilter(query, queryset=Action.objects.all(), request=self.request).qs
+
+    def test_holder_keeps_rows_held_by_the_caller(self):
+        ids = set(self.filtered(visible_as="holder").values_list("id", flat=True))
+
+        self.assertEqual(ids, {self.certificate.id, self.both.id})
+
+    def test_parent_holder_excludes_rows_the_caller_also_holds(self):
+        ids = set(self.filtered(visible_as="parent_holder").values_list("id", flat=True))
+
+        self.assertEqual(ids, {self.issued.id})
+
+    def test_absent_visible_as_keeps_every_row(self):
+        ids = set(self.filtered().values_list("id", flat=True))
+
+        self.assertEqual(ids, {self.certificate.id, self.issued.id, self.both.id})
+
+    def test_holder_name_filter_stays_on_the_holder_name(self):
+        ids = set(self.filtered(holder=self.other.name).values_list("id", flat=True))
+
+        self.assertEqual(ids, {self.issued.id})
+
+    def test_unknown_visible_as_returns_400(self):
+        setup_current_user(self, "liable@carbure.local", "Liable", "password", [(self.entity, "RO")])
+
+        response = self.client.get(
+            reverse("traceability-action-list"),
+            {"entity_id": self.entity.id, "industry": Industry.H2, "visible_as": "unknown"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("visible_as", response.data)

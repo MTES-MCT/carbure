@@ -13,10 +13,11 @@ Noyau partagé des **actions** (lots). Une filière ne duplique pas ce module : 
 ## Choix de conception
 
 - **La valorisation recopie la quantité.** `valorize()` crée un enfant `VALORIZE` avec la `quantity` du parent et sans matière. Rien n’est converti ni figé en MJ.
-- **Un transfert prend une partie de la quantité valorisée.** `TRANSFER` naît en `PENDING` depuis une `VALORIZE` en `CREATED`. Dans H2, seule la station qui détient le parent peut le créer, au profit d'un autre détenteur. Le client envoie la quantité ; `working_date` est le jour de la création et `pos_id` reste vide.
+- **Un transfert prend une partie de la quantité du parent.** `TRANSFER` naît en `PENDING` depuis une `VALORIZE` en `CREATED`, ouverte par la station qui détient ce parent, vers un redevable. Un `TRANSFER` en `ACCEPTED` peut aussi ouvrir un `TRANSFER` en `PENDING` : le redevable qui détient ce volume le cède à un autre redevable. Le volume du redevable est cette cession acceptée. Le client envoie la quantité ; `working_date` est le jour de la création et `pos_id` reste vide.
 - **`quantity` est strictement positive.** Contrainte SQL `action_quantity_positive` (`quantity > 0`), en plus du contrôle à la création.
 - **`quantity` et `quantity_available` sont renvoyés tels quels.** `quantity` est la valeur stockée. `quantity_available` vaut `quantity` moins la somme des `quantity` des enfants directs, hors `DELETED`. Même unité que `quantity`. Pas de conversion en masse, volume ou énergie. `quantity_available` est toujours renvoyée : 0 si elle n'a pas été calculée.
 - **La liste filtre la quantité restante en trois états.** `quantity_available=true` ne garde que `> 0`. `quantity_available=false` ne garde que `= 0`. Sans paramètre, toutes les actions sont renvoyées. Le manager ne retire pas ces lignes.
+- **La liste peut se restreindre à l'entité connectée.** `visible_as=holder` garde les actions dont elle est le détenteur. `visible_as=parent_holder` garde celles dont elle détient le parent, et dont elle n'est pas le détenteur. Sans ce paramètre, seul le périmètre du handler s'applique. Toute autre valeur répond 400. Le filtre `holder` continue de filtrer sur le nom du détenteur. L'admin n'envoie pas `visible_as`.
 - **La liste renvoie `total_quantity`.** Somme de `quantity` sur le queryset filtré, avant la page. Les valeurs sont additionnées telles quelles, sans conversion d’unité. Comme `quantity`, ce total est un décimal sérialisé en chaîne.
 
 ## Modèle
@@ -52,7 +53,7 @@ Tout passe par `ActionIndustryHandler`, chargé via le query param `industry` (`
 | `excel_import_serializer_class`                           | Validation d’import (surcharge filière)                                                                                  |
 | `action_creation_serializers`                             | Serializers de création associés aux types d'action ; ceux de la filière complètent ou remplacent les valeurs par défaut |
 | `action_status_authorizations`                           | Prédicats d'attribution par couple `(type d'action, statut)` ; la filière définit l'ensemble de ses règles                 |
-| `read_permission`, `write_permission`, `admin_permission` | Droits pour chaque endpoint                                                                                              |
+| `read_permission`, `write_permission`, `admin_permission` | Droits pour chaque endpoint. H2 surcharge `get_permissions` pour `create` et `status`                                    |
 | `scope_queryset`                                          | Filtre sur `industry`, puis détenteur ou parent. Si on est admin, on affiche toutes les données de la filière            |
 | `action_creation_flow`                                    | Liens de création déclarés par la filière                                                                                |
 
