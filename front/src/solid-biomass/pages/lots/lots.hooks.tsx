@@ -1,21 +1,21 @@
-import { useTranslation } from "react-i18next"
-import { Button } from "common/components/button2"
-import { Cell } from "common/components/table2"
-import { Unit } from "common/types"
-import { ActionsPageProps } from "traceability/components/actions-page"
-import { useActionColumns } from "traceability/hooks/action-columns"
-import { useActionFilters } from "traceability/hooks/use-action-filters"
-import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
-import { formatUnitActionDecimal } from "traceability/utils/formatters"
+import { useTranslation } from "react-i18next";
+import { Button } from "common/components/button2";
+import { Cell } from "common/components/table2";
+import { Unit } from "common/types";
+import { ActionsPageProps } from "traceability/components/actions-page";
+import { useActionColumns } from "traceability/hooks/action-columns";
+import { useActionFilters } from "traceability/hooks/use-action-filters";
+import { ActionIndustry, ActionQuery, ActionType } from "traceability/types";
+import { formatUnitActionDecimal } from "traceability/utils/formatters";
 
 const SOLID_BIOMASS_LOT_QUERY: Partial<ActionQuery> = {
   type: [ActionType.CONSUME],
-}
+};
 
 export function useSolidBiomassLotsPage(): ActionsPageProps {
-  const { t } = useTranslation()
-  const columns = useActionColumns()
-  const filters = useActionFilters()
+  const { t } = useTranslation();
+  const columns = useActionColumns();
+  const filters = useActionFilters();
 
   return {
     industry: ActionIndustry.SB,
@@ -24,7 +24,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
     subpath: "lots",
     fixedQuery: SOLID_BIOMASS_LOT_QUERY,
     headerAction: (
-      <Button size="large" iconId="fr-icon-calendar-check-line">
+      <Button asideX size="large" iconId="fr-icon-calendar-check-line">
         {t("Transmettre ma déclaration annuelle")}
       </Button>
     ),
@@ -38,7 +38,10 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         </Button>
       </>
     ),
-    filters: [filters.category, { ...filters.material, label: t("Combustible") }],
+    filters: [
+      filters.category,
+      { ...filters.material, label: t("Combustible") },
+    ],
     columns: [
       { header: t("Durabilité"), cell: () => <Cell text="-" /> },
       { ...columns.pos_id, header: t("N° de lot") },
@@ -60,5 +63,5 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         count,
         total: formatUnitActionDecimal(total ?? 0, Unit.kg),
       }),
-  }
+  };
 }
