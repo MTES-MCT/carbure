@@ -1,14 +1,10 @@
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
-from rest_framework import serializers, status
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from core.models import Entity
 from entity.services.enable_entity import enable_entity as enable_entity_service
-
-
-class EmptyResponseSerializer(serializers.Serializer):
-    empty = serializers.CharField(required=False)
 
 
 class EnableEntityActionMixin:
@@ -22,8 +18,8 @@ class EnableEntityActionMixin:
                 required=True,
             ),
         ],
-        request=EmptyResponseSerializer,
-        responses=EmptyResponseSerializer,
+        request=None,
+        responses={200: {"type": "object", "additionalProperties": False}},
     )
     @action(
         methods=["post"],

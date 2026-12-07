@@ -5788,12 +5788,6 @@ export interface components {
             /** @default false */
             is_readjustment: boolean;
         };
-        EmptyResponse: {
-            empty?: string;
-        };
-        EmptyResponseRequest: {
-            empty?: string;
-        };
         EnergyInstallation: {
             production_type?: components["schemas"]["ProductionTypeEnum"] | null;
             heat_type?: components["schemas"]["HeatTypeEnum"] | null;
@@ -11623,20 +11617,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["EmptyResponseRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["EmptyResponseRequest"];
-                "multipart/form-data": components["schemas"]["EmptyResponseRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmptyResponse"];
+                    "application/json": Record<string, never>;
                 };
             };
         };
