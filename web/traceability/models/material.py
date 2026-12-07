@@ -64,7 +64,9 @@ class Material(models.Model):
 
     is_waste_or_residue = models.BooleanField(verbose_name="Déchet ou résidu", default=False)
 
-    ademe = models.CharField(verbose_name="Référentiel ADEME", max_length=128, choices=ADEME_CHOICES, blank=True, default="")
+    ademe_code = models.CharField(
+        verbose_name="Référentiel ADEME", max_length=128, choices=ADEME_CHOICES, blank=True, default=""
+    )
 
     class Meta:
         db_table = "material"
