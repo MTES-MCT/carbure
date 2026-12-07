@@ -1,4 +1,4 @@
-import { ReactNode, useCallback } from "react"
+import { useCallback } from "react"
 import { useLocation, useNavigate } from "react-router"
 import { isEmpty } from "ramda"
 
@@ -11,61 +11,24 @@ import { usePrivateNavigation } from "common/layouts/navigation"
 import { Tabs } from "common/components/tabs2"
 import { FilterMultiSelect2 } from "common/molecules/filter-multiselect2"
 import { RecapQuantity } from "common/molecules/recap-quantity"
-
-import { getActionFilters, getActions } from "traceability/api"
-import {
-  Action,
-  ActionFilter,
-  ActionIndustry,
-  ActionQuery,
-} from "traceability/types"
-import { useActionQueryBuilder } from "traceability/hooks/use-action-query-builder"
-import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
-import { ActionColumn } from "traceability/hooks/action-columns"
-import { useCombinedQuery } from "traceability/hooks/use-combined-query"
-import { useStableQuery } from "traceability/hooks/use-stable-query"
-import { ActionTab, useActionTabs } from "traceability/hooks/use-action-tabs"
-import { ActionModal } from "traceability/components/action-modal"
-import { ActionExcelImportDialog } from "traceability/components/action-excel-import-dialog"
-import { ActionFieldset } from "traceability/hooks/action-fields"
 import { Button } from "common/components/button2"
-import { FrIconClassName } from "@codegouvfr/react-dsfr"
 import { SearchInput } from "common/components/inputs2"
+import { NoResult } from "common/components/no-result2"
+import { Notice } from "common/components/notice"
 import { Pagination } from "common/components/pagination2"
 
+import { getActionFilters, getActions } from "traceability/api"
+import { ActionFilter } from "traceability/types"
+import { useActionQueryBuilder } from "traceability/hooks/use-action-query-builder"
+import { useCombinedQuery } from "traceability/hooks/use-combined-query"
+import { useStableQuery } from "traceability/hooks/use-stable-query"
+import { useActionTabs } from "traceability/hooks/use-action-tabs"
+import { ActionModal } from "traceability/components/action-modal"
+import { ActionExcelImportDialog } from "traceability/components/action-excel-import-dialog"
+
+import { ActionsPageProps } from "./actions-page.types"
+
 export const QUERY_KEY = "traceability-actions"
-
-export type MainAction = {
-  icon: FrIconClassName
-  label: string
-  onAction: () => void
-}
-
-export type ExcelImportConfig = {
-  buttonLabel: string
-  description: ReactNode
-
-  // Temporary attribute to add labels to the fields of the excel import that are not stored on the Action model (ex: lot_id, batch_id, etc..)
-  fieldLabels?: Record<string, string>
-}
-
-export type { ActionTab }
-
-export type ActionsPageProps = {
-  listTitle: string
-  detailTitle: string
-  fixedQuery: Partial<ActionQuery>
-  tabs?: ActionTab[]
-  mainAction?: MainAction
-  renderDetailActions?: (action: Action) => ReactNode
-  excelImport?: ExcelImportConfig
-  filters: ActionFilterDisplay[]
-  columns: ActionColumn[]
-  fieldsets?: ActionFieldset[]
-  industry: ActionIndustry
-  emptyState?: ReactNode
-  renderQuantityTotal?: (count: number, total?: string) => ReactNode
-}
 
 export const ActionsPage = ({
   listTitle,
@@ -80,6 +43,7 @@ export const ActionsPage = ({
   fieldsets,
   industry,
   emptyState,
+  emptyLabel,
   renderQuantityTotal,
 }: ActionsPageProps) => {
   usePrivateNavigation(listTitle)
@@ -90,9 +54,10 @@ export const ActionsPage = ({
   const actionTabs = useActionTabs(tabs)
   const fixedQuery = useStableQuery(_fixedQuery)
 
-  const visibleColumns = columns.filter(
-    (column) => column.condition?.(entity) ?? true
-  )
+  const visibleColumns = [
+    ...columns,
+    ...(actionTabs.activeTab?.columns ?? []),
+  ].filter((column) => column.condition?.(entity) ?? true)
 
   const visibleFilters = filters.filter(
     (filter) => filter.condition?.(entity) ?? true
@@ -135,12 +100,14 @@ export const ActionsPage = ({
 
   if (actionTabs.redirect) return actionTabs.redirect
 
+  const count = result?.data?.count ?? 0
+  const narrowed = Boolean(state.search) || !isEmpty(state.filters)
+  const listEmptyLabel = actionTabs.activeTab?.emptyLabel ?? emptyLabel
+  const showNoResult = !loading && count === 0 && narrowed
+  const showEmptyLabel = !loading && count === 0 && !narrowed && listEmptyLabel
+
   const showEmptyState =
-    Boolean(emptyState) &&
-    !loading &&
-    !state.search &&
-    isEmpty(state.filters) &&
-    (result?.data?.count ?? 0) === 0
+    Boolean(emptyState) && !loading && !narrowed && count === 0
 
   if (showEmptyState) {
     return emptyState
@@ -199,33 +166,40 @@ export const ActionsPage = ({
           normalizers={filterNormalizers}
         />
 
-        {renderQuantityTotal && result?.data?.count ? (
+        {renderQuantityTotal && count ? (
           <RecapQuantity
-            text={renderQuantityTotal(
-              result.data.count,
-              result.data.total_quantity
-            )}
+            text={renderQuantityTotal(count, result?.data?.total_quantity)}
           />
         ) : null}
 
-        <Table
-          loading={loading}
-          columns={visibleColumns}
-          rows={result?.data?.results ?? []}
-          order={state.order}
-          onOrder={actions.setOrder}
-          rowLink={(action) => ({
-            pathname: location.pathname,
-            search: location.search,
-            hash: `action/${action.id}`,
-          })}
-        />
-        <Pagination
-          defaultPage={query.page}
-          total={result?.data?.count ?? 0}
-          limit={state.limit}
-          onLimit={actions.setLimit}
-        />
+        {showNoResult && (
+          <NoResult filters={state.filters} onFilter={actions.setFilters} />
+        )}
+
+        {showEmptyLabel && <Notice title={listEmptyLabel} />}
+
+        {!showNoResult && !showEmptyLabel && (
+          <>
+            <Table
+              loading={loading}
+              columns={visibleColumns}
+              rows={result?.data?.results ?? []}
+              order={state.order}
+              onOrder={actions.setOrder}
+              rowLink={(action) => ({
+                pathname: location.pathname,
+                search: location.search,
+                hash: `action/${action.id}`,
+              })}
+            />
+            <Pagination
+              defaultPage={query.page}
+              total={count}
+              limit={state.limit}
+              onLimit={actions.setLimit}
+            />
+          </>
+        )}
       </Content>
 
       {excelImport && entity.canWrite() && (
