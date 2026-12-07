@@ -2,7 +2,7 @@ import os
 
 from django.contrib.auth import get_user_model
 
-from core.models import Entity, ExternalAdminRights, Pays, UserRights
+from core.models import Entity, ExternalAdminRights, Pays, UserRights, UserRightsRequests
 
 User = get_user_model()
 
@@ -53,6 +53,11 @@ def set_user_access(user: User, entity: Entity, role: str):
         user=user,
         entity=entity,
         defaults={"role": role},
+    )
+    UserRightsRequests.objects.update_or_create(
+        user=user,
+        entity=entity,
+        defaults={"role": role, "status": "ACCEPTED"},
     )
 
 

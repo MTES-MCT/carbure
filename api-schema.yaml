@@ -5716,17 +5716,6 @@ paths:
           required: true
       tags:
         - entities
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/EmptyResponseRequest"
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: "#/components/schemas/EmptyResponseRequest"
-          multipart/form-data:
-            schema:
-              $ref: "#/components/schemas/EmptyResponseRequest"
       security:
         - cookieAuth: []
         - basicAuth: []
@@ -5735,7 +5724,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EmptyResponse"
+                type: object
+                additionalProperties: false
           description: ""
   /api/entities/add-company:
     post:
@@ -19371,17 +19361,6 @@ components:
           default: false
       required:
         - energy_amount
-    EmptyResponse:
-      type: object
-      properties:
-        empty:
-          type: string
-    EmptyResponseRequest:
-      type: object
-      properties:
-        empty:
-          type: string
-          minLength: 1
     EnergyInstallation:
       type: object
       properties:

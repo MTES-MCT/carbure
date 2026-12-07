@@ -1,14 +1,17 @@
 from datetime import datetime
 
 from django.conf import settings
+from django.db import transaction
 from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
+from biomethane.models import BiomethaneProductionUnit
 from core.decorators import throttle_scope
 from core.helpers import send_mail
 from core.models import (
+    Department,
     Entity,
     EntityCertificate,
     ExternalAdminRights,
@@ -19,6 +22,8 @@ from core.models import (
 )
 from core.permissions import IsVerified
 from core.serializers import check_fields_required
+from entity.views.registration.search_company import get_department_from_postal_code
+from transactions.models import Site
 
 
 class EntityCompanySerializer(serializers.ModelSerializer):
@@ -51,6 +56,15 @@ class EntityCompanySerializer(serializers.ModelSerializer):
         entity_type = attrs.get("entity_type")
         if entity_type == Entity.TRADER:
             check_fields_required(attrs, ["certificate_type", "certificate_id"])
+        if entity_type == Entity.BIOMETHANE_PRODUCER:
+            check_fields_required(attrs, ["registered_zipcode"])
+            department_code = get_department_from_postal_code(attrs["registered_zipcode"])
+            try:
+                attrs["department"] = Department.objects.get(code_dept=department_code)
+            except Department.DoesNotExist:
+                raise serializers.ValidationError(
+                    {"registered_zipcode": "Le code postal ne correspond à aucun département."}
+                )
 
         attrs.pop("certificate_id", None)
         attrs.pop("certificate_type", None)
@@ -91,6 +105,7 @@ class ApplyForNewCompanyError:
 @throttle_scope("add-company")
 @api_view(["POST"])
 @permission_classes([IsVerified])
+@transaction.atomic
 def add_company_view(request):
     serializer = EntityCompanySerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -104,16 +119,9 @@ def add_company_view(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # with transaction.atomic():
-    entity = Entity.objects.create(
-        **validated_data,
-        is_enabled=False,
-    )
-
-    # Gestion des certificats
     certificate_id = request.data.get("certificate_id")
     certificate_type = request.data.get("certificate_type")
-
+    original_certificate = None
     if (
         validated_data["entity_type"] not in [Entity.AIRLINE, Entity.CPO, Entity.SAF_TRADER]
         and certificate_id
@@ -123,14 +131,26 @@ def add_company_view(request):
             original_certificate = GenericCertificate.objects.get(
                 certificate_type=certificate_type, certificate_id=certificate_id
             )
-            entity_certificate = EntityCertificate.objects.create(entity=entity, certificate=original_certificate)
-            entity.default_certificate = entity_certificate.certificate.certificate_id
-            entity.save()
         except GenericCertificate.DoesNotExist:
             return Response(
                 {"error": "CERTIFICATE_NOT_FOUND"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    department = validated_data.pop("department", None)
+    entity = Entity.objects.create(**validated_data, is_enabled=False)
+    if entity.entity_type == Entity.BIOMETHANE_PRODUCER:
+        BiomethaneProductionUnit.objects.create(
+            producer=entity,
+            name=entity.name,
+            site_type=Site.PRODUCTION_BIOGAZ,
+            department=department,
+        )
+
+    if original_certificate:
+        entity_certificate = EntityCertificate.objects.create(entity=entity, certificate=original_certificate)
+        entity.default_certificate = entity_certificate.certificate.certificate_id
+        entity.save()
 
     # Demande de droits
     UserRightsRequests.objects.create(
