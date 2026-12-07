@@ -27,7 +27,6 @@ type H2LotsPageConfig = Pick<
   | "industry"
   | "listTitle"
   | "detailTitle"
-  | "subpath"
   | "fixedQuery"
   | "filters"
   | "columns"
@@ -61,9 +60,9 @@ export function useH2LotsPage(): {
       industry: ActionIndustry.H2,
       listTitle: t("Lots d'hydrogène"),
       detailTitle: t("Lot d'hydrogène n˚"),
-      subpath: "lots",
       fixedQuery: H2_LOT_QUERY,
       filters: [
+        filters.year,
         filters.status,
         { ...filters.origin_material, label: t("Nature d'H2") },
         filters.period,

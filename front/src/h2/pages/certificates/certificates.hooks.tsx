@@ -26,7 +26,6 @@ type H2CertificatesPageConfig = Pick<
   | "industry"
   | "listTitle"
   | "detailTitle"
-  | "subpath"
   | "fixedQuery"
   | "tabs"
   | "emptyState"
@@ -52,7 +51,6 @@ export function useH2CertificatesPage(): {
       industry: ActionIndustry.H2,
       listTitle: t("Certificats d'hydrogène"),
       detailTitle: t("Certificat d'hydrogène n˚"),
-      subpath: "certificates",
       fixedQuery: H2_CERTIFICATE_QUERY,
       tabs: [
         {
@@ -65,7 +63,7 @@ export function useH2CertificatesPage(): {
         },
       ],
       emptyState: <EmptyCertificates />,
-      filters: [filters.period, filters.origin_material],
+      filters: [filters.year, filters.period, filters.origin_material],
       columns: compact([
         { ...columns.carbure_id, header: t("N˚ d'identifiant Carbure") },
         columns.period,

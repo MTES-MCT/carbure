@@ -58,12 +58,6 @@ class ActionPagination(MetadataPageNumberPagination):
             description="Authorised entity ID.",
             required=True,
         ),
-        OpenApiParameter(
-            name="year",
-            type=int,
-            location=OpenApiParameter.QUERY,
-            description="Filter actions by working date year.",
-        ),
         ActionQuerySerializer,
     ]
 )

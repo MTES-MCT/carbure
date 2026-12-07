@@ -3,8 +3,6 @@ import { lazy } from "react"
 import { Navigate, Outlet, Route, Routes } from "react-router"
 import { useH2Permissions } from "./hooks/use-h2-permissions"
 
-const currentYear = new Date().getFullYear()
-
 const StationsPage = lazy(() => import("h2/pages/stations"))
 const LotsPage = lazy(() => import("h2/pages/lots"))
 const CertificatesPage = lazy(() => import("h2/pages/certificates"))
@@ -15,20 +13,9 @@ const H2AdminRoutes = () => {
   return (
     <Routes>
       <Route path="admin" element={<Outlet />}>
-        <Route
-          path="lots"
-          element={<Navigate replace to={`${currentYear}`} />}
-        />
-        <Route path="lots/:year" element={<AdminLotsPage />} />
+        <Route path="lots" element={<AdminLotsPage />} />
         <Route path="stations" element={<StationsPage />} />
-        <Route
-          path="certificates"
-          element={<Navigate replace to={`${currentYear}`} />}
-        />
-        <Route
-          path="certificates/:year/:tab?"
-          element={<AdminCertificatesPage />}
-        />
+        <Route path="certificates/:tab?" element={<AdminCertificatesPage />} />
       </Route>
       <Route path="*" element={<Navigate replace to="../admin/lots" />} />
     </Routes>
@@ -46,13 +33,8 @@ export const H2Routes = () => {
   return (
     <Routes>
       <Route path="stations" element={<StationsPage />} />
-      <Route path="lots" element={<Navigate replace to={`${currentYear}`} />} />
-      <Route path="lots/:year" element={<LotsPage />} />
-      <Route
-        path="certificates"
-        element={<Navigate replace to={`${currentYear}`} />}
-      />
-      <Route path="certificates/:year/:tab?" element={<CertificatesPage />} />
+      <Route path="lots" element={<LotsPage />} />
+      <Route path="certificates/:tab?" element={<CertificatesPage />} />
       <Route path="*" element={<Navigate replace to="../stations" />} />
     </Routes>
   )

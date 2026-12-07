@@ -15013,6 +15013,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Only the credited entity can accept a cession. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Error message */
             404: {
                 headers: {
@@ -15047,6 +15054,13 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Only the credited entity can reject a pending cession. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error message */
             404: {
@@ -15657,6 +15671,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Only the credited entity can accept an operation. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Operation not found */
             404: {
                 headers: {
@@ -15766,6 +15787,13 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Only the credited entity can reject a pending rejectable operation. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Operation not found */
             404: {
@@ -16445,8 +16473,7 @@ export interface operations {
                  *     * `TRANSFER` - TRANSFER
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
-                /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16474,8 +16501,6 @@ export interface operations {
                  *     * `SB` - Biomasse solide
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path?: never;
@@ -16523,8 +16548,6 @@ export interface operations {
                  *     * `SB` - Biomasse solide
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path: {
@@ -16555,8 +16578,6 @@ export interface operations {
                  *     * `SB` - Biomasse solide
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path: {
@@ -16586,8 +16607,6 @@ export interface operations {
                  *     * `SB` - Biomasse solide
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path: {
@@ -16702,8 +16721,7 @@ export interface operations {
                  *     * `TRANSFER` - TRANSFER
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
-                /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16731,8 +16749,6 @@ export interface operations {
                  *     * `SB` - Biomasse solide
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path?: never;
@@ -16774,8 +16790,6 @@ export interface operations {
                  *     * `SB` - Biomasse solide
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path?: never;
@@ -16859,8 +16873,7 @@ export interface operations {
                  *     * `TRANSFER` - TRANSFER
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
-                /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;

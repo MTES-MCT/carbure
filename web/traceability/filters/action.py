@@ -1,4 +1,4 @@
-from django_filters import BooleanFilter, MultipleChoiceFilter, NumberFilter, OrderingFilter
+from django_filters import BooleanFilter, MultipleChoiceFilter, OrderingFilter
 
 from core.filters import MultiValueInFilter
 from traceability.filters.recursive import OriginMaterialFilter, RecursiveFilterSet
@@ -10,7 +10,10 @@ class ActionFilter(RecursiveFilterSet):
     # relation joins. These fields are plain Action columns, so the filter never
     # duplicates rows: DISTINCT only forced the pagination COUNT to deduplicate
     # every selected column, for the same total.
-    year = NumberFilter(field_name="working_date__year")
+    year = MultiValueInFilter(
+        field_name="working_date__year",
+        help_text="Filter actions by working date year.",
+    )
     period = MultiValueInFilter(field_name="period")
     type = MultipleChoiceFilter(field_name="type", choices=Action.TYPES, distinct=False)
     status = MultipleChoiceFilter(field_name="status", choices=ActionStatus.STATUSES, distinct=False)
