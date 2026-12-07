@@ -11210,6 +11210,8 @@ paths:
               schema:
                 error: OPERATION_TYPE_NOT_ALLOWED
           description: Error message
+        "403":
+          description: Only the credited entity can accept a cession.
         "404":
           content:
             application/json:
@@ -11245,6 +11247,8 @@ paths:
               schema:
                 status: rejected
           description: Success message
+        "403":
+          description: Only the credited entity can reject a pending cession.
         "404":
           content:
             application/json:
@@ -12416,6 +12420,8 @@ paths:
               schema:
                 error: OPERATION_TYPE_NOT_ALLOWED
           description: Error message
+        "403":
+          description: Only the credited entity can accept an operation.
         "404":
           content:
             application/json:
@@ -12534,6 +12540,8 @@ paths:
               schema:
                 status: rejected
           description: Success message
+        "403":
+          description: Only the credited entity can reject a pending rejectable operation.
         "404":
           content:
             application/json:
@@ -13932,7 +13940,6 @@ paths:
               type: string
           explode: true
           style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       security:
@@ -13967,15 +13974,6 @@ paths:
             * `H2` - Hydrogène
             * `SB` - Biomasse solide
           required: true
-        - in: query
-          name: year
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       requestBody:
@@ -14033,15 +14031,6 @@ paths:
             * `H2` - Hydrogène
             * `SB` - Biomasse solide
           required: true
-        - in: query
-          name: year
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       security:
@@ -14082,15 +14071,6 @@ paths:
             * `H2` - Hydrogène
             * `SB` - Biomasse solide
           required: true
-        - in: query
-          name: year
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       security:
@@ -14128,15 +14108,6 @@ paths:
             * `H2` - Hydrogène
             * `SB` - Biomasse solide
           required: true
-        - in: query
-          name: year
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       requestBody:
@@ -14378,7 +14349,6 @@ paths:
               type: string
           explode: true
           style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       security:
@@ -14425,15 +14395,6 @@ paths:
             * `H2` - Hydrogène
             * `SB` - Biomasse solide
           required: true
-        - in: query
-          name: year
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       requestBody:
@@ -14487,15 +14448,6 @@ paths:
             * `H2` - Hydrogène
             * `SB` - Biomasse solide
           required: true
-        - in: query
-          name: year
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       security:
@@ -14703,7 +14655,6 @@ paths:
               type: string
           explode: true
           style: form
-          description: Filter actions by working date year.
       tags:
         - traceability
       security:
