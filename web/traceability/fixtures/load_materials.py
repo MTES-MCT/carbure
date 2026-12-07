@@ -53,7 +53,6 @@ def sync_materials(catalog):
             "lhv": row.get("lhv") or None,
             "density": row.get("density") or None,
             "classification": classifications.get(row.get("category")),
-            "ademe": row.get("ademe", ""),
             "is_waste_or_residue": row.get("is_waste_or_residue") or False,
         }
 

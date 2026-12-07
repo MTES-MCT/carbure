@@ -82,21 +82,6 @@ class LoadMaterialsTest(TestCase):
         self.material.refresh_from_db()
         self.assertEqual(self.material.name, "Alpha")
 
-    def test_imports_and_clears_ademe(self):
-        self.load("code,name,unit,ademe\nA,Alpha,kg, 1A-PFA \nC,Gamma,kg,4A-GR\n")
-        self.material.refresh_from_db()
-        self.assertEqual(self.material.ademe, "1A-PFA")
-        self.assertEqual(Material.objects.get(code="C").ademe, "4A-GR")
-
-        self.load("code,name,unit\nA,Alpha,kg\n")
-        self.material.refresh_from_db()
-        self.assertEqual(self.material.ademe, "")
-
-        self.load("code,name,unit,ademe\nA,Alpha,kg,1A-PFA\n")
-        self.load("code,name,unit,ademe\nA,Alpha,kg,\n")
-        self.material.refresh_from_db()
-        self.assertEqual(self.material.ademe, "")
-
     def test_imports_reuses_and_clears_category(self):
         existing = Classification.objects.create(group="", category="Bois", subcategory="")
         Classification.objects.create(group="Autre", category="Bois", subcategory="")
