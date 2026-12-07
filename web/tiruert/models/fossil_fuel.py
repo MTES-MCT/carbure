@@ -7,6 +7,17 @@ class FossilFuelManager(models.Manager):
 
 
 class FossilFuel(models.Model):
+    USAGE_CHOICES = (
+        ("ROUTIER", "Routier"),
+        ("COMBUSTIBLE", "Combustible"),
+        ("AGRICOLE", "Agricole"),
+        ("AUTRE", "Autre"),
+        ("AERIEN", "Aérien"),
+        ("FERROVIAIRE", "Ferroviaire"),
+        ("FLUVIAL", "Fluvial"),
+        ("MARITIME", "Maritime"),
+    )
+
     label = models.CharField(max_length=255)
     nomenclature = models.CharField(max_length=255)
     fuel_category = models.ForeignKey(
@@ -15,6 +26,8 @@ class FossilFuel(models.Model):
     pci_litre = models.FloatField(default=0.0)
     masse_volumique = models.FloatField(default=0.0)
     pci_kg = models.FloatField(default=0.0)
+    iricc_liable = models.BooleanField(default=False, verbose_name="Eligible IRICC")
+    usage = models.CharField(max_length=20, choices=USAGE_CHOICES, blank=True, default="")
 
     objects = FossilFuelManager()
 
