@@ -35,6 +35,8 @@ export type ActionsPageProps = {
   columns: ActionColumn[]
   fieldsets?: ActionFieldset[]
   industry: ActionIndustry
+  headerAction?: ReactNode
+  listActions?: ReactNode
   emptyState?: ReactNode
   // Shown instead of the table when the list has no row and no search or filter.
   // A tab emptyLabel takes precedence. emptyState still replaces the whole page.

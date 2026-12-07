@@ -44,6 +44,8 @@ export const ActionsPage = ({
   industry,
   emptyState,
   emptyLabel,
+  headerAction,
+  listActions,
   renderQuantityTotal,
 }: ActionsPageProps) => {
   usePrivateNavigation(listTitle)
@@ -130,6 +132,8 @@ export const ActionsPage = ({
         </header>
       )}
 
+      {headerAction}
+
       {actionTabs.hasTabs && (
         <Tabs
           keepSearch
@@ -145,6 +149,7 @@ export const ActionsPage = ({
             <SearchInput value={state.search} onChange={actions.setSearch} />
           </ActionBar.Grow>
 
+          {listActions}
           {excelImport && (
             <Button
               iconId="fr-icon-add-line"
@@ -186,11 +191,15 @@ export const ActionsPage = ({
               rows={result?.data?.results ?? []}
               order={state.order}
               onOrder={actions.setOrder}
-              rowLink={(action) => ({
-                pathname: location.pathname,
-                search: location.search,
-                hash: `action/${action.id}`,
-              })}
+              rowLink={
+                fieldsets
+                  ? (action) => ({
+                      pathname: location.pathname,
+                      search: location.search,
+                      hash: `action/${action.id}`,
+                    })
+                  : undefined
+              }
             />
             <Pagination
               defaultPage={query.page}
