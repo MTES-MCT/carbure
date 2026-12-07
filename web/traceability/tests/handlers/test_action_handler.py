@@ -42,6 +42,11 @@ class ActionHandlerRegistryTest(TestCase):
         self.assertIsInstance(handler, H2ActionHandler)
         self.assertEqual(handler.industry, Industry.H2)
 
+    def test_returns_the_solid_biomass_handler(self):
+        handler = get_action_handler(Industry.SOLID_BIOMASS)
+
+        self.assertEqual(handler.industry, Industry.SOLID_BIOMASS)
+
     def test_raises_for_an_unknown_industry(self):
         with self.assertRaises(ValueError):
             get_action_handler("BIOMASS")

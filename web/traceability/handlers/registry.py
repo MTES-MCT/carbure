@@ -1,10 +1,12 @@
 from h2.handlers import H2ActionHandler
+from solid_biomass.handlers import SolidBiomassActionHandler
 from traceability.models import Industry
 
 from .action import ActionIndustryHandler
 
 ACTION_HANDLERS: dict[str, type[ActionIndustryHandler]] = {
     Industry.H2: H2ActionHandler,
+    Industry.SOLID_BIOMASS: SolidBiomassActionHandler,
 }
 
 
