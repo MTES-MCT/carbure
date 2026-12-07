@@ -3806,10 +3806,10 @@ export interface components {
             working_date: string;
         };
         /**
-         * @description * `ROAD` - Transport routier
+         * @description * `ROAD` - Road transport
          *     * `PIPELINE` - Pipeline
          *     * `RAILROAD` - Rail
-         *     * `SEA` - Transport maritime
+         *     * `SEA` - Maritime transport
          * @enum {string}
          */
         ActionShippingMethodEnum: PathsApiTraceabilityActionsGetParametersQueryShipping_method;
@@ -6458,6 +6458,7 @@ export interface components {
             /** Nom */
             name: string;
             description?: string;
+            readonly category: string | null;
             /**
              * PCI (MJ/kg)
              * Format: decimal
@@ -7296,9 +7297,9 @@ export interface components {
         ResetPasswordRequest: {
             uidb64: string;
             token: string;
-            /** Mot de passe */
+            /** Password */
             password1: string;
-            /** Confirmation du mot de passe */
+            /** Password confirmation */
             password2: string;
         };
         Response: {
@@ -7865,9 +7866,9 @@ export interface components {
              */
             email: string;
             name: string;
-            /** Mot de passe */
+            /** Password */
             password1: string;
-            /** Confirmation du mot de passe */
+            /** Password confirmation */
             password2: string;
         };
         UserEntity: {
@@ -7907,10 +7908,7 @@ export interface components {
         };
         /** @description Resend the activation email for the pending account matching this address. */
         UserResendActivationLinkRequest: {
-            /**
-             * Adresse email
-             * Format: email
-             */
+            /** Format: email */
             email: string;
         };
         UserRights: {
@@ -16457,6 +16455,7 @@ export interface operations {
     traceability_actions_list: {
         parameters: {
             query: {
+                category?: string[];
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 /**
@@ -16502,10 +16501,10 @@ export interface operations {
                 search?: string;
                 sender?: string[];
                 /**
-                 * @description * `ROAD` - Transport routier
+                 * @description * `ROAD` - Road transport
                  *     * `PIPELINE` - Pipeline
                  *     * `RAILROAD` - Rail
-                 *     * `SEA` - Transport maritime
+                 *     * `SEA` - Maritime transport
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
@@ -16713,6 +16712,7 @@ export interface operations {
     traceability_actions_filters_retrieve: {
         parameters: {
             query: {
+                category?: string[];
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 /** @description Filter string to apply */
@@ -16756,10 +16756,10 @@ export interface operations {
                 search?: string;
                 sender?: string[];
                 /**
-                 * @description * `ROAD` - Transport routier
+                 * @description * `ROAD` - Road transport
                  *     * `PIPELINE` - Pipeline
                  *     * `RAILROAD` - Rail
-                 *     * `SEA` - Transport maritime
+                 *     * `SEA` - Maritime transport
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
@@ -16873,6 +16873,7 @@ export interface operations {
     traceability_actions_years_retrieve: {
         parameters: {
             query: {
+                category?: string[];
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 /**
@@ -16914,10 +16915,10 @@ export interface operations {
                 search?: string;
                 sender?: string[];
                 /**
-                 * @description * `ROAD` - Transport routier
+                 * @description * `ROAD` - Road transport
                  *     * `PIPELINE` - Pipeline
                  *     * `RAILROAD` - Rail
-                 *     * `SEA` - Transport maritime
+                 *     * `SEA` - Maritime transport
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
@@ -17517,6 +17518,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryType {
     VALORIZE = "VALORIZE"
 }
 export enum PathsApiTraceabilityActionsFiltersGetParametersQueryFilter {
+    category = "category",
     material = "material",
     order_by = "order_by",
     origin_material = "origin_material",

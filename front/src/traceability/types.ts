@@ -30,6 +30,7 @@ export type ActionQuery = Omit<ActionQueryBuilder["query"], "year"> & {
   [ActionFilter.recipient]?: string[]
   [ActionFilter.type]?: ActionType[]
   [ActionFilter.material]?: string[]
+  [ActionFilter.category]?: string[]
   [ActionFilter.origin_material]?: string[]
   [ActionFilter.shipping_method]?: ActionShippingMethod[]
   [ActionFilter.site]?: string[]
