@@ -10,25 +10,20 @@ from tiruert.models import FossilFuel, FossilFuelCategory  # noqa: E402
 
 filename = "%s/web/fixtures/csv/fossil_fuels.csv" % (os.environ["CARBURE_HOME"])
 
-with open(filename) as csvfile:
-    reader = csv.reader(csvfile, quotechar='"')
+with open(filename, newline="", encoding="utf-8-sig") as csvfile:
+    reader = csv.DictReader(csvfile)
     for row in reader:
-        nomenclature = row[0]
-        if nomenclature == "nomenclature":
-            # header
-            continue
-        fuel_category = FossilFuelCategory.objects.get(pk=row[1])
-        label = row[2]
-        pci_litre = row[3]
-        masse_volumique = row[4]
-        pci_kg = row[5]
+        nomenclature = row["nomenclature"]
+        fuel_category = FossilFuelCategory.objects.get(pk=row["fuel_category"])
         obj, created = FossilFuel.objects.update_or_create(
             nomenclature=nomenclature,
             defaults={
                 "fuel_category": fuel_category,
-                "pci_litre": pci_litre,
-                "pci_kg": pci_kg,
-                "masse_volumique": masse_volumique,
-                "label": label,
+                "pci_litre": row["pci_litre"],
+                "pci_kg": row["pci_kg"],
+                "masse_volumique": row["masse_volumique"],
+                "label": row["label"],
+                "iricc_liable": {"0": False, "1": True}[row["iricc_liable"]],
+                "usage": row["usage"],
             },
         )
