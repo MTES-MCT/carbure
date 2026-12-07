@@ -21,7 +21,7 @@ export function AuthorizeEntityBanner({ company }: AuthorizeEntityBannerProps) {
   const entity = useEntity()
 
   const enableCompany = useMutation(api.enableCompany, {
-    invalidates: ["entity-details", "user-right-requests"],
+    invalidates: ["entity-details", "user-right-requests", "entities"],
   })
 
   return (

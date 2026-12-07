@@ -46,7 +46,12 @@ class EntityPermissionTest(TestCase, PermissionTestMixin):
                     ["enable_entity"],
                     [
                         HasAdminRights(
-                            allow_external=[ExternalAdminRights.AIRLINE, ExternalAdminRights.ELEC, ExternalAdminRights.H2],
+                            allow_external=[
+                                ExternalAdminRights.AIRLINE,
+                                ExternalAdminRights.ELEC,
+                                ExternalAdminRights.H2,
+                                ExternalAdminRights.DREAL,
+                            ],
                             allow_role=[UserRights.RW, UserRights.ADMIN],
                         )
                     ],

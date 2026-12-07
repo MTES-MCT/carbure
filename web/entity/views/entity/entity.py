@@ -8,7 +8,6 @@ from core.models import Entity, ExternalAdminRights, UserRights
 from core.permissions import HasAdminRights, HasUserRights
 from core.serializers import EntitySerializer
 from entity.services.enable_entity import enable_entity as enable_entity_service
-from entity.services.get_administrated_entities import get_administrated_entities
 
 from .mixins import EntityActionMixin
 
@@ -55,7 +54,12 @@ class EntityViewSet(ViewSet, EntityActionMixin):
         if self.action == "enable_entity":
             return [
                 HasAdminRights(
-                    allow_external=[ExternalAdminRights.AIRLINE, ExternalAdminRights.ELEC, ExternalAdminRights.H2],
+                    allow_external=[
+                        ExternalAdminRights.AIRLINE,
+                        ExternalAdminRights.ELEC,
+                        ExternalAdminRights.H2,
+                        ExternalAdminRights.DREAL,
+                    ],
                     allow_role=[UserRights.ADMIN, UserRights.RW],
                 )
             ]
@@ -93,13 +97,8 @@ class EntityViewSet(ViewSet, EntityActionMixin):
         url_name="admin-enable",
     )
     def enable_entity(self, request, id=None):
-        entity_id = request.query_params.get("entity_id")
-
-        admin_entity = Entity.objects.get(pk=entity_id)
-        administrated_entities = get_administrated_entities(admin_entity)
-
         try:
-            entity_to_enable = administrated_entities.get(pk=id)
+            entity_to_enable = request.entity.get_allowed_entities().get(pk=id)
         except Entity.DoesNotExist:
             return Response({}, status=status.HTTP_400_BAD_REQUEST)
 
