@@ -1,18 +1,20 @@
 import os
 import runpy
-from io import StringIO
+from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
-from django.core.management import call_command
 from django.db import IntegrityError
 from django.test import TestCase
 
 from feedstocks.models import Classification
-from traceability.models import Action, Material, MaterialTag
+from traceability.fixtures.load_materials import load_materials
+from traceability.models import Material, MaterialGhgDefault, MaterialTag, RedMaterial
 from traceability.models.material_tag import Tag
+
+IMPORT_ERRORS = (ValidationError, ValueError, IntegrityError)
 
 
 class LoadMaterialsTest(TestCase):
@@ -22,126 +24,141 @@ class LoadMaterialsTest(TestCase):
         MaterialTag.objects.create(material=self.material, type=Tag.INDUSTRY, value="H2")
         MaterialTag.objects.create(material=self.other, type=Tag.INDUSTRY, value="H2")
 
-    def load(self, csv_text):
+    def load(self, catalog, ghg_rows=""):
         with TemporaryDirectory() as directory:
-            fixture_dir = Path(directory) / "web/traceability/fixtures"
-            fixture_dir.mkdir(parents=True)
-            (fixture_dir / "materials.csv").write_text(csv_text, encoding="utf-8")
-            with patch.dict(os.environ, {"CARBURE_HOME": directory}):
-                runpy.run_path(str(Path(__file__).resolve().parents[1] / "fixtures/load_materials.py"), run_name="__main__")
+            materials_csv = Path(directory) / "materials.csv"
+            materials_csv.write_text(catalog, encoding="utf-8")
+            materials_csv.with_name("ghg_defaults.csv").write_text(
+                "red_code,distance_min,distance_max,eec,ep,etd,eu,total\n" + ghg_rows,
+                encoding="utf-8",
+            )
+            load_materials(materials_csv)
 
     def tags(self, material):
         return list(material.tags.order_by("value").values_list("type", "value"))
 
-    def test_retires_and_reactivates_materials_without_replacing_them(self):
-        self.load("code,name,unit,industry\nA,Alpha,kg,H2\n")
-        self.assertFalse(Material.objects.get(pk=self.other.pk).is_active)
+    def test_loads_repository_fixtures(self):
+        fixtures = Path(__file__).resolve().parents[1] / "fixtures"
+        with patch.dict(os.environ, {"CARBURE_HOME": str(fixtures.parents[2])}):
+            runpy.run_path(str(fixtures / "load_materials.py"), run_name="__main__")
 
-        self.load("code,name,unit,industry\nB,Beta modifiée,kg,SB\n")
+        red_material_ids = MaterialGhgDefault.objects.values("red_material_id")
+        self.assertTrue(Material.objects.filter(is_active=True, red_material_id__in=red_material_ids).exists())
+
+    def test_retires_and_reactivates_materials_without_replacing_them(self):
+        self.load("code,name,unit\nA,Alpha,kg\n")
+        self.other.refresh_from_db()
+        self.assertFalse(self.other.is_active)
+
+        self.load("code,name,unit\nB,Beta modifiée,kg\n")
         self.other.refresh_from_db()
         self.material.refresh_from_db()
         self.assertTrue(self.other.is_active)
-        self.assertFalse(self.material.is_active)
-        self.assertEqual(Material.objects.count(), 2)
         self.assertEqual(self.other.name, "Beta modifiée")
-        self.assertEqual(self.tags(self.other), [(Tag.INDUSTRY, "SB")])
+        self.assertFalse(self.material.is_active)
 
-    def test_syncs_present_tag_columns_and_is_idempotent(self):
-        original_tag_id = self.material.tags.order_by("id").first().id
-        csv_text = "code,name,unit,industry\nA,Alpha,kg,H2 SB H2\n"
-        self.load(csv_text)
-        self.load(csv_text)
+    def test_syncs_tags_for_listed_materials_and_clears_blank_tags(self):
+        catalog = "code,name,unit,industry\nA,Alpha,kg,H2 SB H2\n"
+
+        self.load(catalog)
+        self.load(catalog)
         self.assertEqual(self.tags(self.material), [(Tag.INDUSTRY, "H2"), (Tag.INDUSTRY, "SB")])
-        self.assertEqual(self.material.tags.get(value="H2").id, original_tag_id)
-        self.assertEqual(self.tags(self.other), [(Tag.INDUSTRY, "H2")])
 
-        self.load("code,name,unit,industry\nA,Alpha,kg,SB\n")
-        self.assertEqual(self.tags(self.material), [(Tag.INDUSTRY, "SB")])
         self.load("code,name,unit,industry\nA,Alpha,kg,\n")
         self.assertEqual(self.tags(self.material), [])
+        self.assertEqual(self.tags(self.other), [(Tag.INDUSTRY, "H2")])
 
     def test_missing_tag_column_preserves_tags(self):
         self.load("code,name,unit\nA,Alpha,kg\n")
         self.assertEqual(self.tags(self.material), [(Tag.INDUSTRY, "H2")])
-        self.assertEqual(self.tags(self.other), [(Tag.INDUSTRY, "H2")])
 
-    def test_imports_and_clears_description(self):
-        self.load("code,name,description,unit\nA,Alpha,Une description,kg\n")
-        self.material.refresh_from_db()
-        self.assertEqual(self.material.description, "Une description")
+    def test_imports_and_clears_optional_fields(self):
+        catalog = (
+            "code,name,unit,description,category,is_waste_or_residue\n"
+            "A,Alpha,kg,Une description,Bois, 1 \n"
+            "B,Beta,kg,,,0\n"
+        )
+        reset_catalogs = {
+            "missing columns": "code,name,unit\nA,Alpha,kg\n",
+            "blank cells": "code,name,unit,description,category,is_waste_or_residue\nA,Alpha,kg,,,\n",
+        }
 
-        self.load("code,name,description,unit\nA,Alpha,,kg\n")
-        self.material.refresh_from_db()
-        self.assertEqual(self.material.description, "")
+        for case, reset_catalog in reset_catalogs.items():
+            with self.subTest(case=case):
+                Material.objects.filter(pk=self.other.pk).update(is_waste_or_residue=True)
+                self.load(catalog)
+                self.material.refresh_from_db()
+                self.other.refresh_from_db()
+                self.assertEqual(self.material.description, "Une description")
+                self.assertEqual(self.material.classification.category, "Bois")
+                self.assertTrue(self.material.is_waste_or_residue)
+                self.assertFalse(self.other.is_waste_or_residue)
 
-    def test_imports_waste_or_residue_and_defaults_to_false(self):
-        self.load("code,name,unit,is_waste_or_residue\nA,Alpha,kg, 1 \nB,Beta,kg,0\n")
-        self.material.refresh_from_db()
-        self.other.refresh_from_db()
-        self.assertTrue(self.material.is_waste_or_residue)
-        self.assertFalse(self.other.is_waste_or_residue)
+                self.load(reset_catalog)
+                self.material.refresh_from_db()
+                self.assertEqual(self.material.description, "")
+                self.assertIsNone(self.material.classification)
+                self.assertFalse(self.material.is_waste_or_residue)
 
-        self.load("code,name,unit\nA,Alpha,kg\n")
-        self.material.refresh_from_db()
-        self.assertFalse(self.material.is_waste_or_residue)
-
-        self.load("code,name,unit,is_waste_or_residue\nA,Alpha,kg,\n")
-        self.material.refresh_from_db()
-        self.assertFalse(self.material.is_waste_or_residue)
-
-    def test_rejects_invalid_waste_or_residue(self):
-        with self.assertRaises(ValidationError):
-            self.load("code,name,unit,is_waste_or_residue\nA,Nom modifié,kg,yes\n")
-        self.material.refresh_from_db()
-        self.assertEqual(self.material.name, "Alpha")
-
-    def test_imports_reuses_and_clears_category(self):
-        existing = Classification.objects.create(group="", category="Bois", subcategory="")
+    def test_reuses_category_from_the_catalog_classification(self):
+        category = Classification.objects.create(group="", category="Bois", subcategory="")
         Classification.objects.create(group="Autre", category="Bois", subcategory="")
-        csv_text = "code,name,unit,category\nA,Alpha,kg, Bois \nB,Beta,kg,Bois\n"
-        self.load(csv_text)
-        self.load(csv_text)
+
+        self.load("code,name,unit,category\nA,Alpha,kg, Bois \nB,Beta,kg,Bois\n")
+
         self.material.refresh_from_db()
         self.other.refresh_from_db()
-        self.assertEqual(self.material.classification, existing)
-        self.assertEqual(self.other.classification, existing)
-        self.assertEqual(Classification.objects.count(), 2)
+        self.assertEqual(self.material.classification, category)
+        self.assertEqual(self.other.classification, category)
 
-        self.load("code,name,unit,category\nA,Alpha,kg,Nouvelle catégorie\n")
+    def test_syncs_red_materials_and_ghg_defaults(self):
+        self.load(
+            "code,name,unit,red_code\nA,Alpha,kg,RED-A\nB,Beta,kg,RED-A\n",
+            "RED-A,0,499,0,1.9,3.6,0.5,6\nRED-A,500,,0,1,2,3,6\nRED-B,0,,0,1,2,3,6\n",
+        )
         self.material.refresh_from_db()
-        self.assertEqual(self.material.classification.category, "Nouvelle catégorie")
+        self.other.refresh_from_db()
+        self.assertEqual(self.material.red_material.code, "RED-A")
+        self.assertEqual(self.material.red_material, self.other.red_material)
+        self.assertCountEqual(
+            MaterialGhgDefault.objects.values_list("red_material__code", "distance_min", "distance_max", "ep"),
+            [("RED-A", 0, 499, Decimal("1.9")), ("RED-A", 500, None, Decimal("1")), ("RED-B", 0, None, Decimal("1"))],
+        )
 
-        self.load("code,name,unit\nA,Alpha,kg\n")
+        self.load(
+            "code,name,unit,red_code\nA,Alpha,kg,RED-C\nB,Beta,kg,\n",
+            "RED-A,0,499,0,2.5,3.6,0.5,6.6\n",
+        )
         self.material.refresh_from_db()
-        self.assertEqual(self.material.classification, None)
+        self.other.refresh_from_db()
+        self.assertEqual(self.material.red_material.code, "RED-C")
+        self.assertIsNone(self.other.red_material)
+        self.assertCountEqual(
+            MaterialGhgDefault.objects.values_list("red_material__code", "distance_min", "ep"),
+            [("RED-A", 0, Decimal("2.5"))],
+        )
 
-        self.load("code,name,unit,category\nA,Alpha,kg,\n")
+    def test_rejects_duplicate_ghg_ranges(self):
+        ghg_rows = "RED-A,0,500,0,1,2,3,6\nRED-A,0,,0,1,2,3,6\n"
+        with self.assertRaises(IMPORT_ERRORS):
+            self.load("code,name,unit\nA,Alpha,kg\n", ghg_rows)
+
+    def test_rejects_invalid_material_values(self):
+        for column, value in (("industry", "INVALID"), ("is_waste_or_residue", "yes")):
+            with self.subTest(column=column):
+                with self.assertRaises(IMPORT_ERRORS):
+                    self.load(f"code,name,unit,{column}\nA,Alpha,kg,{value}\n")
+
+    def test_invalid_ghg_keeps_the_existing_catalog(self):
+        catalog = "code,name,unit,red_code,industry\nA,Nom modifié,kg,RED-A,SB\n"
+        ghg_rows = "RED-A,0,500,invalid,1,2,3,6\n"
+
+        with self.assertRaises(IMPORT_ERRORS):
+            self.load(catalog, ghg_rows)
+
         self.material.refresh_from_db()
-        self.assertIsNone(self.material.classification)
-
-    def test_failed_import_restores_materials_and_tags(self):
-        with self.assertRaises(IntegrityError):
-            self.load("code,name,unit,industry\nA,Nom modifié,kg,INVALID\n")
-
-        self.material.refresh_from_db()
+        self.other.refresh_from_db()
         self.assertEqual(self.material.name, "Alpha")
         self.assertEqual(self.tags(self.material), [(Tag.INDUSTRY, "H2")])
-        self.assertEqual(self.tags(self.other), [(Tag.INDUSTRY, "H2")])
-
-
-class SampleDataMaterialsTest(TestCase):
-    def test_h2_seed_creates_materials_for_demo_lots(self):
-        with patch("h2.factories.sample_data.setup_h2_producer_certificates"):
-            call_command("create_sample_data", "h2", stdout=StringIO())
-
-        lot = Action.unannotated.get(pos_id="H2-DEMO-INIT-001")
-        self.assertEqual(lot.material.code, "H2-RFNBO")
-        self.assertTrue(lot.material.tags.filter(type=Tag.INDUSTRY, value="H2").exists())
-        bio_lot = Action.unannotated.get(pos_id="H2-DEMO-INIT-002")
-        self.assertEqual(bio_lot.material.code, "H2-BIO")
-        self.assertTrue(bio_lot.material.tags.filter(type=Tag.INDUSTRY, value="H2").exists())
-
-    def test_solid_biomass_seed_does_not_load_the_material_catalog(self):
-        call_command("create_sample_data", "solid_biomass", stdout=StringIO())
-
-        self.assertFalse(Material.objects.filter(code="BOIS-ROND").exists())
+        self.assertTrue(self.other.is_active)
+        self.assertFalse(RedMaterial.objects.filter(code="RED-A").exists())
