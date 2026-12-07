@@ -2,13 +2,16 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.db import connection, transaction
+from django.test import TestCase, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Entity, EntityAutoJoinPermission, ExternalAdminRights, UserRights, UserRightsRequests
 from core.tests_utils import setup_current_user
 from entity.factories.entity import EntityFactory
+from user.services.request_access import eligible_user_ids, lock_auto_join_permission
 
 
 class UserTest(TestCase):
@@ -300,3 +303,68 @@ class AutomaticEntityAccessTest(TestCase):
             response = self.request_access(self.producer)
         self.assertEqual(response.status_code, 403)
         self.assertFalse(UserRights.objects.filter(user=self.user, entity=self.producer).exists())
+
+    def test_eligible_user_ids_filters_administration_memberships(self):
+        """Find only users with a valid membership in an administration with a mapped right."""
+        now = timezone.now()
+        User = get_user_model()
+        users = {
+            name: User.objects.create_user(email=f"{name}@carbure.local", name=name, password="password")
+            for name in ("future", "expired", "boundary", "read-only", "closed", "ordinary", "wrong-right", "invalid-right")
+        }
+        UserRights.objects.create(
+            user=users["future"], entity=self.admin, role=UserRights.AUDITOR, expiration_date=now + timedelta(seconds=1)
+        )
+        UserRights.objects.create(
+            user=users["expired"], entity=self.admin, role=UserRights.RW, expiration_date=now - timedelta(seconds=1)
+        )
+        UserRights.objects.create(user=users["boundary"], entity=self.admin, role=UserRights.RW, expiration_date=now)
+        UserRights.objects.create(user=users["read-only"], entity=self.admin, role=UserRights.RO)
+
+        closed_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN, closed_at=now)
+        ExternalAdminRights.objects.create(entity=closed_admin, right=ExternalAdminRights.BIOMETHANE)
+        UserRights.objects.create(user=users["closed"], entity=closed_admin, role=UserRights.RW)
+        ExternalAdminRights.objects.create(entity=self.biofuel_producer, right=ExternalAdminRights.BIOMETHANE)
+        UserRights.objects.create(user=users["ordinary"], entity=self.biofuel_producer, role=UserRights.RW)
+
+        other_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=other_admin, right=ExternalAdminRights.H2)
+        UserRights.objects.create(user=users["wrong-right"], entity=other_admin, role=UserRights.RW)
+        UserRights.objects.create(user=users["read-only"], entity=other_admin, role=UserRights.RW)
+
+        invalid_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=invalid_admin, right="INVALID")
+        EntityAutoJoinPermission.objects.create(external_admin_right="INVALID", entity_type=self.producer.entity_type)
+        UserRights.objects.create(user=users["invalid-right"], entity=invalid_admin, role=UserRights.RW)
+
+        second_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=second_admin, right=ExternalAdminRights.BIOMETHANE)
+        UserRights.objects.create(user=self.user, entity=second_admin, role=UserRights.RW)
+
+        expected = {self.user.pk, users["future"].pk}
+        with patch("user.services.request_access.timezone.now", return_value=now):
+            with self.assertNumQueries(1):
+                actual = list(eligible_user_ids(self.producer))
+            self.assertCountEqual(actual, expected)
+
+    def test_eligible_user_ids_requires_allowed_target_and_mapping(self):
+        """Ignore disallowed target types and revoke eligibility when their mapping is removed."""
+        target = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        EntityAutoJoinPermission.objects.create(
+            external_admin_right=ExternalAdminRights.BIOMETHANE, entity_type=target.entity_type
+        )
+        self.assertFalse(eligible_user_ids(target).filter(user_id=self.user.pk).exists())
+
+        self.permission.delete()
+        self.assertFalse(eligible_user_ids(self.producer).exists())
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_auto_join_permission_locks_sources_in_order(self):
+        """Lock memberships, external rights and mappings before granting access."""
+        with transaction.atomic(), CaptureQueriesContext(connection) as queries:
+            self.assertTrue(lock_auto_join_permission(self.user, self.producer))
+
+        self.assertEqual(len(queries), 3)
+        for query, model in zip(queries, (UserRights, ExternalAdminRights, EntityAutoJoinPermission)):
+            self.assertIn(model._meta.db_table, query["sql"])
+            self.assertIn("FOR UPDATE", query["sql"].upper())
