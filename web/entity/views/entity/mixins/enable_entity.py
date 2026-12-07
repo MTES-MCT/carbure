@@ -1,16 +1,9 @@
-from drf_spectacular.utils import (
-    OpenApiParameter,
-    OpenApiTypes,
-    extend_schema,
-)
+from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 from rest_framework import serializers, status
-from rest_framework.decorators import action, permission_classes
+from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.viewsets import ViewSet
 
-from core.models import Entity, ExternalAdminRights
-from core.permissions import HasAdminRights
-from core.serializers import EntitySerializer
+from core.models import Entity
 from entity.services.enable_entity import enable_entity as enable_entity_service
 
 
@@ -18,10 +11,7 @@ class EmptyResponseSerializer(serializers.Serializer):
     empty = serializers.CharField(required=False)
 
 
-class EntityViewSet(ViewSet):
-    queryset = Entity.objects.all()
-    serializer_class = EntitySerializer
-
+class EnableEntityActionMixin:
     @extend_schema(
         parameters=[
             OpenApiParameter(
@@ -35,18 +25,15 @@ class EntityViewSet(ViewSet):
         request=EmptyResponseSerializer,
         responses=EmptyResponseSerializer,
     )
-    @permission_classes(
-        [HasAdminRights(allow_external=[ExternalAdminRights.AIRLINE, ExternalAdminRights.ELEC, ExternalAdminRights.H2])]
-    )
     @action(
         methods=["post"],
         detail=True,
         url_path="enable",
-        url_name="enable",
+        url_name="admin-enable",
     )
-    def enable_entity(self, request, pk=None):
+    def enable_entity(self, request, id=None):
         try:
-            entity_to_enable = request.entity.get_allowed_entities().get(pk=pk)
+            entity_to_enable = request.entity.get_allowed_entities().get(pk=id)
         except Entity.DoesNotExist:
             return Response({}, status=status.HTTP_400_BAD_REQUEST)
 
