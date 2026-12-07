@@ -1,10 +1,10 @@
-import { useH2CertificatesPage } from "h2/pages/certificates/certificates.hooks"
+import { useH2VolumesPage } from "h2/pages/volumes/volumes.hooks"
 import { ActionsPage } from "traceability/components/actions-page"
 import { useActionColumns } from "traceability/hooks/action-columns"
 import { useActionFilters } from "traceability/hooks/use-action-filters"
 
-const AdminCertificatesPage = () => {
-  const { page } = useH2CertificatesPage()
+const AdminVolumesPage = () => {
+  const { page } = useH2VolumesPage()
   const columns = useActionColumns()
   const filters = useActionFilters()
 
@@ -17,4 +17,4 @@ const AdminCertificatesPage = () => {
   )
 }
 
-export default AdminCertificatesPage
+export default AdminVolumesPage
