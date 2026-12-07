@@ -20,7 +20,9 @@ export type ActionCertificate = NonNullable<Action["certificate"]>
 
 export type ActionQueryBuilder = QueryBuilder<ActionStatus[], ActionOrderBy[]>
 
-export type ActionQuery = ActionQueryBuilder["query"] & {
+export type ActionQuery = Omit<ActionQueryBuilder["query"], "year"> & {
+  // Several years, like the other filters. Absent means every year.
+  year?: string[]
   quantity_available?: boolean
   [ActionFilter.holder]?: string[]
   [ActionFilter.type]?: ActionType[]

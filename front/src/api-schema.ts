@@ -16446,7 +16446,7 @@ export interface operations {
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16475,7 +16475,7 @@ export interface operations {
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16524,7 +16524,7 @@ export interface operations {
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path: {
@@ -16556,7 +16556,7 @@ export interface operations {
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path: {
@@ -16587,7 +16587,7 @@ export interface operations {
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path: {
@@ -16703,7 +16703,7 @@ export interface operations {
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16732,7 +16732,7 @@ export interface operations {
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16775,7 +16775,7 @@ export interface operations {
                  */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16860,7 +16860,7 @@ export interface operations {
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
                 /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;

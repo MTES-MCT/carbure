@@ -7,22 +7,6 @@ import {
   ActionQuery,
 } from "traceability/types"
 
-export function getActionYears(
-  entity_id: number,
-  industry: ActionIndustry,
-  query: Partial<ActionQuery>
-) {
-  return api.GET("/traceability/actions/years/", {
-    params: {
-      query: {
-        ...query,
-        entity_id,
-        industry,
-      },
-    },
-  })
-}
-
 export function getActionFilters(
   filter: ActionFilter,
   industry: ActionIndustry,

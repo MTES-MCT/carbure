@@ -15,7 +15,7 @@ function renderTabs(url: string) {
     wrapper: ({ children }: { children: ReactNode }) => (
       <MemoryRouter initialEntries={[url]}>
         <Routes>
-          <Route path="/certificates/:year/:tab?" element={children} />
+          <Route path="/certificates/:tab?" element={children} />
         </Routes>
       </MemoryRouter>
     ),
@@ -24,21 +24,21 @@ function renderTabs(url: string) {
 
 describe("useActionTabs", () => {
   it("replaces the current tab segment in each link", () => {
-    const { result } = renderTabs("/certificates/2026/available")
+    const { result } = renderTabs("/certificates/available")
 
     expect(result.current.activeTab?.key).toBe("available")
     expect(result.current.redirect).toBeNull()
     expect(result.current.links?.map((link) => link.path)).toEqual([
-      "/certificates/2026/available",
-      "/certificates/2026/used",
+      "/certificates/available",
+      "/certificates/used",
     ])
   })
 
   it("appends the first tab when the URL has no tab segment", () => {
-    const { result } = renderTabs("/certificates/2026")
+    const { result } = renderTabs("/certificates")
 
     expect(result.current.redirect?.props.to.pathname).toBe(
-      "/certificates/2026/available"
+      "/certificates/available"
     )
   })
 
@@ -46,16 +46,16 @@ describe("useActionTabs", () => {
     "replaces an unexpected tab segment %j without throwing",
     (segment) => {
       const { result } = renderTabs(
-        `/certificates/2026/${encodeURIComponent(segment)}`
+        `/certificates/${encodeURIComponent(segment)}`
       )
 
       expect(result.current.activeTab).toBeUndefined()
       expect(result.current.redirect?.props.to.pathname).toBe(
-        "/certificates/2026/available"
+        "/certificates/available"
       )
       expect(result.current.links?.map((link) => link.path)).toEqual([
-        "/certificates/2026/available",
-        "/certificates/2026/used",
+        "/certificates/available",
+        "/certificates/used",
       ])
     }
   )

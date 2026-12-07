@@ -13927,7 +13927,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -13966,7 +13970,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -14028,7 +14036,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -14073,7 +14085,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -14115,7 +14131,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -14353,7 +14373,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -14404,7 +14428,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -14462,7 +14490,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability
@@ -14666,7 +14698,11 @@ paths:
         - in: query
           name: year
           schema:
-            type: integer
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
           description: Filter actions by working date year.
       tags:
         - traceability

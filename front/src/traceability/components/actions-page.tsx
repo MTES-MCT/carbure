@@ -4,25 +4,22 @@ import { isEmpty } from "ramda"
 
 import HashRoute from "common/components/hash-route"
 import { ActionBar, Content, Main } from "common/components/scaffold"
-import { Select } from "common/components/selects2"
 import { Table } from "common/components/table2"
 import { useQuery } from "common/hooks/async"
 import useEntity from "common/hooks/entity"
-import { useQueryBuilder } from "common/hooks/query-builder-2"
-import useYears from "common/hooks/years-2"
 import { usePrivateNavigation } from "common/layouts/navigation"
 import { Tabs } from "common/components/tabs2"
 import { FilterMultiSelect2 } from "common/molecules/filter-multiselect2"
 import { RecapQuantity } from "common/molecules/recap-quantity"
 
-import { getActionFilters, getActions, getActionYears } from "traceability/api"
+import { getActionFilters, getActions } from "traceability/api"
 import {
   Action,
   ActionFilter,
   ActionIndustry,
   ActionQuery,
-  ActionQueryBuilder,
 } from "traceability/types"
+import { useActionQueryBuilder } from "traceability/hooks/use-action-query-builder"
 import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
 import { ActionColumn } from "traceability/hooks/action-columns"
 import { useCombinedQuery } from "traceability/hooks/use-combined-query"
@@ -57,7 +54,6 @@ export type { ActionTab }
 export type ActionsPageProps = {
   listTitle: string
   detailTitle: string
-  subpath: string
   fixedQuery: Partial<ActionQuery>
   tabs?: ActionTab[]
   mainAction?: MainAction
@@ -74,7 +70,6 @@ export type ActionsPageProps = {
 export const ActionsPage = ({
   listTitle,
   detailTitle,
-  subpath,
   fixedQuery: _fixedQuery,
   tabs,
   mainAction,
@@ -122,13 +117,7 @@ export const ActionsPage = ({
       .map((filter) => [filter.key, filter.normalizer])
   )
 
-  const years = useYears(subpath, () =>
-    getActionYears(entity.id, industry, fixedQuery)
-  )
-
-  const { state, actions, query } = useQueryBuilder<
-    ActionQueryBuilder["config"]
-  >({ year: years.selected })
+  const { state, actions, query } = useActionQueryBuilder()
 
   const combinedQuery = useCombinedQuery(fixedQuery, actionTabs.query, query)
 
@@ -159,15 +148,9 @@ export const ActionsPage = ({
 
   return (
     <Main>
-      <header>
-        <section>
-          <Select
-            options={years.options}
-            value={years.selected}
-            onChange={years.setYear}
-          />
-
-          {mainAction && (
+      {mainAction && (
+        <header>
+          <section>
             <Button
               asideX
               size="large"
@@ -176,9 +159,9 @@ export const ActionsPage = ({
             >
               {mainAction.label}
             </Button>
-          )}
-        </section>
-      </header>
+          </section>
+        </header>
+      )}
 
       {actionTabs.hasTabs && (
         <Tabs
