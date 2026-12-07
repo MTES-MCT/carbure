@@ -111,6 +111,15 @@ class EntityRegistrationAddCompanyTest(TestCase):
         assert not entity.is_enabled
         assert UserRightsRequests.objects.filter(user=self.user, entity=entity, status="PENDING").exists()
 
+    def test_rights_request_failure_rolls_back_company(self):
+        with patch(
+            "entity.views.registration.add_company.UserRightsRequests.objects.create", side_effect=RuntimeError("failure")
+        ):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse("api-entity-registration-add-company"), self.entity_data)
+
+        self.assertFalse(Entity.objects.filter(name=self.entity_data["name"]).exists())
+
     def test_register_biomethane_producer_derives_department_from_postal_code(self):
         for postal_code, code in [("01000", "01"), ("75001", "75"), ("20000", "2A"), ("20200", "2B"), ("97100", "971")]:
             with self.subTest(postal_code=postal_code):

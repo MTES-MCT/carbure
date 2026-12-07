@@ -105,6 +105,7 @@ class ApplyForNewCompanyError:
 @throttle_scope("add-company")
 @api_view(["POST"])
 @permission_classes([IsVerified])
+@transaction.atomic
 def add_company_view(request):
     serializer = EntityCompanySerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -118,24 +119,9 @@ def add_company_view(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    department = validated_data.pop("department", None)
-    with transaction.atomic():
-        entity = Entity.objects.create(
-            **validated_data,
-            is_enabled=False,
-        )
-        if entity.entity_type == Entity.BIOMETHANE_PRODUCER:
-            BiomethaneProductionUnit.objects.create(
-                producer=entity,
-                name=entity.name,
-                site_type=Site.PRODUCTION_BIOGAZ,
-                department=department,
-            )
-
-    # Gestion des certificats
     certificate_id = request.data.get("certificate_id")
     certificate_type = request.data.get("certificate_type")
-
+    original_certificate = None
     if (
         validated_data["entity_type"] not in [Entity.AIRLINE, Entity.CPO, Entity.SAF_TRADER]
         and certificate_id
@@ -145,14 +131,26 @@ def add_company_view(request):
             original_certificate = GenericCertificate.objects.get(
                 certificate_type=certificate_type, certificate_id=certificate_id
             )
-            entity_certificate = EntityCertificate.objects.create(entity=entity, certificate=original_certificate)
-            entity.default_certificate = entity_certificate.certificate.certificate_id
-            entity.save()
         except GenericCertificate.DoesNotExist:
             return Response(
                 {"error": "CERTIFICATE_NOT_FOUND"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    department = validated_data.pop("department", None)
+    entity = Entity.objects.create(**validated_data, is_enabled=False)
+    if entity.entity_type == Entity.BIOMETHANE_PRODUCER:
+        BiomethaneProductionUnit.objects.create(
+            producer=entity,
+            name=entity.name,
+            site_type=Site.PRODUCTION_BIOGAZ,
+            department=department,
+        )
+
+    if original_certificate:
+        entity_certificate = EntityCertificate.objects.create(entity=entity, certificate=original_certificate)
+        entity.default_certificate = entity_certificate.certificate.certificate_id
+        entity.save()
 
     # Demande de droits
     UserRightsRequests.objects.create(
