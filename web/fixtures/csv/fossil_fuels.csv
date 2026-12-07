@@ -1,20 +1,44 @@
-nomenclature,fuel_category,label,pci_litre,masse_volumique,pci_kg
-2710123111,1,Essences d’aviation,32,1,44
-SP95 - E5,1,SP95- E5,32,1,44
-SP98,1,SP98,32,1,44
-ARS,1,ARS,32,1,44
-SP95 – E10,1,SP95 – E10,32,1,44
-E85,1,E85,32,1,44
-ED95,1,ED95,32,1,44
-Gazole routier,2,Gazole routier,36,1,43
-B30,2,B30,36,1,43
-Gazole routier XTL,2,Gazole routier XTL,36,1,43
-B100,2,B100,36,1,43
-GNR,2,GNR,36,1,43
-GNR B30,2,GNR B30,36,1,43
-GNR XTL,2,GNR XTL,36,1,43
-Carbureacteur type essence,3,Carbureacteur type essence,34,1,43
-carbureacteur type petrole lampant,3,carbureacteur type petrole lampant,34,1,43
-FOL_maritime,7,Fioul lourd Maritime,36,1,43
-DML,7,Diesel Marine Léger,36,1,43
-GPL_C,5,GPL carburant – GPL-c,24,1,46
+nomenclature,fuel_category,label,pci_litre,masse_volumique,pci_kg,iricc_liable,usage
+Régularisation GNR non agricole,2,Régularisation GNR non agricole,35.79,1,42.58,1,ROUTIER
+Gazole carburant,2,Gazole carburant,35.79,1,42.58,1,ROUTIER
+FOD combustible – Taux plein,8,FOD combustible – Taux plein,0,1,0,0,COMBUSTIBLE
+GNR agricole,2,GNR agricole,35.79,1,42.58,1,AGRICOLE
+Essence – non énergétique,8,Essence – non énergétique,0,1,0,0,COMBUSTIBLE
+Lubrifiants – non énergétique,8,Lubrifiants – non énergétique,0,1,0,0,AUTRE
+GPL Butane combustible – non énergétique,8,GPL Butane combustible – non énergétique,0,1,0,0,COMBUSTIBLE
+Essence d’aviation carburant – Avgas,3,Essence d’aviation carburant – Avgas,0,1,0,0,AERIEN
+Kérosène carburant – jet A1,3,Kérosène carburant – jet A1,34,1,43,0,AERIEN
+GNR non agricole,2,GNR non agricole,35.79,1,42.58,1,ROUTIER
+GNR ferroviaire,2,GNR ferroviaire,35.79,1,42.58,1,FERROVIAIRE
+B100,2,B100,33,1,37,1,ROUTIER
+Gazole routier XTL,2,Gazole routier XTL,34,1,44,1,ROUTIER
+GPL Propane combustible – Taux plein,8,GPL Propane combustible – Taux plein,0,1,0,0,COMBUSTIBLE
+Pétrole lampant combustible – Taux plein,8,Pétrole lampant combustible – Taux plein,0,1,0,0,COMBUSTIBLE
+B30,2,B30,35.4,1,35.4,1,ROUTIER
+GPL Butane combustible – Taux plein,8,GPL Butane combustible – Taux plein,0,1,0,0,COMBUSTIBLE
+Divers – non énergetique,9,Divers – non énergetique,0,1,0,0,AUTRE
+GNR fluvial,2,GNR fluvial,35.85,1,42.7,1,FLUVIAL
+Gazole – non énergétique,8,Gazole – non énergétique,0,1,0,0,COMBUSTIBLE
+Divers,9,Divers,0,1,0,0,AUTRE
+Fioul lourd FOL terrestre combustible – Taux plein,8,Fioul lourd FOL terrestre combustible – Taux plein,0,1,0,0,COMBUSTIBLE
+Lubrifiants,9,Lubrifiants,0,1,0,0,AUTRE
+Fioul lourd (FOL) terrestre combustible – Exonéré - Fabrication de produits minéraux non métalliques,8,Fioul lourd (FOL) terrestre combustible – Exonéré - Fabrication de produits minéraux non métalliques,0,1,0,0,COMBUSTIBLE
+Additifs – non énergétique,8,Additifs – non énergétique,0,1,0,0,COMBUSTIBLE
+Pétrole lampant combustible – non énergétique,8,Pétrole lampant combustible – non énergétique,0,1,0,0,COMBUSTIBLE
+GPL Propane combustible – non énergétique,8,GPL Propane combustible – non énergétique,0,1,0,0,COMBUSTIBLE
+Bitume – non énergetique,8,Bitume – non énergetique,0,1,0,0,COMBUSTIBLE
+FOD combustible – Exonéré – Production d’électricité,8,FOD combustible – Exonéré – Production d’électricité,0,1,0,0,COMBUSTIBLE
+Essence carburant,1,Essence carburant,31.45,1,42.2,1,ROUTIER
+Fioul lourd (FOL) terrestre combustible – Exonéré – Production d’électricité,8,Fioul lourd (FOL) terrestre combustible – Exonéré – Production d’électricité,0,1,0,0,COMBUSTIBLE
+GPL carburant – non énergétique,8,GPL carburant – non énergétique,0,1,0,0,COMBUSTIBLE
+FOD combustible – Exonéré – Double usage,8,FOD combustible – Exonéré – Double usage,0,1,0,0,COMBUSTIBLE
+Fioul lourd (FOL) terrestre combustible – non énergétique,8,Fioul lourd (FOL) terrestre combustible – non énergétique,0,1,0,0,COMBUSTIBLE
+FOD combustible – Exonéré – Fabrication de produits minéraux non métalliques,8,FOD combustible – Exonéré – Fabrication de produits minéraux non métalliques,0,1,0,0,COMBUSTIBLE
+E85,1,E85,23.75,1,35.3,1,ROUTIER
+ED95,1,ED95,21,1,27,1,ROUTIER
+E10,1,E10,30.9,1,41.4,1,ROUTIER
+Gazole maritime carburant,7,Gazole maritime carburant,36.08,1,42.7,1,MARITIME
+Essence bleue carburant,7,Essence bleue carburant,32,1,43,1,MARITIME
+Fioul lourd FOL maritime carburant,7,Fioul lourd FOL maritime carburant,38.23,1,40.5,1,MARITIME
+GPL carburant – GPL-c,5,GPL carburant – GPL-c,24.84,1,46,1,ROUTIER
+Gaz naturel carburant (GNC/GNV),6,Gaz naturel carburant (GNC/GNV),0,1,0,1,ROUTIER
