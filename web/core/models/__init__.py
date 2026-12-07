@@ -1,6 +1,6 @@
 from .certificate import GenericCertificate
 from .declaration_period import DeclarationPeriod, SustainabilityDeclaration
-from .entity import Entity, EntityManager, ExternalAdminRights
+from .entity import Entity, EntityAutoJoinPermission, EntityManager, ExternalAdminRights
 from .entity_certificate import EntityCertificate
 from .fields import JSONChoiceField
 from .feedstock import Biocarburant, MatierePremiere, MatierePremiereBiofuelManager, MatierePremiereBiomethaneManager
