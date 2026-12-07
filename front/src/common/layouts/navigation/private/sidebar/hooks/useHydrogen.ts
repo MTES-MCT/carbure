@@ -1,15 +1,15 @@
-import { useTranslation } from "react-i18next"
-import { MenuItem, MenuSection } from "../sidebar.types"
-import { useRoutes } from "common/hooks/routes"
-import useEntity from "common/hooks/entity"
-import { useH2Permissions } from "h2/hooks/use-h2-permissions"
+import { useTranslation } from "react-i18next";
+import { MenuItem, MenuSection } from "../sidebar.types";
+import { useRoutes } from "common/hooks/routes";
+import useEntity from "common/hooks/entity";
+import { useH2Permissions } from "h2/hooks/use-h2-permissions";
 
 export const useHydrogen = () => {
-  const { t } = useTranslation()
-  const routes = useRoutes()
-  const h2Routes = routes.HYDROGEN()
-  const { isHRS } = useEntity()
-  const { canAccessAdmin } = useH2Permissions()
+  const { t } = useTranslation();
+  const routes = useRoutes();
+  const h2Routes = routes.HYDROGEN();
+  const { isHRS } = useEntity();
+  const { canAccessAdmin } = useH2Permissions();
 
   const baseMenu: Record<"lot" | "certificate" | "station", MenuItem> = {
     lot: {
@@ -30,7 +30,7 @@ export const useHydrogen = () => {
       icon: "ri-gas-station-line",
       iconActive: "ri-gas-station-fill",
     },
-  }
+  };
 
   const menu: MenuSection[] = [
     {
@@ -39,11 +39,11 @@ export const useHydrogen = () => {
       children: [baseMenu.station],
     },
     {
-      title: t("Lots d'hydrogène"),
+      title: t("Hydrogène"),
       condition: isHRS,
       children: [baseMenu.lot, baseMenu.certificate],
     },
-  ]
+  ];
 
   const adminMenu: MenuSection[] = [
     {
@@ -64,9 +64,9 @@ export const useHydrogen = () => {
         },
       ],
     },
-  ]
+  ];
 
-  if (canAccessAdmin) return adminMenu
+  if (canAccessAdmin) return adminMenu;
 
-  return menu
-}
+  return menu;
+};
