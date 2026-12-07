@@ -33,6 +33,19 @@ class LoadMaterialsTest(TestCase):
     def tags(self, material):
         return list(material.tags.order_by("value").values_list("type", "value"))
 
+    def test_retires_and_reactivates_materials_without_replacing_them(self):
+        self.load("code,name,unit,industry\nA,Alpha,kg,H2\n")
+        self.assertFalse(Material.objects.get(pk=self.other.pk).is_active)
+
+        self.load("code,name,unit,industry\nB,Beta modifiée,kg,SB\n")
+        self.other.refresh_from_db()
+        self.material.refresh_from_db()
+        self.assertTrue(self.other.is_active)
+        self.assertFalse(self.material.is_active)
+        self.assertEqual(Material.objects.count(), 2)
+        self.assertEqual(self.other.name, "Beta modifiée")
+        self.assertEqual(self.tags(self.other), [(Tag.INDUSTRY, "SB")])
+
     def test_syncs_present_tag_columns_and_is_idempotent(self):
         original_tag_id = self.material.tags.order_by("id").first().id
         csv_text = "code,name,unit,industry\nA,Alpha,kg,H2 SB H2\n"
@@ -131,4 +144,4 @@ class SampleDataMaterialsTest(TestCase):
     def test_solid_biomass_seed_does_not_load_the_material_catalog(self):
         call_command("create_sample_data", "solid_biomass", stdout=StringIO())
 
-        self.assertFalse(Material.active.filter(code="BOIS-ROND").exists())
+        self.assertFalse(Material.objects.filter(code="BOIS-ROND").exists())

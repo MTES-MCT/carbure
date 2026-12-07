@@ -2,15 +2,7 @@ from django.db import models
 from django.db.models import Q
 
 
-class ActiveMaterialManager(models.Manager):
-    def get_queryset(self):
-        return super().get_queryset().filter(is_active=True)
-
-
 class Material(models.Model):
-    objects = models.Manager()
-    active = ActiveMaterialManager()
-
     is_active = models.BooleanField(verbose_name="Active", default=True)
 
     code = models.CharField(verbose_name="Code", max_length=16, unique=True)

@@ -130,12 +130,14 @@ class ResourcesTest(TestCase):
     def test_get_materials(self):
         Material.objects.get_or_create(code="H2-BIO", defaults={"name": "Bio-H2", "unit": Material.KG})
         Material.objects.get_or_create(code="H2-RFNBO", defaults={"name": "RFNBO-H2", "unit": Material.KG})
+        Material.objects.create(code="H2-INACTIVE", name="Inactive H2", unit=Material.KG, is_active=False)
 
         response = self.client.get(reverse("resources-materials"))
         assert response.status_code == 200
         codes = [material["code"] for material in response.json()]
         assert "H2-BIO" in codes
         assert "H2-RFNBO" in codes
+        assert "H2-INACTIVE" not in codes
 
         response = self.client.get(reverse("resources-materials") + "?query=bio")
         assert response.status_code == 200

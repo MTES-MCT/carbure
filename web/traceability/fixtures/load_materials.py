@@ -59,7 +59,7 @@ def sync_materials(catalog):
         materials.append(material)
 
     bulk_update_or_create(Material, "code", materials)
-    Material.active.exclude(code__in=catalog).update(is_active=False)
+    Material.objects.exclude(code__in=catalog).update(is_active=False)
 
 
 def sync_tags(catalog, columns):

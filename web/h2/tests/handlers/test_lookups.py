@@ -21,12 +21,14 @@ class H2ActionLookupsTest(TestCase):
         )
         wood = MaterialFactory(code="H2-WOOD", name="Bois", tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
         untagged = MaterialFactory(code="H2-UNTAGGED", name="Matière sans filière")
+        inactive = MaterialFactory(code="H2-INACTIVE", is_active=False, tags=[(Tag.INDUSTRY, Industry.H2)])
 
         materials = list(lookups.material(None))
 
         self.assertIn(hydrogen, materials)
         self.assertNotIn(wood, materials)
         self.assertNotIn(untagged, materials)
+        self.assertNotIn(inactive, materials)
         self.assertEqual(materials.count(hydrogen), 1)
 
     def test_sites_are_limited_to_entity_refueling_stations(self):
