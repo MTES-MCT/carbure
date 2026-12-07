@@ -37,6 +37,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
       onAction: () => {},
     },
     filters: [
+      filters.year,
       filters.category,
       { ...filters.material, label: t("Combustible") },
     ],
