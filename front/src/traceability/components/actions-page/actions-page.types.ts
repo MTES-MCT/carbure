@@ -9,8 +9,8 @@ import { Action, ActionIndustry, ActionQuery } from "traceability/types"
 
 export type { ActionTab }
 
-export type MainAction = {
-  icon: FrIconClassName
+export type ActionButton = {
+  icon?: FrIconClassName
   label: string
   onAction: () => void
 }
@@ -28,15 +28,14 @@ export type ActionsPageProps = {
   detailTitle: string
   fixedQuery: Partial<ActionQuery>
   tabs?: ActionTab[]
-  mainAction?: MainAction
+  mainAction?: ActionButton
   renderDetailActions?: (action: Action) => ReactNode
   excelImport?: ExcelImportConfig
   filters: ActionFilterDisplay[]
   columns: ActionColumn[]
   fieldsets?: ActionFieldset[]
   industry: ActionIndustry
-  headerAction?: ReactNode
-  listActions?: ReactNode
+  createAction?: ActionButton
   emptyState?: ReactNode
   // Shown instead of the table when the list has no row and no search or filter.
   // A tab emptyLabel takes precedence. emptyState still replaces the whole page.

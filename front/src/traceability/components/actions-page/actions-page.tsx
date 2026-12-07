@@ -44,8 +44,7 @@ export const ActionsPage = ({
   industry,
   emptyState,
   emptyLabel,
-  headerAction,
-  listActions,
+  createAction,
   renderQuantityTotal,
 }: ActionsPageProps) => {
   usePrivateNavigation(listTitle)
@@ -123,7 +122,7 @@ export const ActionsPage = ({
             <Button
               asideX
               size="large"
-              iconId={mainAction.icon}
+              iconId={mainAction.icon ?? "fr-icon-arrow-right-line"}
               onClick={mainAction.onAction}
             >
               {mainAction.label}
@@ -131,8 +130,6 @@ export const ActionsPage = ({
           </section>
         </header>
       )}
-
-      {headerAction}
 
       {actionTabs.hasTabs && (
         <Tabs
@@ -149,10 +146,19 @@ export const ActionsPage = ({
             <SearchInput value={state.search} onChange={actions.setSearch} />
           </ActionBar.Grow>
 
-          {listActions}
+          {createAction && (
+            <Button
+              priority="secondary"
+              iconId={createAction.icon ?? "fr-icon-add-line"}
+              disabled={!entity.canWrite()}
+              onClick={createAction.onAction}
+            >
+              {createAction.label}
+            </Button>
+          )}
           {excelImport && (
             <Button
-              iconId="fr-icon-add-line"
+              iconId="fr-icon-upload-line"
               disabled={!entity.canWrite()}
               onClick={() =>
                 navigate({ search: location.search, hash: "import" })

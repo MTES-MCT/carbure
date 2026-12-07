@@ -1,43 +1,41 @@
-import { useTranslation } from "react-i18next";
-import { Button } from "common/components/button2";
-import { Cell } from "common/components/table2";
-import { Unit } from "common/types";
-import { ActionsPageProps } from "traceability/components/actions-page";
-import { useActionColumns } from "traceability/hooks/action-columns";
-import { useActionFilters } from "traceability/hooks/use-action-filters";
-import { ActionIndustry, ActionQuery, ActionType } from "traceability/types";
-import { formatUnitActionDecimal } from "traceability/utils/formatters";
+import { useTranslation } from "react-i18next"
+import { Cell } from "common/components/table2"
+import { Unit } from "common/types"
+import { ActionsPageProps } from "traceability/components/actions-page"
+import { useActionColumns } from "traceability/hooks/action-columns"
+import { useActionFilters } from "traceability/hooks/use-action-filters"
+import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
+import { formatUnitActionDecimal } from "traceability/utils/formatters"
 
 const SOLID_BIOMASS_LOT_QUERY: Partial<ActionQuery> = {
   type: [ActionType.CONSUME],
-};
+}
 
 export function useSolidBiomassLotsPage(): ActionsPageProps {
-  const { t } = useTranslation();
-  const columns = useActionColumns();
-  const filters = useActionFilters();
+  const { t } = useTranslation()
+  const columns = useActionColumns()
+  const filters = useActionFilters()
 
   return {
     industry: ActionIndustry.SB,
     listTitle: t("Lots"),
     detailTitle: t("Lot de biomasse"),
-    subpath: "lots",
     fixedQuery: SOLID_BIOMASS_LOT_QUERY,
-    headerAction: (
-      <Button asideX size="large" iconId="fr-icon-calendar-check-line">
-        {t("Transmettre ma déclaration annuelle")}
-      </Button>
-    ),
-    listActions: (
-      <>
-        <Button priority="secondary" iconId="fr-icon-upload-line">
-          {t("Importer des lots")}
-        </Button>
-        <Button priority="secondary" iconId="fr-icon-add-line">
-          {t("Créer un lot de biomasse")}
-        </Button>
-      </>
-    ),
+    mainAction: {
+      icon: "fr-icon-calendar-check-line",
+      label: t("Transmettre ma déclaration annuelle"),
+      onAction: () => {},
+    },
+    excelImport: {
+      buttonLabel: t("Importer des lots"),
+      description: t(
+        "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous."
+      ),
+    },
+    createAction: {
+      label: t("Créer un lot"),
+      onAction: () => {},
+    },
     filters: [
       filters.category,
       { ...filters.material, label: t("Combustible") },
@@ -63,5 +61,5 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         count,
         total: formatUnitActionDecimal(total ?? 0, Unit.kg),
       }),
-  };
+  }
 }
