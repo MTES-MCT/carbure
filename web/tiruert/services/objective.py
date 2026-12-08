@@ -9,6 +9,7 @@ from tiruert.services.balance import BalanceService
 from tiruert.services.declaration_period import DeclarationPeriodService
 from tiruert.services.elec_balance import ElecBalanceService
 from tiruert.services.energy import tco2_from_mj
+from tiruert.services.mac_fossil_fuel import validate_liter_macs
 from tiruert.services.teneur import GHG_REFERENCE_RED_II
 
 
@@ -19,6 +20,7 @@ class ObjectiveService:
         Calculate the energy basis (from fossil fuels mac), used for all objectives calculations
         E_nt = ∑(Volume MaC x PCI relatif x Taux de prise en compte relatif)
         """
+        validate_liter_macs(mac_queryset)
         if year is None:
             year = DeclarationPeriodService.get_current_declaration_year()
 
