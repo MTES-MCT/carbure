@@ -17066,7 +17066,7 @@ components:
           readOnly: true
         producer:
           allOf:
-            - $ref: "#/components/schemas/EntityPreview"
+            - $ref: "#/components/schemas/ProducerPreview"
           readOnly: true
         production_unit:
           allOf:
@@ -22360,6 +22360,24 @@ components:
       description: |-
         * `LIQUID_PROCESS` - Voie liquide
         * `DRY_PROCESS` - Voie sèche
+    ProducerPreview:
+      type: object
+      properties:
+        unique_identification_number:
+          type: string
+          readOnly: true
+          nullable: true
+        name:
+          type: string
+          maxLength: 64
+        entity_type:
+          $ref: "#/components/schemas/EntityTypeEnum"
+        registration_id:
+          type: string
+          maxLength: 64
+      required:
+        - name
+        - unique_identification_number
     ProductionSite:
       type: object
       properties:

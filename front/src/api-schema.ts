@@ -4814,7 +4814,7 @@ export interface components {
         };
         BiomethaneProviderDeclaration: {
             readonly status: components["schemas"]["BiomethaneAnnualDeclarationStatusEnum"];
-            readonly producer: components["schemas"]["EntityPreview"];
+            readonly producer: components["schemas"]["ProducerPreview"];
             readonly production_unit: components["schemas"]["BiomethaneProductionUnitPreview"] | null;
             readonly tariff_reference: components["schemas"]["TariffReferenceEnum"] | null;
             /** @description Percentages of the declaration year's total wet matter tonnage, or null without tariff reference data. */
@@ -7136,6 +7136,12 @@ export interface components {
          * @enum {string}
          */
         ProcessTypeEnum: ProcessTypeEnum;
+        ProducerPreview: {
+            readonly unique_identification_number: string | null;
+            name: string;
+            entity_type?: components["schemas"]["EntityTypeEnum"];
+            registration_id?: string;
+        };
         ProductionSite: {
             readonly id: number;
             name: string;

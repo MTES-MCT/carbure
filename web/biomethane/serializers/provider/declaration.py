@@ -17,7 +17,7 @@ class ProviderTariffCoefficientsSerializer(TariffCoefficientsSerializer):
     non_primed = serializers.FloatField(read_only=True)
 
 
-class EntityPreviewSerializer(serializers.ModelSerializer):
+class ProducerPreviewSerializer(serializers.ModelSerializer):
     unique_identification_number = serializers.CharField(
         source="biomethane_injection_site.unique_identification_number",
         read_only=True,
@@ -49,7 +49,7 @@ class BiomethaneProviderDeclarationSerializer(serializers.Serializer):
         source="computed_status",
         read_only=True,
     )
-    producer = EntityPreviewSerializer(read_only=True)
+    producer = ProducerPreviewSerializer(read_only=True)
     production_unit = BiomethaneProductionUnitPreviewSerializer(read_only=True, allow_null=True)
     tariff_reference = serializers.ChoiceField(
         choices=BiomethaneContract.TARIFF_REFERENCE_CHOICES,
