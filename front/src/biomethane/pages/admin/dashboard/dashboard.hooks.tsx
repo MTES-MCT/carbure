@@ -84,8 +84,9 @@ export const useGetDashboardFilterOptions = (
     }
 
   const normalizers = {
-    [BiomethaneAdminAnnualDeclarationFilters.is_red_ii]: (value: boolean | string) =>
-      normalizeBoolean(String(value)),
+    [BiomethaneAdminAnnualDeclarationFilters.is_red_ii]: (
+      value: boolean | string
+    ) => normalizeBoolean(String(value)),
     [BiomethaneAdminAnnualDeclarationFilters.status]: (value: string) => ({
       value,
       label: getDeclarationStatusLabel(value as AnnualDeclarationStatus),

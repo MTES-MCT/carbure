@@ -12,7 +12,12 @@ import { FilterMultiSelect2 } from "common/molecules/filter-multiselect2"
 import { useQueryBuilder } from "common/hooks/query-builder-2"
 import { BiomethaneAdminDashboardQueryBuilder } from "../types"
 import { Pagination } from "common/components/pagination2"
-import { ActionBar, Content, LoaderOverlay, Main } from "common/components/scaffold"
+import {
+  ActionBar,
+  Content,
+  LoaderOverlay,
+  Main,
+} from "common/components/scaffold"
 import { SearchInput } from "common/components/inputs2"
 import { useRoutes } from "common/hooks/routes"
 import { RecapQuantity } from "common/molecules/recap-quantity"

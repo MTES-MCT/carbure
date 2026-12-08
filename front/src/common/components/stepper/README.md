@@ -1,18 +1,13 @@
-
 ## Description
 
-
 The Stepper is a component that allows managing step-by-step navigation in the interface. It consists of two main parts:
-
 
 1. A Provider (`StepperProvider`) that manages state and logic
 2. A component (`Stepper`) that displays the stepper and handles navigation between steps
 
-
 ## Usage
 
 ### 1. Step Definition
-
 
 Each step must follow this interface :
 
@@ -25,9 +20,7 @@ type Step<Key extends string> = {
 }
 ```
 
-
 ### 2. Provider Configuration
-
 
 Wrap your component with the `StepperProvider` and pass it the steps:
 
@@ -48,9 +41,7 @@ return (
 )
 ```
 
-
 ### 3. Using in Child Components
-
 
 In your components, use the `useStepper` hook to access the functionality:
 
@@ -66,7 +57,6 @@ const {
   mutation             // Mutation object for handling async operations
 } = useStepper()
 ```
-
 
 ### 4. Displaying the Stepper
 
@@ -108,7 +98,6 @@ const MyComponent = () => {
 }
 ```
 
-
 ### 5. Form Integration
 
 The stepper provides a `Stepper.Form` component that automatically handles form submission and step navigation:
@@ -116,8 +105,8 @@ The stepper provides a `Stepper.Form` component that automatically handles form 
 ```typescript
 const MyComponent = () => {
   const steps = [
-    { 
-      key: "step1", 
+    {
+      key: "step1",
       title: "Étape 1",
       onSubmit: async () => {
         // This function will be called when the form is submitted
@@ -148,17 +137,16 @@ const MyComponent = () => {
 The stepper buttons can be customized with additional props:
 
 ```typescript
-<Stepper.Next 
+<Stepper.Next
   formId="my-form" // Associates the button with a specific form
-  nativeButtonProps={{ 
-    "data-testid": "next-button" 
+  nativeButtonProps={{
+    "data-testid": "next-button"
   }}
   loading={isSubmitting} // Shows loading state
 />
 ```
 
 ## Important notes
-
 
 - The `currentStepIndex` starts at 1 for display
 - The `allowNextStep` property allows dynamically controlling whether the user can move to the next step

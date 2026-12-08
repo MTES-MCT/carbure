@@ -1,4 +1,4 @@
-import { MultiSelect } from "common/components/multi-select"; // prettier-ignore
+import { MultiSelect } from "common/components/multi-select" // prettier-ignore
 import { Grid } from "common/components/scaffold"
 import { CBFilterSelection } from "common/hooks/query-builder"
 import { defaultNormalizer } from "common/utils/normalize"
