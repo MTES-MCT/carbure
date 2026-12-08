@@ -58,7 +58,7 @@ def fetch_company_preview(registration_id: str) -> dict:
     """Fetch company info from recherche-entreprises API and return a normalized preview."""
     is_siret = len(registration_id) == 14
 
-    response = requests.get(RECHERCHE_ENTREPRISES_URL, params={"q": registration_id})
+    response = requests.get(RECHERCHE_ENTREPRISES_URL, params={"q": registration_id}, timeout=10)
     response.raise_for_status()
 
     results = response.json().get("results", [])

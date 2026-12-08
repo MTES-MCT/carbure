@@ -2,6 +2,7 @@ from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
 from entity.views.registration.search_company import (
+    RECHERCHE_ENTREPRISES_URL,
     CompanyNotFoundError,
     fetch_company_preview,
     get_department_from_postal_code,
@@ -61,6 +62,8 @@ class FetchCompanyPreviewTest(TestCase):
         mock_get.return_value = _make_api_response([company])
 
         preview = fetch_company_preview("123456789")
+
+        mock_get.assert_called_once_with(RECHERCHE_ENTREPRISES_URL, params={"q": "123456789"}, timeout=10)
 
         self.assertEqual(preview["name"], "Acme Corp")
         self.assertEqual(preview["registered_city"], "PARIS")
