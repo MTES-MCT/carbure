@@ -8,24 +8,15 @@ export const useHydrogen = () => {
   const { t } = useTranslation()
   const routes = useRoutes()
   const h2Routes = routes.HYDROGEN()
-  const { isHRS } = useEntity()
+  const { isHRS, is_tiruert_liable: isLiable } = useEntity()
   const { canAccessAdmin } = useH2Permissions()
 
-  const baseMenu: Record<
-    "lot" | "volume" | "certificate" | "station",
-    MenuItem
-  > = {
+  const baseMenu: Record<"lot" | "certificate" | "station", MenuItem> = {
     lot: {
       path: h2Routes.LOTS,
       title: t("Lots"),
       icon: "ri-inbox-archive-line",
       iconActive: "ri-inbox-archive-fill",
-    },
-    volume: {
-      path: h2Routes.VOLUMES,
-      title: t("Volumes H2"),
-      icon: "ri-stack-line",
-      iconActive: "ri-stack-fill",
     },
     certificate: {
       path: h2Routes.CERTIFICATES,
@@ -50,7 +41,12 @@ export const useHydrogen = () => {
     {
       title: t("Hydrogène"),
       condition: isHRS,
-      children: [baseMenu.lot, baseMenu.volume, baseMenu.certificate],
+      children: [baseMenu.lot, baseMenu.certificate],
+    },
+    {
+      title: t("Hydrogène"),
+      condition: isLiable && !isHRS,
+      children: [baseMenu.certificate],
     },
   ]
 
@@ -66,10 +62,6 @@ export const useHydrogen = () => {
         {
           ...baseMenu.lot,
           path: h2Routes.ADMIN.LOTS,
-        },
-        {
-          ...baseMenu.volume,
-          path: h2Routes.ADMIN.VOLUMES,
         },
         {
           ...baseMenu.certificate,

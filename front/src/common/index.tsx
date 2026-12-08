@@ -122,7 +122,10 @@ const Org = () => {
     useBiomethanePermissions()
   const { canAccessModule: canAccessAccountingModule } =
     useAccountingPermissions()
-  const { canAccessAdmin: canAccessH2Admin } = useH2Permissions()
+  const {
+    canAccessModule: canAccessH2Module,
+    canAccessAdmin: canAccessH2Admin,
+  } = useH2Permissions()
   useMissingCompanyInfoModal() //TO DELETE WHEN ALL COMPANIES ARE REGISTRED // TO UNCOMMENT TO
 
   const {
@@ -273,7 +276,7 @@ const Org = () => {
         </>
       )}
 
-      {(isHRS || canAccessH2Admin) && (
+      {canAccessH2Module && (
         <Route path="h2/*" element={<H2Routes />} />
       )}
       {isHRS && (
