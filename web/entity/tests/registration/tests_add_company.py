@@ -158,6 +158,19 @@ class EntityRegistrationAddCompanyTest(TestCase):
                     self.assertEqual(installation.insee_code, "69381")
                 self.assertTrue(UserRightsRequests.objects.filter(user=self.user, entity=entity, status="PENDING").exists())
 
+    @patch("entity.views.registration.add_company.fetch_company_preview")
+    def test_serializer_fetches_installation_preview(self, fetch_preview):
+        data = {**self.entity_data, "entity_type": Entity.BIOMETHANE_PRODUCER, "site_siret": "12345678900001"}
+        fetch_preview.return_value = {"registered_city": "Lyon"}
+        serializer = EntityCompanySerializer(data=data)
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        fetch_preview.assert_called_once_with(data["site_siret"])
+        self.assertNotIn("site_siret", serializer.validated_data)
+        self.assertEqual(
+            serializer.validated_data["site_preview"], {"registered_city": "Lyon", "site_siret": data["site_siret"]}
+        )
+
     def test_producers_require_valid_installation_siret(self):
         for entity_type in [Entity.BIOMETHANE_PRODUCER, Entity.SOLID_BIOMASS_ENERGY_PRODUCER]:
             for siret in [None, "", "123", "abcdefghijklmn"]:
@@ -182,7 +195,7 @@ class EntityRegistrationAddCompanyTest(TestCase):
         self.assertFalse(Entity.objects.filter(name=data["name"]).exists())
 
     @patch("entity.views.registration.add_company.fetch_company_preview", side_effect=Timeout())
-    def test_installation_lookup_timeout_rolls_back_company(self, fetch_preview):
+    def test_installation_lookup_timeout_does_not_create_company(self, fetch_preview):
         data = {**self.entity_data, "entity_type": Entity.BIOMETHANE_PRODUCER, "site_siret": "12345678900001"}
         response = self.client.post(reverse("api-entity-registration-add-company"), data)
         self.assertEqual(response.status_code, 400)

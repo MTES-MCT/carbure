@@ -64,11 +64,11 @@ class EntityCompanySerializer(serializers.ModelSerializer):
 
         if entity_type in (Entity.BIOMETHANE_PRODUCER, Entity.SOLID_BIOMASS_ENERGY_PRODUCER):
             check_fields_required(attrs, ["site_siret"])
-        else:
-            attrs.pop("site_siret", None)
+            attrs["site_preview"] = fetch_installation_preview(attrs.get("site_siret"))
 
         attrs.pop("certificate_id", None)
         attrs.pop("certificate_type", None)
+        attrs.pop("site_siret", None)
         return attrs
 
 
@@ -106,7 +106,6 @@ class ApplyForNewCompanyError:
 @throttle_scope("add-company")
 @api_view(["POST"])
 @permission_classes([IsVerified])
-@transaction.atomic
 def add_company_view(request):
     serializer = EntityCompanySerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -119,16 +118,16 @@ def add_company_view(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # extract site siret to use it later to create a basic installation
-    site_siret = validated_data.pop("site_siret", None)
+    preview = validated_data.pop("site_preview", None)
 
-    entity = Entity.objects.create(**validated_data, is_enabled=False)
+    with transaction.atomic():
+        entity = Entity.objects.create(**validated_data, is_enabled=False)
 
-    attach_certificate(entity, request.data)
-    request_admin_rights(entity, request.user)
+        attach_certificate(entity, request.data)
+        request_admin_rights(entity, request.user)
 
-    if site_siret:
-        create_producer_installation(entity, site_siret)
+        if preview is not None:
+            create_producer_installation(entity, preview)
 
     send_email_to_user(entity, request)
     send_email_to_admin(entity, request)
@@ -163,17 +162,20 @@ def request_admin_rights(entity, user):
     )
 
 
-def create_producer_installation(entity, site_siret):
+def fetch_installation_preview(site_siret):
     try:
         preview = fetch_company_preview(site_siret)
+        return {**preview, "site_siret": site_siret}
     except CompanyNotFoundError:
         raise serializers.ValidationError({"site_siret": "Aucun établissement trouvé pour ce SIRET."})
     except RequestException:
         raise serializers.ValidationError({"site_siret": "La recherche de l'établissement est indisponible."})
 
+
+def create_producer_installation(entity, preview):
     site_data = {
         "name": entity.name,
-        "site_siret": site_siret,
+        "site_siret": preview["site_siret"],
         "address": preview["registered_address"],
         "postal_code": preview["registered_zipcode"],
         "city": preview["registered_city"],
