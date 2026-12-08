@@ -34,7 +34,7 @@ class FossilFuelSerializer(serializers.ModelSerializer):
 def get_fossil_fuels(request, *args, **kwargs):
     query = request.query_params.get("query")
 
-    fossil_fuels = FossilFuel.objects.all().order_by("label")
+    fossil_fuels = FossilFuel.objects.filter(iricc_liable=True).order_by("label")
     if query:
         fossil_fuels = fossil_fuels.filter(Q(label__icontains=query) | Q(nomenclature__icontains=query))
 

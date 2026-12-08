@@ -164,13 +164,19 @@ class ResourcesTest(TestCase):
 
     def test_get_fossil_fuels(self):
         category = FossilFuelCategory.objects.create(name="Essence")
-        FossilFuel.objects.create(label="Supercarburant SP95", nomenclature="SP95", fuel_category=category, pci_litre=32.0)
-        FossilFuel.objects.create(label="Gazole routier", nomenclature="GO", fuel_category=category, pci_litre=32.0)
+        FossilFuel.objects.create(
+            label="Supercarburant SP95", nomenclature="SP95", fuel_category=category, pci_litre=32.0, iricc_liable=True
+        )
+        FossilFuel.objects.create(
+            label="Gazole routier", nomenclature="GO", fuel_category=category, pci_litre=32.0, iricc_liable=True
+        )
+        excluded = FossilFuel.objects.create(label="Non-IRICC SP95", nomenclature="EXCLUDED", iricc_liable=False)
 
         response = self.client.get(reverse("resources-fossil-fuels"))
 
         assert response.status_code == 200
         assert len(response.json()) >= 2
+        assert excluded.pk not in [fuel["id"] for fuel in response.json()]
 
         response = self.client.get(reverse("resources-fossil-fuels") + "?query=sp95")
 
