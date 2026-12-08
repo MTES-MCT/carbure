@@ -15,6 +15,7 @@ class EnergyInstallationSerializer(serializers.ModelSerializer[EnergyInstallatio
             "heat_type",
             "commissioning_date",
             "useful_temperature",
+            "thermal_power",
             "electrical_efficiency",
             "thermal_efficiency",
             "icpe_number",

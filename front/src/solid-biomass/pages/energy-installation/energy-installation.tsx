@@ -26,6 +26,7 @@ export function EnergyInstallation() {
     installation.heat_type,
     installation.commissioning_date,
     installation.useful_temperature,
+    installation.thermal_power,
     installation.electrical_efficiency,
     installation.thermal_efficiency,
   ])

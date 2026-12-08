@@ -79,6 +79,23 @@ class EnergyInstallationTests(TestCase):
 
 
 class EnergyInstallationSerializerTests(SimpleTestCase):
+    def test_nominal_thermal_power_follows_production_type(self):
+        for production_type in (EnergyInstallation.HEAT, EnergyInstallation.COGENERATION, EnergyInstallation.ELECTRICITY):
+            with self.subTest(production_type=production_type):
+                serializer = EnergyInstallationSerializer(
+                    EnergyInstallation(production_type=EnergyInstallation.COGENERATION),
+                    data={"production_type": production_type, "thermal_power": 2.75},
+                    partial=True,
+                )
+                self.assertTrue(serializer.is_valid(), serializer.errors)
+                self.assertEqual(serializer.validated_data["thermal_power"], 2.75)
+
+    def test_nominal_thermal_power_validation(self):
+        for value, valid in ((2.75, True), (0, True), (-1, False), (None, True)):
+            with self.subTest(value=value):
+                serializer = EnergyInstallationSerializer(data={"thermal_power": value}, partial=True)
+                self.assertEqual(serializer.is_valid(), valid)
+
     def test_multipart_empty_values_clear_fields(self):
         instance = EnergyInstallation(
             production_type=EnergyInstallation.COGENERATION,
@@ -124,11 +141,14 @@ class EnergyInstallationSerializerTests(SimpleTestCase):
                 self.assertEqual(serializer.validated_data["thermal_efficiency"], thermal)
 
     def test_changing_production_type_clears_conditional_values(self):
-        instance = EnergyInstallation(production_type="COGENERATION", heat_type="STEAM", useful_temperature=150)
+        instance = EnergyInstallation(
+            production_type="COGENERATION", heat_type="STEAM", useful_temperature=150, thermal_power=2.75
+        )
         serializer = EnergyInstallationSerializer(instance, data={"production_type": "ELECTRICITY"}, partial=True)
         self.assertTrue(serializer.is_valid(), serializer.errors)
         self.assertIsNone(serializer.validated_data["heat_type"])
         self.assertIsNone(serializer.validated_data["useful_temperature"])
+        self.assertNotIn("thermal_power", serializer.validated_data)
 
     def test_clearing_production_type_clears_heat_type(self):
         instance = EnergyInstallation(production_type="HEAT", heat_type="STEAM")

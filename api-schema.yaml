@@ -19384,10 +19384,12 @@ components:
           allOf:
             - $ref: "#/components/schemas/ProductionTypeEnum"
           nullable: true
+          title: Type de production
         heat_type:
           allOf:
             - $ref: "#/components/schemas/HeatTypeEnum"
           nullable: true
+          title: Type de production de chaleur
         commissioning_date:
           type: string
           format: date
@@ -19397,20 +19399,30 @@ components:
           type: number
           format: double
           nullable: true
+          title: Température utile au point de fourniture (°C)
+        thermal_power:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+          title: Puissance thermique nominale totale (MW)
         electrical_efficiency:
           type: number
           format: double
           maximum: 100
           minimum: 0
           nullable: true
+          title: Rendement électrique (%)
         thermal_efficiency:
           type: number
           format: double
           maximum: 100
           minimum: 0
           nullable: true
+          title: Rendement thermique (%)
         icpe_number:
           nullable: true
+          title: Numéro ICPE
           oneOf:
             - type: string
               pattern: ^\d{10}$
@@ -19421,6 +19433,7 @@ components:
           allOf:
             - $ref: "#/components/schemas/IcpeRegimeEnum"
           nullable: true
+          title: Régime ICPE
     EnergyInstallationRequest:
       type: object
       properties:
@@ -19444,10 +19457,12 @@ components:
           allOf:
             - $ref: "#/components/schemas/ProductionTypeEnum"
           nullable: true
+          title: Type de production
         heat_type:
           allOf:
             - $ref: "#/components/schemas/HeatTypeEnum"
           nullable: true
+          title: Type de production de chaleur
         commissioning_date:
           type: string
           format: date
@@ -19457,20 +19472,30 @@ components:
           type: number
           format: double
           nullable: true
+          title: Température utile au point de fourniture (°C)
+        thermal_power:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+          title: Puissance thermique nominale totale (MW)
         electrical_efficiency:
           type: number
           format: double
           maximum: 100
           minimum: 0
           nullable: true
+          title: Rendement électrique (%)
         thermal_efficiency:
           type: number
           format: double
           maximum: 100
           minimum: 0
           nullable: true
+          title: Rendement thermique (%)
         icpe_number:
           nullable: true
+          title: Numéro ICPE
           oneOf:
             - type: string
               pattern: ^\d{10}$
@@ -19481,6 +19506,7 @@ components:
           allOf:
             - $ref: "#/components/schemas/IcpeRegimeEnum"
           nullable: true
+          title: Régime ICPE
     EnergyTypesEnum:
       enum:
         - PRODUCED_BIOGAS
