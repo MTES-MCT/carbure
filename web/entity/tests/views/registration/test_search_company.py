@@ -83,15 +83,17 @@ class FetchCompanyPreviewTest(TestCase):
     def test_empty_results_raises(self, mock_get):
         mock_get.return_value = _make_api_response([])
 
-        with self.assertRaises(CompanyNotFoundError):
+        with self.assertRaises(CompanyNotFoundError) as error:
             fetch_company_preview("000000000")
+        self.assertEqual(str(error.exception.detail), "Aucune entreprise ne correspond à ce numéro")
 
     def test_siret_no_matching_etablissement_raises(self, mock_get):
         company = _make_company(matching_etablissements=[], siege=_make_etablissement())
         mock_get.return_value = _make_api_response([company])
 
-        with self.assertRaises(CompanyNotFoundError):
+        with self.assertRaises(CompanyNotFoundError) as error:
             fetch_company_preview("00000000000000")
+        self.assertEqual(str(error.exception.detail), "Aucune entreprise ne correspond à ce numéro")
 
     def test_http_error_propagates(self, mock_get):
         from requests.exceptions import HTTPError

@@ -1,5 +1,4 @@
 import { TextInput, TextInputProps } from "common/components/inputs2"
-import { useNotifyError } from "common/components/notifications"
 import { useMutation } from "common/hooks/async"
 import { HttpError } from "common/services/api-fetch"
 import { searchCompanyData } from "common/api"
@@ -14,7 +13,6 @@ interface SiretPickerProps extends TextInputProps {
 export const SiretPicker = ({ onSelect, ...props }: SiretPickerProps) => {
   const { t } = useTranslation()
   const searchSiretRef = useRef<HTMLInputElement>(null)
-  const notifyError = useNotifyError()
   const [error, setError] = useState<string | undefined>(undefined)
   const companyResponse = useMutation(searchCompanyData, {
     onSuccess: (res) => {
@@ -27,18 +25,12 @@ export const SiretPicker = ({ onSelect, ...props }: SiretPickerProps) => {
     },
     onError: (err) => {
       onSelect()
-      const error = (err as HttpError).data.error
 
-      if (error === "NO_COMPANY_FOUND") {
-        const message = t(
-          "Aucune entreprise n'a été trouvée avec ce numéro SIRET"
-        )
-        notifyError(err, message)
+      const error =
+        (err as HttpError).data?.detail ??
+        t("Une erreur est survenue lors de la recherche.")
 
-        setError(message)
-        return
-      }
-      notifyError(err)
+      setError(error)
     },
   })
 
@@ -59,6 +51,7 @@ export const SiretPicker = ({ onSelect, ...props }: SiretPickerProps) => {
   }
 
   const typeSiret = async (siret: string | undefined) => {
+    setError(undefined)
     siret = siret?.trim() || ""
     props.onChange?.(siret)
     if (!checkSiretFormat(siret)) return
