@@ -17,15 +17,16 @@ class ActionFilter(RecursiveFilterSet):
     period = MultiValueInFilter(field_name="period")
     type = MultipleChoiceFilter(field_name="type", choices=Action.TYPES, distinct=False)
     status = MultipleChoiceFilter(field_name="status", choices=ActionStatus.STATUSES, distinct=False)
-    holder = MultiValueInFilter(field_name="holder__name")
-    # holder: the caller holds the row. parent_holder: the caller holds the parent, and not the row.
+    source_holder = MultiValueInFilter(field_name="parent__holder__name")
+    target_holder = MultiValueInFilter(field_name="holder__name")
+    # target: the caller holds the row. source: the caller holds the parent, and not the row.
     # Absent skips this cut. Any other value is rejected.
-    visible_as = ChoiceFilter(
+    side = ChoiceFilter(
         choices=(
-            ("holder", "holder"),
-            ("parent_holder", "parent_holder"),
+            ("target", "target"),
+            ("source", "source"),
         ),
-        method="filter_visible_as",
+        method="filter_side",
     )
     material = MultiValueInFilter(field_name="material__code")
     site = MultiValueInFilter(field_name="site__name")
@@ -39,11 +40,11 @@ class ActionFilter(RecursiveFilterSet):
             return queryset.filter(quantity_available__gt=0)
         return queryset.filter(quantity_available=0)
 
-    def filter_visible_as(self, queryset, name, value):
+    def filter_side(self, queryset, name, value):
         entity = getattr(self.request, "entity", None)
         if entity is None:
             return queryset.none()
-        if value == "holder":
+        if value == "target":
             return queryset.filter(holder=entity)
         return queryset.filter(parent__holder=entity).exclude(holder=entity)
 

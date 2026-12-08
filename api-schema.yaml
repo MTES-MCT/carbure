@@ -13746,14 +13746,6 @@ paths:
           description: Authorised entity ID.
           required: true
         - in: query
-          name: holder
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-        - in: query
           name: industry
           schema:
             enum:
@@ -13886,7 +13878,25 @@ paths:
           explode: true
           style: form
         - in: query
+          name: side
+          schema:
+            type: string
+            enum:
+              - source
+              - target
+          description: |-
+            * `target` - target
+            * `source` - source
+        - in: query
           name: site
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: source_holder
           schema:
             type: array
             items:
@@ -13913,6 +13923,14 @@ paths:
             * `REJECTED` - REJECTED
             * `BLOCKED` - BLOCKED
             * `DELETED` - DELETED
+          explode: true
+          style: form
+        - in: query
+          name: target_holder
+          schema:
+            type: array
+            items:
+              type: string
           explode: true
           style: form
         - in: query
@@ -14154,26 +14172,19 @@ paths:
           schema:
             type: string
             enum:
-              - holder
               - material
               - order_by
               - origin_material
               - period
               - shipping_method
               - site
+              - source_holder
               - status
+              - target_holder
               - type
               - year
           description: Filter string to apply
           required: true
-        - in: query
-          name: holder
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
         - in: query
           name: industry
           schema:
@@ -14295,7 +14306,25 @@ paths:
           explode: true
           style: form
         - in: query
+          name: side
+          schema:
+            type: string
+            enum:
+              - source
+              - target
+          description: |-
+            * `target` - target
+            * `source` - source
+        - in: query
           name: site
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: source_holder
           schema:
             type: array
             items:
@@ -14322,6 +14351,14 @@ paths:
             * `REJECTED` - REJECTED
             * `BLOCKED` - BLOCKED
             * `DELETED` - DELETED
+          explode: true
+          style: form
+        - in: query
+          name: target_holder
+          schema:
+            type: array
+            items:
+              type: string
           explode: true
           style: form
         - in: query
@@ -14365,11 +14402,11 @@ paths:
               examples:
                 ExampleOfFiltersResponse.:
                   value:
-                    - holder
                     - material
                     - order_by
                     - origin_material
                     - period
+                    - shipping_method
                   summary: Example of filters response.
           description: ""
   /api/traceability/actions/import/:
@@ -14473,14 +14510,6 @@ paths:
           description: Authorised entity ID.
           required: true
         - in: query
-          name: holder
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-        - in: query
           name: industry
           schema:
             enum:
@@ -14601,7 +14630,25 @@ paths:
           explode: true
           style: form
         - in: query
+          name: side
+          schema:
+            type: string
+            enum:
+              - source
+              - target
+          description: |-
+            * `target` - target
+            * `source` - source
+        - in: query
           name: site
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: source_holder
           schema:
             type: array
             items:
@@ -14628,6 +14675,14 @@ paths:
             * `REJECTED` - REJECTED
             * `BLOCKED` - BLOCKED
             * `DELETED` - DELETED
+          explode: true
+          style: form
+        - in: query
+          name: target_holder
+          schema:
+            type: array
+            items:
+              type: string
           explode: true
           style: form
         - in: query

@@ -16409,7 +16409,6 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                holder?: string[];
                 /**
                  * @description * `H2` - Hydrogène
                  *     * `SB` - Biomasse solide
@@ -16457,7 +16456,13 @@ export interface operations {
                  *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
+                /**
+                 * @description * `target` - target
+                 *     * `source` - source
+                 */
+                side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
+                source_holder?: string[];
                 /**
                  * @description * `CREATED` - CREATED
                  *     * `PENDING` - PENDING
@@ -16467,6 +16472,7 @@ export interface operations {
                  *     * `DELETED` - DELETED
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
+                target_holder?: string[];
                 /**
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
@@ -16661,7 +16667,6 @@ export interface operations {
                 entity_id: number;
                 /** @description Filter string to apply */
                 filter: PathsApiTraceabilityActionsFiltersGetParametersQueryFilter;
-                holder?: string[];
                 /**
                  * @description * `H2` - Hydrogène
                  *     * `SB` - Biomasse solide
@@ -16705,7 +16710,13 @@ export interface operations {
                  *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
+                /**
+                 * @description * `target` - target
+                 *     * `source` - source
+                 */
+                side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
+                source_holder?: string[];
                 /**
                  * @description * `CREATED` - CREATED
                  *     * `PENDING` - PENDING
@@ -16715,6 +16726,7 @@ export interface operations {
                  *     * `DELETED` - DELETED
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
+                target_holder?: string[];
                 /**
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
@@ -16813,7 +16825,6 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                holder?: string[];
                 /**
                  * @description * `H2` - Hydrogène
                  *     * `SB` - Biomasse solide
@@ -16857,7 +16868,13 @@ export interface operations {
                  *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
+                /**
+                 * @description * `target` - target
+                 *     * `source` - source
+                 */
+                side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
+                source_holder?: string[];
                 /**
                  * @description * `CREATED` - CREATED
                  *     * `PENDING` - PENDING
@@ -16867,6 +16884,7 @@ export interface operations {
                  *     * `DELETED` - DELETED
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
+                target_holder?: string[];
                 /**
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
@@ -17431,6 +17449,10 @@ export enum PathsApiTraceabilityActionsGetParametersQueryShipping_method {
     ROAD = "ROAD",
     SEA = "SEA"
 }
+export enum PathsApiTraceabilityActionsGetParametersQuerySide {
+    source = "source",
+    target = "target"
+}
 export enum PathsApiTraceabilityActionsGetParametersQueryStatus {
     ACCEPTED = "ACCEPTED",
     BLOCKED = "BLOCKED",
@@ -17445,14 +17467,15 @@ export enum PathsApiTraceabilityActionsGetParametersQueryType {
     VALORIZE = "VALORIZE"
 }
 export enum PathsApiTraceabilityActionsFiltersGetParametersQueryFilter {
-    holder = "holder",
     material = "material",
     order_by = "order_by",
     origin_material = "origin_material",
     period = "period",
     shipping_method = "shipping_method",
     site = "site",
+    source_holder = "source_holder",
     status = "status",
+    target_holder = "target_holder",
     type = "type",
     year = "year"
 }
