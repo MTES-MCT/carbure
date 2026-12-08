@@ -16,6 +16,8 @@ import { useTranslation } from "react-i18next"
 import { getCertificates } from "settings/api/certificates"
 import { Grid } from "common/components/scaffold"
 import { useMemo } from "react"
+import { hasCertificate, hasInstallation } from "companies/utils"
+import { SiretPicker } from "common/molecules/siret-picker"
 
 interface CompanyFormProps {
   onSubmitForm: (formEntity: CompanyRegistrationFormValue | undefined) => void
@@ -46,6 +48,7 @@ export const CompanyForm = ({
 }: CompanyFormProps) => {
   const { t } = useTranslation()
   const companyForm = useCompanyForm(company)
+
   const entityTypes = useMemo(
     () =>
       ALLOWED_ENTITY_TYPES.map((type) => ({
@@ -141,20 +144,25 @@ export const CompanyForm = ({
         {...companyForm.bind("entity_type")}
         options={entityTypes}
       />
-      {companyForm.value?.entity_type &&
-        ![EntityType.Airline, EntityType.CPO].includes(
-          companyForm.value.entity_type
-        ) && (
-          <Autocomplete
-            label={t("Certificat (schéma volontaire ou national)")}
-            normalize={normalizeCertificate}
-            getOptions={(query) =>
-              getCertificates(query).then((res) => res.data ?? [])
-            }
-            {...companyForm.bind("certificate")}
-            required={companyForm.value?.entity_type === EntityType.Trader}
-          />
-        )}
+      {hasInstallation(companyForm.value) && (
+        <SiretPicker
+          required
+          label={t("SIRET de l'installation")}
+          onSelect={() => {}}
+          {...companyForm.bind("site_siret")}
+        />
+      )}
+      {hasCertificate(companyForm.value) && (
+        <Autocomplete
+          label={t("Certificat (schéma volontaire ou national)")}
+          normalize={normalizeCertificate}
+          getOptions={(query) =>
+            getCertificates(query).then((res) => res.data ?? [])
+          }
+          {...companyForm.bind("certificate")}
+          required={companyForm.value?.entity_type === EntityType.Trader}
+        />
+      )}
       <TextArea
         required
         label={t("Description de l'activité")}
@@ -183,6 +191,7 @@ const useCompanyForm = (prefetchedCompany?: SearchCompanyPreview) => {
     activity_description: undefined as string | undefined,
     certificate: undefined as Certificate | undefined,
     entity_type: undefined as EntityType | undefined,
+    site_siret: undefined as string | undefined,
     legal_name: prefetchedCompany?.legal_name || prefetchedCompany?.name,
     name: prefetchedCompany?.name || prefetchedCompany?.legal_name,
     registered_address: prefetchedCompany?.registered_address as

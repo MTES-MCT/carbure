@@ -5880,6 +5880,7 @@ export interface components {
             registered_country?: string;
             registered_zipcode?: string;
             registration_id?: string;
+            site_siret?: string;
             sustainability_officer?: string;
             sustainability_officer_email?: string;
             sustainability_officer_phone_number?: string;

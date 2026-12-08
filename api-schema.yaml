@@ -19607,6 +19607,11 @@ components:
         registration_id:
           type: string
           maxLength: 64
+        site_siret:
+          type: string
+          writeOnly: true
+          minLength: 1
+          pattern: ^\d{14}$
         sustainability_officer:
           type: string
           maxLength: 256

@@ -18,7 +18,8 @@ export function registerCompany(
   website?: string,
   vat_number?: string,
   certificate_id?: string,
-  certificate_type?: CertificateTypeEnum
+  certificate_type?: CertificateTypeEnum,
+  site_siret?: string
 ) {
   return apiFetch.POST("/entities/add-company", {
     body: {
@@ -38,6 +39,7 @@ export function registerCompany(
       vat_number,
       certificate_id,
       certificate_type,
+      site_siret,
     },
   })
 }

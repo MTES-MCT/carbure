@@ -4,6 +4,7 @@ import { useNotify, useNotifyError } from "common/components/notifications"
 import { useTranslation } from "react-i18next"
 import { AxiosError } from "axios"
 import { CompanyRegistrationFormValue } from "companies/types"
+import * as checks from "companies/utils"
 
 type RegisterCompanyProps = {
   closeDialog?: () => void
@@ -18,6 +19,10 @@ export const useRegisterCompany = ({ closeDialog }: RegisterCompanyProps) => {
     formValue: CompanyRegistrationFormValue | undefined
   ) => {
     if (!formValue) return
+
+    const hasInstallation = checks.hasInstallation(formValue)
+    const hasCertificate = checks.hasCertificate(formValue)
+
     registerCompanyRequest.execute(
       formValue.activity_description!,
       formValue.entity_type!,
@@ -33,8 +38,9 @@ export const useRegisterCompany = ({ closeDialog }: RegisterCompanyProps) => {
       formValue.sustainability_officer!,
       formValue.website!,
       formValue.vat_number!,
-      formValue.certificate?.certificate_id,
-      formValue.certificate?.certificate_type
+      hasCertificate ? formValue.certificate?.certificate_id : undefined,
+      hasCertificate ? formValue.certificate?.certificate_type : undefined,
+      hasInstallation ? formValue.site_siret : undefined
     )
   }
   const registerCompanyRequest = useMutation(api.registerCompany, {
