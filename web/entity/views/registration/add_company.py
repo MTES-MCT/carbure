@@ -113,50 +113,54 @@ def add_company_view(request):
 
     validated_data = serializer.validated_data
 
-    name = validated_data.get("name")
-    duplicated_company = Entity.objects.filter(name=name).first()
-    if duplicated_company:
+    if Entity.objects.filter(name=validated_data.get("name")).exists():
         return Response(
             {"message": ApplyForNewCompanyError.COMPANY_NAME_ALREADY_USED},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    certificate_id = request.data.get("certificate_id")
-    certificate_type = request.data.get("certificate_type")
-    original_certificate = None
-    if (
-        validated_data["entity_type"] not in [Entity.AIRLINE, Entity.CPO, Entity.SAF_TRADER]
-        and certificate_id
-        and certificate_type
-    ):
-        try:
-            original_certificate = GenericCertificate.objects.get(
-                certificate_type=certificate_type, certificate_id=certificate_id
-            )
-        except GenericCertificate.DoesNotExist:
-            return Response({"error": "CERTIFICATE_NOT_FOUND"}, status=status.HTTP_400_BAD_REQUEST)
-
+    # extract site siret to use it later to create a basic installation
     site_siret = validated_data.pop("site_siret", None)
+
     entity = Entity.objects.create(**validated_data, is_enabled=False)
+
+    attach_certificate(entity, request.data)
+    request_admin_rights(entity, request.user)
+
     if site_siret:
         create_producer_installation(entity, site_siret)
-
-    if original_certificate:
-        entity_certificate = EntityCertificate.objects.create(entity=entity, certificate=original_certificate)
-        entity.default_certificate = entity_certificate.certificate.certificate_id
-        entity.save()
-
-    UserRightsRequests.objects.create(
-        user=request.user,
-        entity=entity,
-        role=UserRightsRequests.ADMIN,
-        status="PENDING",
-    )
 
     send_email_to_user(entity, request)
     send_email_to_admin(entity, request)
 
     return Response({"status": "success"})
+
+
+def attach_certificate(entity, data):
+    certificate_id = data.get("certificate_id")
+    certificate_type = data.get("certificate_type")
+
+    if entity.entity_type in [Entity.AIRLINE, Entity.CPO, Entity.SAF_TRADER] or not certificate_id or not certificate_type:
+        return
+
+    try:
+        certificate = GenericCertificate.objects.get(certificate_type=certificate_type, certificate_id=certificate_id)
+    except GenericCertificate.DoesNotExist:
+        raise serializers.ValidationError({"error": "CERTIFICATE_NOT_FOUND"})
+
+    EntityCertificate.objects.create(entity=entity, certificate=certificate)
+
+    entity.default_certificate = certificate.certificate_id
+    entity.save()
+
+
+def request_admin_rights(entity, user):
+    UserRightsRequests.objects.create(
+        user=user,
+        entity=entity,
+        role=UserRightsRequests.ADMIN,
+        status="PENDING",
+    )
 
 
 def create_producer_installation(entity, site_siret):
