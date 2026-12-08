@@ -96,14 +96,19 @@ export const CompanyForm = ({
         />
       </Grid>
 
-      <Autocomplete
-        label={t("Pays")}
-        placeholder={t("Rechercher un pays...")}
-        getOptions={(query) => findCountries(query, { exclude_france: true })}
-        normalize={normalizeCountry}
-        {...companyForm.bind("registered_country")}
-        required={isForeignCompany}
-      />
+      {isForeignCompany ? (
+        <Autocomplete
+          label={t("Pays")}
+          placeholder={t("Rechercher un pays...")}
+          getOptions={(query) => findCountries(query, { exclude_france: true })}
+          normalize={normalizeCountry}
+          {...companyForm.bind("registered_country")}
+          required
+        />
+      ) : (
+        <TextInput label={t("Pays")} value="France" disabled />
+      )}
+
       <Grid cols={2}>
         <TextInput
           required
@@ -178,8 +183,8 @@ const useCompanyForm = (prefetchedCompany?: SearchCompanyPreview) => {
     activity_description: undefined as string | undefined,
     certificate: undefined as Certificate | undefined,
     entity_type: undefined as EntityType | undefined,
-    legal_name: prefetchedCompany?.legal_name as string | undefined,
-    name: prefetchedCompany?.legal_name as string | undefined,
+    legal_name: prefetchedCompany?.legal_name || prefetchedCompany?.name,
+    name: prefetchedCompany?.name || prefetchedCompany?.legal_name,
     registered_address: prefetchedCompany?.registered_address as
       | string
       | undefined,
