@@ -19364,6 +19364,22 @@ components:
     EnergyInstallation:
       type: object
       properties:
+        site_siret:
+          type: string
+          title: SIRET
+          maxLength: 64
+        address:
+          type: string
+          title: Adresse
+          maxLength: 256
+        postal_code:
+          type: string
+          title: Code postal
+          maxLength: 32
+        city:
+          type: string
+          title: Commune
+          maxLength: 128
         production_type:
           allOf:
             - $ref: "#/components/schemas/ProductionTypeEnum"
@@ -19408,6 +19424,22 @@ components:
     EnergyInstallationRequest:
       type: object
       properties:
+        site_siret:
+          type: string
+          title: SIRET
+          maxLength: 64
+        address:
+          type: string
+          title: Adresse
+          maxLength: 256
+        postal_code:
+          type: string
+          title: Code postal
+          maxLength: 32
+        city:
+          type: string
+          title: Commune
+          maxLength: 128
         production_type:
           allOf:
             - $ref: "#/components/schemas/ProductionTypeEnum"

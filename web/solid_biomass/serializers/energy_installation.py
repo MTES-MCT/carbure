@@ -7,6 +7,10 @@ class EnergyInstallationSerializer(serializers.ModelSerializer[EnergyInstallatio
     class Meta:
         model = EnergyInstallation
         fields = [
+            "site_siret",
+            "address",
+            "postal_code",
+            "city",
             "production_type",
             "heat_type",
             "commissioning_date",

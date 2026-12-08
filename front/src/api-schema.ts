@@ -5789,6 +5789,14 @@ export interface components {
             is_readjustment: boolean;
         };
         EnergyInstallation: {
+            /** @title SIRET */
+            site_siret?: string;
+            /** @title Adresse */
+            address?: string;
+            /** @title Code postal */
+            postal_code?: string;
+            /** @title Commune */
+            city?: string;
             production_type?: components["schemas"]["ProductionTypeEnum"] | null;
             heat_type?: components["schemas"]["HeatTypeEnum"] | null;
             /**
@@ -5806,6 +5814,14 @@ export interface components {
             icpe_regime?: components["schemas"]["IcpeRegimeEnum"] | null;
         };
         EnergyInstallationRequest: {
+            /** @title SIRET */
+            site_siret?: string;
+            /** @title Adresse */
+            address?: string;
+            /** @title Code postal */
+            postal_code?: string;
+            /** @title Commune */
+            city?: string;
             production_type?: components["schemas"]["ProductionTypeEnum"] | null;
             heat_type?: components["schemas"]["HeatTypeEnum"] | null;
             /**

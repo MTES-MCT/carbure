@@ -65,6 +65,18 @@ class EnergyInstallationTests(TestCase):
         self.assertEqual(self.put_installation(self.other, {}).status_code, 403)
         self.assertEqual(self.client.get(self.url, query_params={"entity_id": self.other.id}).status_code, 403)
 
+    def test_address_can_be_saved_updated_and_cleared(self):
+        address = {"site_siret": "12345678901234", "address": "1 rue du Bois", "postal_code": "75001", "city": "Paris"}
+        self.assertEqual(self.put_installation(self.producer, address).status_code, 200)
+        response = self.client.get(self.url, query_params={"entity_id": self.producer.id})
+        for field, value in address.items():
+            self.assertEqual(response.data[field], value)
+        self.assertEqual(self.put_installation(self.producer, {"city": "Lyon", "site_siret": ""}).status_code, 200)
+        installation = EnergyInstallation.objects.get(producer=self.producer)
+        self.assertEqual(installation.city, "Lyon")
+        self.assertEqual(installation.site_siret, "")
+        self.assertEqual(installation.address, address["address"])
+
 
 class EnergyInstallationSerializerTests(SimpleTestCase):
     def test_multipart_empty_values_clear_fields(self):

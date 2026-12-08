@@ -7,6 +7,7 @@ import {
 } from "./energy-installation.hooks"
 import { GeneralCard } from "./components/general-card"
 import { IcpeCard } from "./components/icpe-card"
+import { AddressCard } from "./components/address-card"
 
 export function EnergyInstallation() {
   const entity = useEntity()
@@ -36,6 +37,18 @@ export function EnergyInstallation() {
 
   return (
     <>
+      <AddressCard
+        key={JSON.stringify([
+          installation.site_siret,
+          installation.address,
+          installation.postal_code,
+          installation.city,
+        ])}
+        installation={installation}
+        readOnly={!entity.canWrite()}
+        save={saveInstallation.execute}
+        loading={saveInstallation.loading}
+      />
       <GeneralCard
         key={generalKey}
         installation={installation}
