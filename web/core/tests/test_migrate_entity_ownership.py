@@ -11,6 +11,7 @@ from django.test import TestCase
 from core.management.commands import migrate_entity_ownership as command_module
 from core.models import Department, Entity, UserPreferences, UserRights, UserRightsRequests
 from entity.models import EntityScope
+from tiruert.models import FossilFuel, MacFossilFuel
 
 User = get_user_model()
 
@@ -84,6 +85,30 @@ class MigrateEntityOwnershipCommandTest(TestCase):
     def test_same_source_and_target_fails(self):
         with self.assertRaises(CommandError):
             run_command(self.source, self.source)
+
+    def test_migrates_all_fossil_fuel_macs_including_non_iricc(self):
+        """Report and transfer both visible and hidden MACs when migrating an entity."""
+        for eligible in (True, False):
+            fuel = FossilFuel.objects.create(
+                label=f"Fuel {eligible}", nomenclature=f"Fuel {eligible}", iricc_liable=eligible
+            )
+            MacFossilFuel.all_objects.create(
+                operator=self.source,
+                fuel=fuel,
+                year=2026,
+                period=202601,
+                volume=10,
+                start_date="2026-01-01",
+                end_date="2026-01-31",
+            )
+        report = run_command(self.source, self.target)
+        self.assertEqual(get_field_report(report, "tiruert.MacFossilFuel", "operator")["source_count"], 2)
+        self.assertEqual(MacFossilFuel.all_objects.filter(operator=self.source).count(), 2)
+
+        report = run_command(self.source, self.target, apply=True)
+        self.assertEqual(get_field_report(report, "tiruert.MacFossilFuel", "operator")["updated"], 2)
+        self.assertEqual(MacFossilFuel.all_objects.filter(operator=self.source).count(), 0)
+        self.assertEqual(MacFossilFuel.all_objects.filter(operator=self.target).count(), 2)
 
     def test_config_validation_catches_missing_field(self):
         with patch.object(command_module, "MIGRATED_ENTITY_FIELDS", (("core", "Entity", "missing_field"),)):
