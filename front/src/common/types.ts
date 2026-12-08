@@ -100,7 +100,7 @@ export type DeepPartial<T> = T extends object
 export type ReplaceNullWithUndefined<T> = {
   [K in keyof T]: T[K] extends null | undefined
     ? undefined
-    : T[K] extends infer U | null
+    : T[K] extends (infer U) | null
       ? U
       : T[K]
 }
