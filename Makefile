@@ -1,6 +1,6 @@
 .PHONY: \
 	up down restart logs-django_cmd open restart-backend restart-frontend \
-	test-backend test-frontend \
+	test-backend test-backend-clean test-frontend \
 	makemigrations merge-migrations migrate seed ipython \
 	lint lint-fix translate translate-missing \
 	check-diff check-types generate-and-check-types \
@@ -42,6 +42,9 @@ open:
 # Tests
 test-backend:
 	$(django_cmd) test --keepdb $(module)
+
+test-backend-clean:
+	$(django_cmd) test --noinput $(module)
 
 test-frontend:
 	$(npm_cmd) test
