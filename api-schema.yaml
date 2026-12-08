@@ -15145,6 +15145,10 @@ components:
         id:
           type: integer
           readOnly: true
+        holder:
+          allOf:
+            - $ref: "#/components/schemas/EntityPreview"
+          readOnly: true
         pos_id:
           type: string
           nullable: true
@@ -15155,6 +15159,7 @@ components:
           format: date
           title: Date de référence
       required:
+        - holder
         - id
         - working_date
     ActionShippingMethodEnum:

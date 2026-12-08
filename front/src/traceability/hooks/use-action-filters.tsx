@@ -15,7 +15,7 @@ export type ActionFilterDisplay = {
 export function useActionFilters() {
   const { t } = useTranslation()
 
-  return {
+  const filters = {
     source_holder: {
       key: ActionFilter.source_holder,
       label: t("Émetteur"),
@@ -23,7 +23,7 @@ export function useActionFilters() {
 
     target_holder: {
       key: ActionFilter.target_holder,
-      label: t("Société"),
+      label: t("Destinataire"),
     },
 
     material: {
@@ -81,4 +81,12 @@ export function useActionFilters() {
       label: t("Période"),
     },
   } satisfies Record<ActionFilter, ActionFilterDisplay>
+
+  return {
+    ...filters,
+    holder: {
+      ...filters.target_holder,
+      label: t("Société"),
+    },
+  }
 }

@@ -15,8 +15,18 @@ export type ActionColumn = Column<Action> & {
   condition?: (entity: EntityManager) => boolean
 }
 
+function renderHolder(holder: Action["holder"] | null | undefined) {
+  return <Cell text={holder?.name ?? "-"} sub={holder?.entity_type} />
+}
+
 export function useActionColumns() {
   const { t } = useTranslation()
+
+  const targetHolder: ActionColumn = {
+    key: "holder",
+    header: t("Destinataire"),
+    cell: (action) => renderHolder(action.holder),
+  }
 
   return {
     status: {
@@ -24,12 +34,14 @@ export function useActionColumns() {
       header: t("Statut"),
       cell: (action) => <ActionStatusBadge status={action.status} />,
     },
+    source_holder: {
+      header: t("Émetteur"),
+      cell: (action) => renderHolder(action.parent?.holder),
+    },
+    target_holder: targetHolder,
     holder: {
-      key: "holder",
+      ...targetHolder,
       header: t("Société"),
-      cell: (action) => (
-        <Cell text={action.holder.name} sub={action.holder.entity_type} />
-      ),
     },
 
     material: {

@@ -3796,6 +3796,7 @@ export interface components {
         /** @description Small representation used for the parent action relation. */
         ActionParent: {
             readonly id: number;
+            readonly holder: components["schemas"]["EntityPreview"];
             /** N° de POS */
             pos_id?: string | null;
             /**
