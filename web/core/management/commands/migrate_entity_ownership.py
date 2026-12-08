@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import models, transaction
 
 from core.models import Entity
+from tiruert.models import MacFossilFuel
 
 MIGRATED_ENTITY_FIELDS = (
     # Core access/config
@@ -139,6 +140,8 @@ class MigratedField:
     def manager(self):
         if self.model is Entity:
             return Entity.all_objects
+        if self.model is MacFossilFuel:
+            return MacFossilFuel.all_objects
         return self.model._default_manager
 
     def query(self, entity):
