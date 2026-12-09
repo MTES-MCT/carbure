@@ -149,7 +149,7 @@ export const CompanyRegistrationDialog = () => {
         )}
 
         <p>
-          <Trans>Votre société n’est pas immatriculée en France ?</Trans>
+          <Trans>Votre société n’est pas immatriculée en France ?</Trans>{" "}
           <Button
             customPriority="link"
             linkProps={{

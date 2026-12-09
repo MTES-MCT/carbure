@@ -27,7 +27,7 @@ class SeachCompanyFormError:
 
 class CompanyNotFoundError(APIException):
     status_code = status.HTTP_400_BAD_REQUEST
-    default_detail = _("Entreprise introuvable")
+    default_detail = _("Aucune entreprise ne correspond à ce numéro")
     default_code = "NO_COMPANY_FOUND"
 
 
@@ -58,7 +58,7 @@ def fetch_company_preview(registration_id: str) -> dict:
     """Fetch company info from recherche-entreprises API and return a normalized preview."""
     is_siret = len(registration_id) == 14
 
-    response = requests.get(RECHERCHE_ENTREPRISES_URL, params={"q": registration_id})
+    response = requests.get(RECHERCHE_ENTREPRISES_URL, params={"q": registration_id}, timeout=10)
     response.raise_for_status()
 
     results = response.json().get("results", [])

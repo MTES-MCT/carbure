@@ -1,5 +1,4 @@
 import { TextInput } from "common/components/inputs2"
-import { useNotifyError } from "common/components/notifications"
 import { useMutation } from "common/hooks/async"
 import { HttpError } from "common/services/api-fetch"
 import { searchCompanyData } from "common/api"
@@ -19,7 +18,6 @@ export const SirenPicker = ({ onSelect }: SirenPickerProps) => {
   const { t } = useTranslation()
   const searchSirentRef = useRef<HTMLInputElement>(null)
   const [siren, setSiren] = useState<string | undefined>("")
-  const notifyError = useNotifyError()
   const [error, setError] = useState<string | undefined>(undefined)
   const companyResponse = useMutation(searchCompanyData, {
     onSuccess: (res) => {
@@ -42,18 +40,12 @@ export const SirenPicker = ({ onSelect }: SirenPickerProps) => {
     },
     onError: (err) => {
       onSelect()
-      const error = (err as HttpError).data.error
 
-      if (error === "NO_COMPANY_FOUND") {
-        const message = t(
-          "Aucune entreprise n'a été trouvée avec ce numéro de SIREN"
-        )
-        notifyError(err, message)
+      const error =
+        (err as HttpError).data?.detail ??
+        t("Une erreur est survenue lors de la recherche.")
 
-        setError(message)
-        return
-      }
-      notifyError(err)
+      setError(error)
     },
   })
 
@@ -74,6 +66,7 @@ export const SirenPicker = ({ onSelect }: SirenPickerProps) => {
   }
 
   const typeSiren = async (siren: string | undefined) => {
+    setError(undefined)
     siren = siren?.trim() || ""
     setSiren(siren)
     if (!checkSirenFormat(siren)) return

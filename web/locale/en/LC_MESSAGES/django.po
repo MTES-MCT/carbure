@@ -249,8 +249,8 @@ msgstr ""
 "Unable to delete this production site, biofuel batches are linked to it."
 
 #: web/entity/views/registration/search_company.py:30
-msgid "Entreprise introuvable"
-msgstr "Company not found"
+msgid "Aucune entreprise ne correspond à ce numéro"
+msgstr "No company matches this number"
 
 #: web/h2/serializers/action.py:40
 msgid "La valeur doit être Oui ou Non."

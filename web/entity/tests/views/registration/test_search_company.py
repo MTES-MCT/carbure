@@ -2,6 +2,7 @@ from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
 from entity.views.registration.search_company import (
+    RECHERCHE_ENTREPRISES_URL,
     CompanyNotFoundError,
     fetch_company_preview,
     get_department_from_postal_code,
@@ -62,6 +63,8 @@ class FetchCompanyPreviewTest(TestCase):
 
         preview = fetch_company_preview("123456789")
 
+        mock_get.assert_called_once_with(RECHERCHE_ENTREPRISES_URL, params={"q": "123456789"}, timeout=10)
+
         self.assertEqual(preview["name"], "Acme Corp")
         self.assertEqual(preview["registered_city"], "PARIS")
         self.assertEqual(preview["department_code"], "75")
@@ -83,15 +86,17 @@ class FetchCompanyPreviewTest(TestCase):
     def test_empty_results_raises(self, mock_get):
         mock_get.return_value = _make_api_response([])
 
-        with self.assertRaises(CompanyNotFoundError):
+        with self.assertRaises(CompanyNotFoundError) as error:
             fetch_company_preview("000000000")
+        self.assertEqual(str(error.exception.detail), "Aucune entreprise ne correspond à ce numéro")
 
     def test_siret_no_matching_etablissement_raises(self, mock_get):
         company = _make_company(matching_etablissements=[], siege=_make_etablissement())
         mock_get.return_value = _make_api_response([company])
 
-        with self.assertRaises(CompanyNotFoundError):
+        with self.assertRaises(CompanyNotFoundError) as error:
             fetch_company_preview("00000000000000")
+        self.assertEqual(str(error.exception.detail), "Aucune entreprise ne correspond à ce numéro")
 
     def test_http_error_propagates(self, mock_get):
         from requests.exceptions import HTTPError
