@@ -185,15 +185,6 @@ export function useCertificates() {
         columns: tabColumns,
       }
     },
-    consumed(tabColumns: ActionColumn[]): ActionTab {
-      return {
-        key: "consumed",
-        label: t("Consommés"),
-        query: { type: [ActionType.CONSUME] },
-        emptyLabel: t("Aucune consommation."),
-        columns: tabColumns,
-      }
-    },
     history(
       query: Partial<ActionQuery>,
       tabColumns: ActionColumn[]

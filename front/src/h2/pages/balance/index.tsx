@@ -2,11 +2,18 @@ import { useTranslation } from "react-i18next"
 
 import { useCertificates } from "h2/pages/certificates/certificate-page.hooks"
 import { ActionsPage } from "traceability/components/actions-page"
-import { ActionQuery, ActionStatus, ActionType } from "traceability/types"
+import {
+  ActionQuery,
+  ActionSide,
+  ActionStatus,
+  ActionType,
+} from "traceability/types"
 
+// Only transfers this liable still holds. A transfer they sent stays with the recipient.
 const LIABLE_STOCK: Partial<ActionQuery> = {
   type: [ActionType.TRANSFER],
   status: [ActionStatus.ACCEPTED],
+  side: ActionSide.recipient,
 }
 
 const BalancePage = () => {

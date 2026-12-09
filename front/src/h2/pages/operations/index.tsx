@@ -44,7 +44,6 @@ const OperationsPage = () => {
           certificates.tabs.sent(operationColumns),
           certificates.tabs.accepted(operationColumns),
           certificates.tabs.rejected(operationColumns),
-          certificates.tabs.consumed(operationColumns),
         ],
       })}
     />
