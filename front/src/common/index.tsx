@@ -163,7 +163,7 @@ const Org = () => {
           <Route path="solid-biomass/*" element={<SolidBiomassRoutes />} />
           <Route
             path="*"
-            element={<Navigate replace to="../solid-biomass/lots" />}
+            element={<Navigate replace to="../solid-biomass" />}
           />
         </>
       )}
