@@ -22,7 +22,7 @@ function renderHolder(holder: Action["holder"] | null | undefined) {
 export function useActionColumns() {
   const { t } = useTranslation()
 
-  const targetHolder: ActionColumn = {
+  const recipientColumn: ActionColumn = {
     key: "holder",
     header: t("Destinataire"),
     cell: (action) => renderHolder(action.holder),
@@ -34,13 +34,13 @@ export function useActionColumns() {
       header: t("Statut"),
       cell: (action) => <ActionStatusBadge status={action.status} />,
     },
-    source_holder: {
+    sender: {
       header: t("Émetteur"),
       cell: (action) => renderHolder(action.parent?.holder),
     },
-    target_holder: targetHolder,
+    recipient: recipientColumn,
     holder: {
-      ...targetHolder,
+      ...recipientColumn,
       header: t("Société"),
     },
 

@@ -17,14 +17,14 @@ class ActionFilter(RecursiveFilterSet):
     period = MultiValueInFilter(field_name="period")
     type = MultipleChoiceFilter(field_name="type", choices=Action.TYPES, distinct=False)
     status = MultipleChoiceFilter(field_name="status", choices=ActionStatus.STATUSES, distinct=False)
-    source_holder = MultiValueInFilter(field_name="parent__holder__name")
-    target_holder = MultiValueInFilter(field_name="holder__name")
-    # target: the caller holds the row. source: the caller holds the parent, and not the row.
+    sender = MultiValueInFilter(field_name="parent__holder__name")
+    recipient = MultiValueInFilter(field_name="holder__name")
+    # recipient: the caller holds the row. sender: the caller holds the parent, and not the row.
     # Absent skips this cut. Any other value is rejected.
     side = ChoiceFilter(
         choices=(
-            ("target", "target"),
-            ("source", "source"),
+            ("recipient", "recipient"),
+            ("sender", "sender"),
         ),
         method="filter_side",
     )
@@ -44,7 +44,7 @@ class ActionFilter(RecursiveFilterSet):
         entity = getattr(self.request, "entity", None)
         if entity is None:
             return queryset.none()
-        if value == "target":
+        if value == "recipient":
             return queryset.filter(holder=entity)
         return queryset.filter(parent__holder=entity).exclude(holder=entity)
 

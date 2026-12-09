@@ -16,13 +16,13 @@ export function useActionFilters() {
   const { t } = useTranslation()
 
   const filters = {
-    source_holder: {
-      key: ActionFilter.source_holder,
+    sender: {
+      key: ActionFilter.sender,
       label: t("Émetteur"),
     },
 
-    target_holder: {
-      key: ActionFilter.target_holder,
+    recipient: {
+      key: ActionFilter.recipient,
       label: t("Destinataire"),
     },
 
@@ -85,7 +85,7 @@ export function useActionFilters() {
   return {
     ...filters,
     holder: {
-      ...filters.target_holder,
+      ...filters.recipient,
       label: t("Société"),
     },
   }

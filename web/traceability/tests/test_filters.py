@@ -66,13 +66,13 @@ class SideFilterTest(TestCase):
             query[key] = value
         return ActionFilter(query, queryset=Action.objects.all(), request=self.request).qs
 
-    def test_target_keeps_rows_held_by_the_caller(self):
-        ids = set(self.filtered(side="target").values_list("id", flat=True))
+    def test_recipient_keeps_rows_held_by_the_caller(self):
+        ids = set(self.filtered(side="recipient").values_list("id", flat=True))
 
         self.assertEqual(ids, {self.certificate.id, self.both.id})
 
-    def test_source_excludes_rows_the_caller_also_holds(self):
-        ids = set(self.filtered(side="source").values_list("id", flat=True))
+    def test_sender_excludes_rows_the_caller_also_holds(self):
+        ids = set(self.filtered(side="sender").values_list("id", flat=True))
 
         self.assertEqual(ids, {self.issued.id})
 
@@ -81,13 +81,13 @@ class SideFilterTest(TestCase):
 
         self.assertEqual(ids, {self.certificate.id, self.issued.id, self.both.id})
 
-    def test_target_holder_filters_on_the_holder_name(self):
-        ids = set(self.filtered(target_holder=self.other.name).values_list("id", flat=True))
+    def test_recipient_filters_on_the_holder_name(self):
+        ids = set(self.filtered(recipient=self.other.name).values_list("id", flat=True))
 
         self.assertEqual(ids, {self.issued.id})
 
-    def test_source_holder_filters_on_the_parent_holder_name(self):
-        ids = set(self.filtered(source_holder=self.entity.name).values_list("id", flat=True))
+    def test_sender_filters_on_the_parent_holder_name(self):
+        ids = set(self.filtered(sender=self.entity.name).values_list("id", flat=True))
 
         self.assertEqual(ids, {self.issued.id, self.both.id})
 

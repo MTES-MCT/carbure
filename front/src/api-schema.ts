@@ -16448,8 +16448,10 @@ export interface operations {
                 page_size?: number;
                 period?: string[];
                 quantity_available?: boolean;
+                recipient?: string[];
                 /** @description A search term. */
                 search?: string;
+                sender?: string[];
                 /**
                  * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
@@ -16458,12 +16460,11 @@ export interface operations {
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
-                 * @description * `target` - target
-                 *     * `source` - source
+                 * @description * `recipient` - recipient
+                 *     * `sender` - sender
                  */
                 side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
-                source_holder?: string[];
                 /**
                  * @description * `CREATED` - CREATED
                  *     * `PENDING` - PENDING
@@ -16473,7 +16474,6 @@ export interface operations {
                  *     * `DELETED` - DELETED
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
-                target_holder?: string[];
                 /**
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
@@ -16702,8 +16702,10 @@ export interface operations {
                 origin_material?: string[];
                 period?: string[];
                 quantity_available?: boolean;
+                recipient?: string[];
                 /** @description A search term. */
                 search?: string;
+                sender?: string[];
                 /**
                  * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
@@ -16712,12 +16714,11 @@ export interface operations {
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
-                 * @description * `target` - target
-                 *     * `source` - source
+                 * @description * `recipient` - recipient
+                 *     * `sender` - sender
                  */
                 side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
-                source_holder?: string[];
                 /**
                  * @description * `CREATED` - CREATED
                  *     * `PENDING` - PENDING
@@ -16727,7 +16728,6 @@ export interface operations {
                  *     * `DELETED` - DELETED
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
-                target_holder?: string[];
                 /**
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
@@ -16860,8 +16860,10 @@ export interface operations {
                 origin_material?: string[];
                 period?: string[];
                 quantity_available?: boolean;
+                recipient?: string[];
                 /** @description A search term. */
                 search?: string;
+                sender?: string[];
                 /**
                  * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
@@ -16870,12 +16872,11 @@ export interface operations {
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
-                 * @description * `target` - target
-                 *     * `source` - source
+                 * @description * `recipient` - recipient
+                 *     * `sender` - sender
                  */
                 side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
-                source_holder?: string[];
                 /**
                  * @description * `CREATED` - CREATED
                  *     * `PENDING` - PENDING
@@ -16885,7 +16886,6 @@ export interface operations {
                  *     * `DELETED` - DELETED
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
-                target_holder?: string[];
                 /**
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
@@ -17451,8 +17451,8 @@ export enum PathsApiTraceabilityActionsGetParametersQueryShipping_method {
     SEA = "SEA"
 }
 export enum PathsApiTraceabilityActionsGetParametersQuerySide {
-    source = "source",
-    target = "target"
+    recipient = "recipient",
+    sender = "sender"
 }
 export enum PathsApiTraceabilityActionsGetParametersQueryStatus {
     ACCEPTED = "ACCEPTED",
@@ -17472,11 +17472,11 @@ export enum PathsApiTraceabilityActionsFiltersGetParametersQueryFilter {
     order_by = "order_by",
     origin_material = "origin_material",
     period = "period",
+    recipient = "recipient",
+    sender = "sender",
     shipping_method = "shipping_method",
     site = "site",
-    source_holder = "source_holder",
     status = "status",
-    target_holder = "target_holder",
     type = "type",
     year = "year"
 }

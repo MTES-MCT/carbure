@@ -13851,12 +13851,28 @@ paths:
           name: quantity_available
           schema:
             type: boolean
+        - in: query
+          name: recipient
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
         - name: search
           required: false
           in: query
           description: A search term.
           schema:
             type: string
+        - in: query
+          name: sender
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
         - in: query
           name: shipping_method
           schema:
@@ -13882,21 +13898,13 @@ paths:
           schema:
             type: string
             enum:
-              - source
-              - target
+              - recipient
+              - sender
           description: |-
-            * `target` - target
-            * `source` - source
+            * `recipient` - recipient
+            * `sender` - sender
         - in: query
           name: site
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-        - in: query
-          name: source_holder
           schema:
             type: array
             items:
@@ -13923,14 +13931,6 @@ paths:
             * `REJECTED` - REJECTED
             * `BLOCKED` - BLOCKED
             * `DELETED` - DELETED
-          explode: true
-          style: form
-        - in: query
-          name: target_holder
-          schema:
-            type: array
-            items:
-              type: string
           explode: true
           style: form
         - in: query
@@ -14176,11 +14176,11 @@ paths:
               - order_by
               - origin_material
               - period
+              - recipient
+              - sender
               - shipping_method
               - site
-              - source_holder
               - status
-              - target_holder
               - type
               - year
           description: Filter string to apply
@@ -14279,12 +14279,28 @@ paths:
           name: quantity_available
           schema:
             type: boolean
+        - in: query
+          name: recipient
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
         - name: search
           required: false
           in: query
           description: A search term.
           schema:
             type: string
+        - in: query
+          name: sender
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
         - in: query
           name: shipping_method
           schema:
@@ -14310,21 +14326,13 @@ paths:
           schema:
             type: string
             enum:
-              - source
-              - target
+              - recipient
+              - sender
           description: |-
-            * `target` - target
-            * `source` - source
+            * `recipient` - recipient
+            * `sender` - sender
         - in: query
           name: site
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-        - in: query
-          name: source_holder
           schema:
             type: array
             items:
@@ -14351,14 +14359,6 @@ paths:
             * `REJECTED` - REJECTED
             * `BLOCKED` - BLOCKED
             * `DELETED` - DELETED
-          explode: true
-          style: form
-        - in: query
-          name: target_holder
-          schema:
-            type: array
-            items:
-              type: string
           explode: true
           style: form
         - in: query
@@ -14406,7 +14406,7 @@ paths:
                     - order_by
                     - origin_material
                     - period
-                    - shipping_method
+                    - recipient
                   summary: Example of filters response.
           description: ""
   /api/traceability/actions/import/:
@@ -14603,12 +14603,28 @@ paths:
           name: quantity_available
           schema:
             type: boolean
+        - in: query
+          name: recipient
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
         - name: search
           required: false
           in: query
           description: A search term.
           schema:
             type: string
+        - in: query
+          name: sender
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
         - in: query
           name: shipping_method
           schema:
@@ -14634,21 +14650,13 @@ paths:
           schema:
             type: string
             enum:
-              - source
-              - target
+              - recipient
+              - sender
           description: |-
-            * `target` - target
-            * `source` - source
+            * `recipient` - recipient
+            * `sender` - sender
         - in: query
           name: site
-          schema:
-            type: array
-            items:
-              type: string
-          explode: true
-          style: form
-        - in: query
-          name: source_holder
           schema:
             type: array
             items:
@@ -14675,14 +14683,6 @@ paths:
             * `REJECTED` - REJECTED
             * `BLOCKED` - BLOCKED
             * `DELETED` - DELETED
-          explode: true
-          style: form
-        - in: query
-          name: target_holder
-          schema:
-            type: array
-            items:
-              type: string
           explode: true
           style: form
         - in: query
