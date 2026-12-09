@@ -30,6 +30,7 @@ export function GeneralCard({
       heat_type: value.heat_type ?? null,
       commissioning_date: value.commissioning_date || null,
       useful_temperature: value.useful_temperature ?? null,
+      thermal_power: value.thermal_power ?? null,
       electrical_efficiency: value.electrical_efficiency ?? null,
       thermal_efficiency: value.thermal_efficiency ?? null,
     })
@@ -89,6 +90,14 @@ export function GeneralCard({
               readOnly={!isEditing}
               label={t("Date de mise en service")}
               {...bind("commissioning_date")}
+            />
+            <NumberInput
+              required
+              readOnly={!isEditing}
+              label={t("Puissance thermique nominale totale (MW)")}
+              min={0}
+              step={0.001}
+              {...bind("thermal_power")}
             />
             {isCogeneration && (
               <NumberInput

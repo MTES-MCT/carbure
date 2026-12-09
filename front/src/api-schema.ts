@@ -5790,37 +5790,89 @@ export interface components {
             is_readjustment: boolean;
         };
         EnergyInstallation: {
+            /** SIRET */
+            site_siret?: string;
+            /** Adresse */
+            address?: string;
+            /** Code postal */
+            postal_code?: string;
+            /** Commune */
+            city?: string;
+            /** Type de production */
             production_type?: components["schemas"]["ProductionTypeEnum"] | null;
+            /** Type de production de chaleur */
             heat_type?: components["schemas"]["HeatTypeEnum"] | null;
             /**
              * Date de mise en service
              * Format: date
              */
             commissioning_date?: string | null;
-            /** Format: double */
+            /**
+             * Température utile au point de fourniture (°C)
+             * Format: double
+             */
             useful_temperature?: number | null;
-            /** Format: double */
+            /**
+             * Puissance thermique nominale totale (MW)
+             * Format: double
+             */
+            thermal_power?: number | null;
+            /**
+             * Rendement électrique (%)
+             * Format: double
+             */
             electrical_efficiency?: number | null;
-            /** Format: double */
+            /**
+             * Rendement thermique (%)
+             * Format: double
+             */
             thermal_efficiency?: number | null;
+            /** Numéro ICPE */
             icpe_number?: (string) | null;
+            /** Régime ICPE */
             icpe_regime?: components["schemas"]["IcpeRegimeEnum"] | null;
         };
         EnergyInstallationRequest: {
+            /** SIRET */
+            site_siret?: string;
+            /** Adresse */
+            address?: string;
+            /** Code postal */
+            postal_code?: string;
+            /** Commune */
+            city?: string;
+            /** Type de production */
             production_type?: components["schemas"]["ProductionTypeEnum"] | null;
+            /** Type de production de chaleur */
             heat_type?: components["schemas"]["HeatTypeEnum"] | null;
             /**
              * Date de mise en service
              * Format: date
              */
             commissioning_date?: string | null;
-            /** Format: double */
+            /**
+             * Température utile au point de fourniture (°C)
+             * Format: double
+             */
             useful_temperature?: number | null;
-            /** Format: double */
+            /**
+             * Puissance thermique nominale totale (MW)
+             * Format: double
+             */
+            thermal_power?: number | null;
+            /**
+             * Rendement électrique (%)
+             * Format: double
+             */
             electrical_efficiency?: number | null;
-            /** Format: double */
+            /**
+             * Rendement thermique (%)
+             * Format: double
+             */
             thermal_efficiency?: number | null;
+            /** Numéro ICPE */
             icpe_number?: (string) | null;
+            /** Régime ICPE */
             icpe_regime?: components["schemas"]["IcpeRegimeEnum"] | null;
         };
         /**
@@ -5881,6 +5933,7 @@ export interface components {
             registered_country?: string;
             registered_zipcode?: string;
             registration_id?: string;
+            site_siret?: string;
             sustainability_officer?: string;
             sustainability_officer_email?: string;
             sustainability_officer_phone_number?: string;

@@ -24,4 +24,5 @@ export interface CompanyFormValue {
 export interface CompanyRegistrationFormValue extends CompanyFormValue {
   certificate: Certificate | undefined
   entity_type: EntityType | undefined
+  site_siret: string | undefined
 }

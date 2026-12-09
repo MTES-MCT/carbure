@@ -21,21 +21,41 @@ class EnergyInstallation(Site):
         ("DECLARATION_PERIODIC_CONTROLS", "Déclaration (avec contrôles périodiques)"),
     ]
 
-    producer = models.OneToOneField("core.Entity", on_delete=models.CASCADE, related_name="energy_installation")
-    production_type = models.CharField(max_length=20, choices=PRODUCTION_TYPES, null=True, blank=True)
-    heat_type = models.CharField(max_length=24, choices=HEAT_TYPES, null=True, blank=True)
-    useful_temperature = models.FloatField(null=True, blank=True)
-    electrical_efficiency = models.FloatField(
-        null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    producer = models.OneToOneField(
+        "core.Entity", verbose_name="Producteur", on_delete=models.CASCADE, related_name="energy_installation"
     )
-    thermal_efficiency = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    production_type = models.CharField(
+        verbose_name="Type de production", max_length=20, choices=PRODUCTION_TYPES, null=True, blank=True
+    )
+    heat_type = models.CharField(
+        verbose_name="Type de production de chaleur", max_length=24, choices=HEAT_TYPES, null=True, blank=True
+    )
+    useful_temperature = models.FloatField(
+        verbose_name="Température utile au point de fourniture (°C)", null=True, blank=True
+    )
+    thermal_power = models.FloatField(
+        verbose_name="Puissance thermique nominale totale (MW)", null=True, blank=True, validators=[MinValueValidator(0)]
+    )
+    electrical_efficiency = models.FloatField(
+        verbose_name="Rendement électrique (%)",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    thermal_efficiency = models.FloatField(
+        verbose_name="Rendement thermique (%)",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
     icpe_number = models.CharField(
+        verbose_name="Numéro ICPE",
         max_length=10,
         null=True,
         blank=True,
         validators=[RegexValidator(r"^\d{10}$", "Le numéro ICPE doit comporter 10 chiffres.")],
     )
-    icpe_regime = models.CharField(max_length=32, choices=ICPE_REGIMES, null=True, blank=True)
+    icpe_regime = models.CharField(verbose_name="Régime ICPE", max_length=32, choices=ICPE_REGIMES, null=True, blank=True)
 
     class Meta:
         db_table = "sites_energyinstallations"

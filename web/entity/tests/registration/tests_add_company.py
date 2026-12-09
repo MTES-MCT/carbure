@@ -9,6 +9,7 @@ from django.forms.models import model_to_dict
 from django.http import HttpRequest
 from django.test import TestCase
 from django.urls import reverse
+from requests.exceptions import Timeout
 from rest_framework import serializers, status
 from rest_framework.throttling import ScopedRateThrottle
 
@@ -18,6 +19,7 @@ from core.tests_utils import assert_object_contains_data, setup_current_user
 from entity.factories.entity import EntityFactory
 from entity.services.enable_entity import enable_entity
 from entity.views.registration.add_company import EntityCompanySerializer, add_company_view
+from solid_biomass.models import EnergyInstallation
 from transactions.factories.certificate import GenericCertificateFactory
 
 
@@ -100,59 +102,105 @@ class EntityRegistrationAddCompanyTest(TestCase):
         entity.refresh_from_db()
         assert entity.is_enabled is True
 
-    def test_register_biomass_operator(self):
-        data = {**self.entity_data, "entity_type": Entity.SOLID_BIOMASS_ENERGY_PRODUCER}
-
-        response = self.client.post(reverse("api-entity-registration-add-company"), data)
-
-        assert response.status_code == 200
-        entity = Entity.objects.get(name=data["name"])
-        assert entity.entity_type == Entity.SOLID_BIOMASS_ENERGY_PRODUCER
-        assert not entity.is_enabled
-        assert UserRightsRequests.objects.filter(user=self.user, entity=entity, status="PENDING").exists()
-
     def test_rights_request_failure_rolls_back_company(self):
         with patch(
             "entity.views.registration.add_company.UserRightsRequests.objects.create", side_effect=RuntimeError("failure")
         ):
-            with self.assertRaises(RuntimeError):
-                self.client.post(reverse("api-entity-registration-add-company"), self.entity_data)
+            with self.assertLogs("django.request", level="ERROR"):
+                with self.assertRaises(RuntimeError):
+                    self.client.post(reverse("api-entity-registration-add-company"), self.entity_data)
 
         self.assertFalse(Entity.objects.filter(name=self.entity_data["name"]).exists())
 
-    def test_register_biomethane_producer_derives_department_from_postal_code(self):
-        for postal_code, code in [("01000", "01"), ("75001", "75"), ("20000", "2A"), ("20200", "2B"), ("97100", "971")]:
-            with self.subTest(postal_code=postal_code):
-                department = Department.objects.create(code_dept=code, name=f"Department {code}")
+    def test_unknown_certificate_rolls_back_company(self):
+        data = {**self.entity_data, "certificate_id": "unknown", "certificate_type": self.certificate.certificate_type}
+
+        response = self.client.post(reverse("api-entity-registration-add-company"), data)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"error": "CERTIFICATE_NOT_FOUND"})
+        self.assertFalse(Entity.objects.filter(name=data["name"]).exists())
+
+    @patch("entity.views.registration.add_company.fetch_company_preview")
+    def test_register_producer_creates_installation_from_siret(self, fetch_preview):
+        department = Department.objects.create(code_dept="69", name="Rhône")
+        fetch_preview.return_value = {
+            "registered_address": "5 place Bellecour",
+            "registered_zipcode": "69001",
+            "registered_city": "Lyon",
+            "registered_country": {"code_pays": "FR"},
+            "department_code": "69",
+            "insee_code": "69381",
+        }
+        for entity_type, model in [
+            (Entity.BIOMETHANE_PRODUCER, BiomethaneProductionUnit),
+            (Entity.SOLID_BIOMASS_ENERGY_PRODUCER, EnergyInstallation),
+        ]:
+            with self.subTest(entity_type=entity_type):
                 data = {
                     **self.entity_data,
-                    "name": f"Biomethane producer {code}",
-                    "entity_type": Entity.BIOMETHANE_PRODUCER,
-                    "registered_zipcode": postal_code,
+                    "name": entity_type,
+                    "entity_type": entity_type,
+                    "registered_zipcode": "75001",
+                    "site_siret": "12345678900001",
                 }
-
                 response = self.client.post(reverse("api-entity-registration-add-company"), data)
+                self.assertEqual(response.status_code, 200, response.content)
+                entity = Entity.objects.get(name=entity_type)
+                installation = model.objects.get(producer=entity)
+                self.assertEqual(installation.site_siret, data["site_siret"])
+                self.assertEqual(installation.address, "5 place Bellecour")
+                self.assertEqual(installation.postal_code, "69001")
+                self.assertEqual(installation.city, "Lyon")
+                self.assertEqual(installation.country, self.country)
+                if entity_type == Entity.BIOMETHANE_PRODUCER:
+                    self.assertEqual(installation.department, department)
+                    self.assertEqual(installation.insee_code, "69381")
+                self.assertTrue(UserRightsRequests.objects.filter(user=self.user, entity=entity, status="PENDING").exists())
 
-                assert response.status_code == 200
-                entity = Entity.objects.get(name=data["name"])
-                production_unit = BiomethaneProductionUnit.objects.get(producer=entity)
-                assert production_unit.department == department
-                assert not entity.is_enabled
-                assert UserRightsRequests.objects.filter(user=self.user, entity=entity, status="PENDING").exists()
+    @patch("entity.views.registration.add_company.fetch_company_preview")
+    def test_serializer_fetches_installation_preview(self, fetch_preview):
+        data = {**self.entity_data, "entity_type": Entity.BIOMETHANE_PRODUCER, "site_siret": "12345678900001"}
+        fetch_preview.return_value = {"registered_city": "Lyon"}
+        serializer = EntityCompanySerializer(data=data)
 
-    def test_register_biomethane_producer_requires_postal_code_with_known_department(self):
-        for postal_code in [None, "", "unknown", "99000"]:
-            with self.subTest(postal_code=postal_code):
-                data = {**self.entity_data, "entity_type": Entity.BIOMETHANE_PRODUCER}
-                data.pop("registered_zipcode", None)
-                if postal_code is not None:
-                    data["registered_zipcode"] = postal_code
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        fetch_preview.assert_called_once_with(data["site_siret"])
+        self.assertNotIn("site_siret", serializer.validated_data)
+        self.assertEqual(
+            serializer.validated_data["site_preview"], {"registered_city": "Lyon", "site_siret": data["site_siret"]}
+        )
 
-                response = self.client.post(reverse("api-entity-registration-add-company"), data)
+    def test_producers_require_valid_installation_siret(self):
+        for entity_type in [Entity.BIOMETHANE_PRODUCER, Entity.SOLID_BIOMASS_ENERGY_PRODUCER]:
+            for siret in [None, "", "123", "abcdefghijklmn"]:
+                with self.subTest(entity_type=entity_type, siret=siret):
+                    data = {**self.entity_data, "entity_type": entity_type}
+                    if siret is not None:
+                        data["site_siret"] = siret
+                    response = self.client.post(reverse("api-entity-registration-add-company"), data)
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn("site_siret", response.json())
+                    self.assertFalse(Entity.objects.filter(name=data["name"]).exists())
 
-                assert response.status_code == 400
-                assert "registered_zipcode" in response.json()
-                assert not Entity.objects.filter(name=data["name"]).exists()
+    @patch("entity.views.registration.add_company.fetch_company_preview")
+    def test_unknown_installation_does_not_create_company(self, fetch_preview):
+        from entity.views.registration.search_company import CompanyNotFoundError
+
+        fetch_preview.side_effect = CompanyNotFoundError()
+        data = {**self.entity_data, "entity_type": Entity.BIOMETHANE_PRODUCER, "site_siret": "12345678900001"}
+        response = self.client.post(reverse("api-entity-registration-add-company"), data)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("site_siret", response.json())
+        self.assertFalse(Entity.objects.filter(name=data["name"]).exists())
+
+    @patch("entity.views.registration.add_company.fetch_company_preview", side_effect=Timeout())
+    def test_installation_lookup_timeout_does_not_create_company(self, fetch_preview):
+        data = {**self.entity_data, "entity_type": Entity.BIOMETHANE_PRODUCER, "site_siret": "12345678900001"}
+        response = self.client.post(reverse("api-entity-registration-add-company"), data)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("site_siret", response.json())
+        self.assertFalse(Entity.objects.filter(name=data["name"]).exists())
 
     def test_other_entity_types_do_not_create_biomethane_production_units(self):
         for postal_code in ["75001", "unknown", ""]:
