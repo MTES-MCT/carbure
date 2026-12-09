@@ -173,7 +173,7 @@ def lots_send(request, *args, **kwargs):
         )
     sent_lots = CarbureLot.objects.filter(id__in=lot_ids + created_lot_ids)
     background_bulk_sanity_checks(sent_lots, prefetched_data)
-    background_bulk_scoring(sent_lots, prefetched_data)
+    background_bulk_scoring(sent_lots)
     notify_lots_received(sent_lots)
     return JsonResponse(
         {

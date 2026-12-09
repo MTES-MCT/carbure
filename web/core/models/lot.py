@@ -4,8 +4,8 @@ from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from transactions.models import Depot, ProductionSite
+from transactions.models.site import Site
 
-from .certificate import GenericCertificate
 from .entity import Entity
 from .feedstock import Biocarburant, MatierePremiere
 from .geography import Pays
@@ -89,7 +89,7 @@ class CarbureLot(models.Model):
     unknown_client = models.CharField(max_length=64, blank=True, null=True, default=None)
     dispatch_date = models.DateField(blank=True, null=True)
     carbure_dispatch_site = models.ForeignKey(
-        Depot, null=True, blank=True, default=None, on_delete=models.SET_NULL, related_name="carbure_dispatch_site"
+        Site, null=True, blank=True, default=None, on_delete=models.SET_NULL, related_name="dispatched_biofuel_lots"
     )
     unknown_dispatch_site = models.CharField(max_length=64, blank=True, null=True, default=None)
     dispatch_site_country = models.ForeignKey(
@@ -322,172 +322,6 @@ class CarbureLot(models.Model):
         self.ghg_reference_red_ii = other.ghg_reference_red_ii
         self.ghg_reduction_red_ii = other.ghg_reduction_red_ii
         self.update_ghg()
-
-    def recalc_reliability_score(self, prefetched_data):
-        # data source is producer 3 POINTS
-        data_source_is_producer = CarbureLotReliabilityScore(
-            lot=self, item=CarbureLotReliabilityScore.DATA_SOURCE_IS_PRODUCER, max_score=3, score=0
-        )
-        if self.carbure_producer is not None:
-            data_source_is_producer.score = 3
-
-        # lot declared by both 1 POINT
-        lot_declared_both = CarbureLotReliabilityScore(
-            lot=self, item=CarbureLotReliabilityScore.LOT_DECLARED, max_score=1, score=0
-        )
-        if self.lot_status == CarbureLot.FROZEN:
-            lot_declared_both.score = 1
-
-        # certificates validated by DGEC 2 points
-        certificates_validated = CarbureLotReliabilityScore(
-            lot=self,
-            item=CarbureLotReliabilityScore.CERTIFICATES_VALIDATED,
-            max_score=2,
-            score=0,
-            meta={"producer_certificate_checked": False, "supplier_certificate_checked": False},
-        )
-        if (
-            self.carbure_producer
-            and self.carbure_producer.id in prefetched_data["entity_certificates"]
-            and self.production_site_certificate in prefetched_data["entity_certificates"][self.carbure_producer.id]
-            and prefetched_data["entity_certificates"][self.carbure_producer.id][
-                self.production_site_certificate
-            ].checked_by_admin
-        ):
-            certificates_validated.meta["producer_certificate_checked"] = True
-            certificates_validated.score += 1
-        if (
-            self.carbure_supplier
-            and self.carbure_supplier.id in prefetched_data["entity_certificates"]
-            and self.supplier_certificate in prefetched_data["entity_certificates"][self.carbure_supplier.id]
-            and prefetched_data["entity_certificates"][self.carbure_supplier.id][self.supplier_certificate].checked_by_admin
-        ):
-            certificates_validated.meta["supplier_certificate_checked"] = True
-            certificates_validated.score += 1
-
-        ### configuration issues
-        config = CarbureLotReliabilityScore(
-            lot=self,
-            item=CarbureLotReliabilityScore.ANOMALIES_CONFIGURATION,
-            max_score=1,
-            score=0,
-            meta={"feedstock_registered": False, "biofuel_registered": False, "delivery_site_registered": False},
-        )
-        if self.carbure_production_site and self.carbure_production_site.id in prefetched_data["production_sites"]:
-            if self.feedstock.id in prefetched_data["production_sites"][self.carbure_production_site.id]["feedstock_ids"]:
-                config.meta["feedstock_registered"] = True
-            if self.biofuel.id in prefetched_data["production_sites"][self.carbure_production_site.id]["biofuel_ids"]:
-                config.meta["biofuel_registered"] = True
-
-        if self.carbure_delivery_site and self.carbure_client:
-            if (
-                self.carbure_client.id in prefetched_data["depotsbyentity"]
-                and self.carbure_delivery_site.depot_id in prefetched_data["depotsbyentity"][self.carbure_client.id]
-            ):
-                config.meta["delivery_site_registered"] = True
-        if (
-            config.meta["feedstock_registered"]
-            and config.meta["biofuel_registered"]
-            and config.meta["delivery_site_registered"]
-        ):
-            config.score = 1
-
-        # certificates
-        certificates = CarbureLotReliabilityScore(
-            lot=self,
-            item=CarbureLotReliabilityScore.ANOMALIES_CERTIFICATES,
-            max_score=1,
-            score=0,
-            meta={
-                "producer_certificate_provided": False,
-                "producer_certificate_exists": False,
-                "supplier_certificate_provided": False,
-                "supplier_certificate_exists": False,
-            },
-        )
-        # certificates are provided
-        if self.production_site_certificate:
-            certificates.meta["producer_certificate_provided"] = True
-        if self.supplier_certificate:
-            certificates.meta["supplier_certificate_provided"] = True
-
-        # certificates exist in our database
-        if self.production_site_certificate in prefetched_data["checked_certificates"]:
-            certificates.meta["producer_certificate_exists"] = prefetched_data["checked_certificates"][
-                self.production_site_certificate
-            ]
-        elif GenericCertificate.objects.filter(certificate_id=self.production_site_certificate).count() > 0:
-            certificates.meta["producer_certificate_exists"] = True
-            prefetched_data["checked_certificates"][self.production_site_certificate] = True  # add to cache
-        else:
-            prefetched_data["checked_certificates"][self.production_site_certificate] = False  # add to cache
-
-        if self.supplier_certificate in prefetched_data["checked_certificates"]:
-            certificates.meta["supplier_certificate_exists"] = prefetched_data["checked_certificates"][
-                self.supplier_certificate
-            ]
-        elif GenericCertificate.objects.filter(certificate_id=self.supplier_certificate).count() > 0:
-            certificates.meta["supplier_certificate_exists"] = True
-            prefetched_data["checked_certificates"][self.supplier_certificate] = True  # add to cache
-        else:
-            prefetched_data["checked_certificates"][self.supplier_certificate] = False  # add to cache
-
-        if (
-            certificates.meta["producer_certificate_provided"]
-            and certificates.meta["producer_certificate_exists"]
-            and certificates.meta["supplier_certificate_provided"]
-            and certificates.meta["supplier_certificate_exists"]
-        ):
-            certificates.score = 1
-
-        score_entries = [data_source_is_producer, lot_declared_both, certificates_validated, config, certificates]
-        nb_points = sum([s.score for s in score_entries])
-        if nb_points == 8:
-            self.data_reliability_score = "A"
-        elif nb_points >= 6:
-            self.data_reliability_score = "B"
-        elif nb_points >= 3:
-            self.data_reliability_score = "C"
-        elif nb_points >= 1:
-            self.data_reliability_score = "D"
-        else:
-            self.data_reliability_score = "E"
-        return score_entries
-
-
-class CarbureLotReliabilityScore(models.Model):
-    CUSTOMS_AND_CARBURE_MATCH = "CUSTOMS_AND_CARBURE_MATCH"  # 0 or 4 --- NO META
-    DATA_SOURCE_IS_PRODUCER = "DATA_SOURCE_IS_PRODUCER"  # 0 or 3 --- NO META
-    LOT_DECLARED = "LOT_DECLARED"  # 0 or 1 --- NO META
-
-    CERTIFICATES_VALIDATED = "CERTIFICATES_VALIDATED"  # 0, 1, 2 --- META
-    ANOMALIES_CERTIFICATES = "ANOMALIES_CERTIFICATES"  # 0, 1 --- META
-    ANOMALIES_CONFIGURATION = "ANOMALIES_CONFIGURATION"  # 0, 1 ---META
-
-    SCORE_ITEMS = (
-        (CUSTOMS_AND_CARBURE_MATCH, CUSTOMS_AND_CARBURE_MATCH),
-        (DATA_SOURCE_IS_PRODUCER, DATA_SOURCE_IS_PRODUCER),
-        (LOT_DECLARED, LOT_DECLARED),
-        (ANOMALIES_CERTIFICATES, ANOMALIES_CERTIFICATES),
-        (ANOMALIES_CONFIGURATION, ANOMALIES_CONFIGURATION),
-    )
-
-    lot = models.ForeignKey(CarbureLot, blank=False, null=False, on_delete=models.CASCADE)
-    max_score = models.FloatField(default=1)
-    score = models.FloatField(default=1)
-    item = models.CharField(max_length=32, choices=SCORE_ITEMS, blank=False, null=False, default="Unknown")
-    meta = models.JSONField(blank=True, null=True, default=None)
-
-    def __str__(self):
-        return self.item
-
-    class Meta:
-        db_table = "carbure_lots_scores"
-        indexes = [
-            models.Index(fields=["lot"]),
-        ]
-        verbose_name = "CarbureLotReliabilityScore"
-        verbose_name_plural = "CarbureLotReliabilityScores"
 
 
 class GenericError(models.Model):

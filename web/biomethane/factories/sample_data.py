@@ -1,7 +1,5 @@
 from datetime import date
 
-from django.core.management import call_command
-
 from biomethane.factories.contract import create_contract_with_amendments
 from biomethane.factories.digestate import create_digestate
 from biomethane.factories.energy import create_biomethane_energy
@@ -10,10 +8,11 @@ from biomethane.factories.production_unit import create_production_unit
 from biomethane.factories.supply_plan import create_supply_plan
 from biomethane.models import BiomethaneDeclarationPeriod
 from biomethane.services.annual_declaration import BiomethaneAnnualDeclarationService
-from core.factories.sample_data import set_user_access, setup_admin_user, setup_regular_user
-from core.models import Entity
+from core.factories.sample_data import set_user_access, setup_admin_user, setup_france, setup_regular_user
+from core.models import Entity, MatierePremiere
 from entity.factories.entity import EntityFactory
-from fixtures.load_matierespremieres import load_matieres_premieres
+from feedstocks.models import Classification
+from feedstocks.models.classification import CATEGORY_PRIMARY_CROPS
 
 
 def setup_declaration_period():
@@ -31,14 +30,40 @@ def setup_declaration_period():
 
 
 def setup_feedstocks():
-    """Load the shared feedstock catalog, then the biomethane classifications."""
-    load_matieres_premieres()
-    call_command("import_biomethane_feedstocks_and_classifications")
+    """Create a small classified catalogue for the sample supply plans."""
+    residues, _ = Classification.objects.get_or_create(
+        group="Residues", category="Agricole", subcategory="Résidus d'élevage"
+    )
+    crops, _ = Classification.objects.get_or_create(
+        group="Produits", category=CATEGORY_PRIMARY_CROPS, subcategory="Cultures oléagineuses"
+    )
+    for code, name, classification in (
+        ("LISIERS-BOVINS", "Lisiers Bovins", residues),
+        ("FUMIER-BOVINS", "Fumier Bovins", residues),
+        ("LISIERS-PORCINS", "Lisiers Porcins", residues),
+        ("COLZA", "Colza", crops),
+    ):
+        feedstock, _ = MatierePremiere.objects.get_or_create(
+            code=code,
+            defaults={
+                "name": name,
+                "name_en": name,
+                "description": "",
+                "is_methanogenic": True,
+                "classification": classification,
+            },
+        )
+        if not feedstock.is_methanogenic or not feedstock.classification_id:
+            feedstock.is_methanogenic = True
+            if not feedstock.classification_id:
+                feedstock.classification = classification
+            feedstock.save(update_fields=["is_methanogenic", "classification"])
 
 
 def create_sample_data():
     declaration_year = setup_declaration_period()
     setup_feedstocks()
+    france = setup_france()
 
     admin_user = setup_admin_user()
     regular_user = setup_regular_user()
@@ -46,6 +71,7 @@ def create_sample_data():
     entity = EntityFactory.create(
         name="Producteur de biométhane Test",
         entity_type=Entity.BIOMETHANE_PRODUCER,
+        registered_country=france,
     )
 
     set_user_access(admin_user, entity, "ADMIN")
@@ -54,6 +80,7 @@ def create_sample_data():
     provider = EntityFactory.create(
         name="Fournisseur de biométhane Test",
         entity_type=Entity.BIOMETHANE_PROVIDER,
+        registered_country=france,
     )
     set_user_access(regular_user, provider, "RO")
 

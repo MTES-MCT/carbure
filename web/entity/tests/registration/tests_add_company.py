@@ -12,7 +12,8 @@ from django.urls import reverse
 from rest_framework import serializers, status
 from rest_framework.throttling import ScopedRateThrottle
 
-from core.models import Entity, EntityCertificate, Pays, UserRights, UserRightsRequests
+from biomethane.models import BiomethaneProductionUnit
+from core.models import Department, Entity, EntityCertificate, Pays, UserRights, UserRightsRequests
 from core.tests_utils import assert_object_contains_data, setup_current_user
 from entity.factories.entity import EntityFactory
 from entity.services.enable_entity import enable_entity
@@ -59,6 +60,7 @@ class EntityRegistrationAddCompanyTest(TestCase):
         assert response.status_code == 200
         entity = Entity.objects.get(legal_name=params["legal_name"], registration_id=params["registration_id"])
         assert entity.registered_address == params["registered_address"]
+        assert not BiomethaneProductionUnit.objects.filter(producer=entity).exists()
 
         # check certificate created
         entity_certificate = EntityCertificate.objects.get(
@@ -108,6 +110,62 @@ class EntityRegistrationAddCompanyTest(TestCase):
         assert entity.entity_type == Entity.SOLID_BIOMASS_ENERGY_PRODUCER
         assert not entity.is_enabled
         assert UserRightsRequests.objects.filter(user=self.user, entity=entity, status="PENDING").exists()
+
+    def test_rights_request_failure_rolls_back_company(self):
+        with patch(
+            "entity.views.registration.add_company.UserRightsRequests.objects.create", side_effect=RuntimeError("failure")
+        ):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse("api-entity-registration-add-company"), self.entity_data)
+
+        self.assertFalse(Entity.objects.filter(name=self.entity_data["name"]).exists())
+
+    def test_register_biomethane_producer_derives_department_from_postal_code(self):
+        for postal_code, code in [("01000", "01"), ("75001", "75"), ("20000", "2A"), ("20200", "2B"), ("97100", "971")]:
+            with self.subTest(postal_code=postal_code):
+                department = Department.objects.create(code_dept=code, name=f"Department {code}")
+                data = {
+                    **self.entity_data,
+                    "name": f"Biomethane producer {code}",
+                    "entity_type": Entity.BIOMETHANE_PRODUCER,
+                    "registered_zipcode": postal_code,
+                }
+
+                response = self.client.post(reverse("api-entity-registration-add-company"), data)
+
+                assert response.status_code == 200
+                entity = Entity.objects.get(name=data["name"])
+                production_unit = BiomethaneProductionUnit.objects.get(producer=entity)
+                assert production_unit.department == department
+                assert not entity.is_enabled
+                assert UserRightsRequests.objects.filter(user=self.user, entity=entity, status="PENDING").exists()
+
+    def test_register_biomethane_producer_requires_postal_code_with_known_department(self):
+        for postal_code in [None, "", "unknown", "99000"]:
+            with self.subTest(postal_code=postal_code):
+                data = {**self.entity_data, "entity_type": Entity.BIOMETHANE_PRODUCER}
+                data.pop("registered_zipcode", None)
+                if postal_code is not None:
+                    data["registered_zipcode"] = postal_code
+
+                response = self.client.post(reverse("api-entity-registration-add-company"), data)
+
+                assert response.status_code == 400
+                assert "registered_zipcode" in response.json()
+                assert not Entity.objects.filter(name=data["name"]).exists()
+
+    def test_other_entity_types_do_not_create_biomethane_production_units(self):
+        for postal_code in ["75001", "unknown", ""]:
+            with self.subTest(postal_code=postal_code):
+                data = {**self.entity_data, "name": f"Producer {postal_code!r}", "registered_zipcode": postal_code}
+
+                response = self.client.post(
+                    reverse("api-entity-registration-add-company"), data, content_type="application/json"
+                )
+
+                assert response.status_code == 200
+                entity = Entity.objects.get(name=data["name"])
+                assert not BiomethaneProductionUnit.objects.filter(producer=entity).exists()
 
     # When a company is a trader, it must have a certificate
     def test_create_foreign_entity_without_certificate_throw_error(self):

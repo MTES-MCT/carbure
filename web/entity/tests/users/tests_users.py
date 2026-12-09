@@ -6,8 +6,9 @@ from django.test import TestCase
 from django.urls import reverse
 
 from auth.tokens import account_activation_token
-from core.models import Entity, UserRights, UserRightsRequests
+from core.models import Entity, EntityAutoJoinPermission, ExternalAdminRights, UserRights, UserRightsRequests
 from core.tests_utils import setup_current_user
+from entity.factories.entity import EntityFactory
 
 
 class Endpoint:
@@ -205,3 +206,86 @@ class EntityUserTest(TestCase):
 
         response = self.client.post(f"{Endpoint.accept_user}?entity_id={self.trader.pk}", {"request_id": right_request.id})
         self.assertEqual(response.status_code, 200)
+
+
+class EntityRightsRequestsVisibilityTest(TestCase):
+    def setUp(self):
+        self.entity = EntityFactory.create(entity_type=Entity.BIOMETHANE_PRODUCER)
+        self.administration = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=self.administration, right=ExternalAdminRights.BIOMETHANE)
+        EntityAutoJoinPermission.objects.create(
+            external_admin_right=ExternalAdminRights.BIOMETHANE, entity_type=self.entity.entity_type
+        )
+        self.normal = setup_current_user(
+            self, "normal@carbure.local", "Normal", "password", [(self.entity, UserRights.ADMIN)]
+        )
+        self.eligible = User.objects.create_user(email="eligible@carbure.local", name="Eligible", password="password")
+        self.staff = User.objects.create_user(email="staff@carbure.local", name="Staff", password="password", is_staff=True)
+        self.superuser = User.objects.create_user(
+            email="superuser@carbure.local", name="Superuser", password="password", is_superuser=True
+        )
+        self.pending_eligible = User.objects.create_user(
+            email="pending-eligible@carbure.local", name="Pending eligible", password="password"
+        )
+        self.pending_normal = User.objects.create_user(
+            email="pending-normal@carbure.local", name="Pending normal", password="password"
+        )
+        UserRights.objects.create(user=self.eligible, entity=self.administration, role=UserRights.RW)
+        UserRights.objects.create(user=self.pending_eligible, entity=self.administration, role=UserRights.RW)
+        for user in (self.eligible, self.staff, self.superuser):
+            UserRights.objects.create(user=user, entity=self.entity, role=UserRights.ADMIN)
+            UserRightsRequests.objects.create(user=user, entity=self.entity, status="ACCEPTED")
+        for user in (self.pending_eligible, self.pending_normal):
+            UserRightsRequests.objects.create(user=user, entity=self.entity, status="PENDING")
+
+    def get_visible_emails(self, viewer):
+        self.client.force_login(viewer)
+        response = self.client.get(reverse("api-entity-users-entity-rights-requests"), {"entity_id": self.entity.pk})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        return (
+            {right["email"] for right in data["rights"]},
+            {request["user"]["email"] for request in data["requests"]},
+        )
+
+    def test_normal_user_cannot_see_eligible_or_staff_users(self):
+        """Hide both rights and requests belonging to eligible, staff and superusers."""
+        self.assertEqual(
+            self.get_visible_emails(self.normal),
+            ({self.normal.email}, {self.normal.email, self.pending_normal.email}),
+        )
+
+    def test_eligible_user_can_see_eligible_and_staff_users(self):
+        """Allow an eligible user to see both privileged and ordinary users."""
+        expected = {user.email for user in (self.normal, self.eligible, self.staff, self.superuser)}
+        self.assertEqual(
+            self.get_visible_emails(self.eligible),
+            (expected, expected | {self.pending_eligible.email, self.pending_normal.email}),
+        )
+
+    def test_staff_user_can_see_all_users(self):
+        """Preserve staff visibility of all users, including eligible users."""
+        expected = {user.email for user in (self.normal, self.eligible, self.staff, self.superuser)}
+        self.assertEqual(
+            self.get_visible_emails(self.staff),
+            (expected, expected | {self.pending_eligible.email, self.pending_normal.email}),
+        )
+
+    def test_read_only_administration_member_is_not_eligible(self):
+        """A read-only administration membership does not grant privileged visibility."""
+        UserRights.objects.filter(user=self.eligible, entity=self.administration).update(role=UserRights.RO)
+        expected = {self.normal.email, self.eligible.email}
+        self.assertEqual(self.get_visible_emails(self.eligible), (expected, expected | {self.pending_normal.email}))
+
+    def test_removed_mapping_makes_users_visible(self):
+        """Visibility follows current eligibility when an auto-join mapping is removed."""
+        EntityAutoJoinPermission.objects.filter(entity_type=self.entity.entity_type).delete()
+        rights = {self.normal.email, self.eligible.email}
+        requests = rights | {self.pending_eligible.email, self.pending_normal.email}
+        self.assertEqual(self.get_visible_emails(self.normal), (rights, requests))
+
+    def test_auto_join_eligibility_does_not_grant_access_to_the_page(self):
+        """Eligibility alone does not bypass the existing entity permissions."""
+        self.client.force_login(self.pending_eligible)
+        response = self.client.get(reverse("api-entity-users-entity-rights-requests"), {"entity_id": self.entity.pk})
+        self.assertEqual(response.status_code, 403)

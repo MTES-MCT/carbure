@@ -8,11 +8,15 @@ import {
 import { Cell, Column } from "common/components/table2"
 import { defaultNormalizer } from "common/utils/normalize"
 import { useTranslation } from "react-i18next"
+import { normalizeBoolean } from "common/utils/normalizers"
+import { useGetTariffReferenceLabel } from "biomethane/pages/contract/components/contract-infos/contract-infos.hooks"
+import { TariffReference } from "biomethane/pages/contract/types"
 
 export const useGetFiltersOptionsAdmin = (
   query: BiomethaneSupplyInputQuery
 ) => {
   const { t } = useTranslation()
+  const getTariffReferenceLabel = useGetTariffReferenceLabel()
   const {
     getFilterOptions,
     filterLabels: filterLabelsSupplyPlan,
@@ -21,11 +25,19 @@ export const useGetFiltersOptionsAdmin = (
 
   const filterLabels = {
     [BiomethaneSupplyInputFilter.producer_name]: t("Producteur"),
+    [BiomethaneSupplyInputFilter.is_red_ii]: t("RED"),
+    [BiomethaneSupplyInputFilter.tariff_reference]: t("Arrêté tarifaire"),
   }
 
   const normalizers = {
     [BiomethaneSupplyInputFilter.producer_name]: (value: string) =>
       defaultNormalizer(value),
+    [BiomethaneSupplyInputFilter.is_red_ii]: (value: boolean | string) =>
+      normalizeBoolean(String(value)),
+    [BiomethaneSupplyInputFilter.tariff_reference]: (value: string) => ({
+      value,
+      label: getTariffReferenceLabel(value as TariffReference),
+    }),
   }
 
   return {

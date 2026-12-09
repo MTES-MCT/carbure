@@ -8,12 +8,13 @@ Chaque filière configure son handler, qui hérite d'`ActionIndustryHandler`. L'
 
 ```python
 action_creation_flow = [
-    (None, (Action.INIT, ActionStatus.PENDING)),
-    ((Action.INIT, ActionStatus.PENDING), (Action.VALORIZE, ActionStatus.CREATED)),
+    (None, (Action.CONSUME, ActionStatus.PENDING)),
+    ((Action.CONSUME, ActionStatus.PENDING), (Action.VALORIZE, ActionStatus.CREATED)),
+    ((Action.VALORIZE, ActionStatus.CREATED), (Action.TRANSFER, ActionStatus.PENDING)),
 ]
 ```
 
-Le premier lien permet de créer une action `INIT` en `PENDING`, sans parent (`None`). Le second permet de créer une action `VALORIZE` en `CREATED`, avec une action `INIT` actuellement en `PENDING` comme parent.
+Le premier lien permet de créer une action `CONSUME` en `PENDING`, sans parent (`None`). Le second permet de créer une action `VALORIZE` en `CREATED`, avec une action `CONSUME` actuellement en `PENDING` comme parent. Le troisième permet de créer une action `TRANSFER` en `PENDING`, avec une action `VALORIZE` actuellement en `CREATED` comme parent.
 
 La création est refusée si aucun lien ne correspond exactement au parent, au type et au statut demandés. Le parent doit aussi appartenir à la même filière.
 
@@ -23,17 +24,12 @@ La création est refusée si aucun lien ne correspond exactement au parent, au t
 
 ```python
 action_status_authorizations = {
-    (Action.INIT, ActionStatus.PENDING): is_hrs_holder,
-    (Action.INIT, ActionStatus.ACCEPTED): is_h2_admin,
-    (Action.INIT, ActionStatus.REJECTED): is_h2_admin,
-    (Action.INIT, ActionStatus.BLOCKED): is_h2_admin,
-    (Action.VALORIZE, ActionStatus.CREATED): is_h2_admin,
+    (Action.CONSUME, ActionStatus.PENDING): is_hrs_holder,
+    (Action.CONSUME, ActionStatus.ACCEPTED): is_h2_admin,
 }
 ```
 
-Ici, une station HRS peut créer sa propre action `INIT` en `PENDING`. Les statuts `ACCEPTED`, `REJECTED` et `BLOCKED` sont réservés à l'administration H2. La création d'une `VALORIZE` en `CREATED` lui est aussi réservée.
-
-Chaque clé est un tuple contenant le type d'action et le statut à attribuer.
+Chaque clé est un couple `(type, statut)`. La fonction dit qui peut l'attribuer. La liste complète est celle du handler de la filière.
 
 La fonction reçoit trois entités : l'entité qui agit, le détenteur de l'action et le détenteur du parent (`None` sans parent). Par exemple, [`is_hrs_holder`](../../h2/handlers/authorization.py) vérifie que l'entité est une station HRS et agit pour elle-même :
 
@@ -57,24 +53,25 @@ Une transition est le passage d'un statut à un autre pour une même action. `Ac
 Le changement de statut vérifie deux conditions : le couple demandé figure dans cette liste et la fonction d'autorisation permet d'attribuer le statut d'arrivée.
 
 ```python
-# Transition existante pour une action INIT en attente :
+# Transition existante pour une action CONSUME en attente :
 ActionStatus.can_transition(ActionStatus.PENDING, ActionStatus.ACCEPTED)  # True
-# L'autorisation is_h2_admin est ensuite vérifiée pour INIT / ACCEPTED.
+# L'autorisation is_h2_admin est ensuite vérifiée pour CONSUME / ACCEPTED.
 ```
 
 `action_creation_flow` sert à créer une nouvelle action. Passer une action existante de `PENDING` à `ACCEPTED` conserve la même action et ajoute une entrée à son historique de statuts.
 
 ## Permettre la création par l'API
 
-Le flow et l'autorisation ne suffisent pas : le type doit aussi avoir un serializer de création, qui hérite d'[`ActionCreationSerializer`](../serializers/creation/serializer.py). La base fournit celui d'`INIT` :
+Le flow et l'autorisation ne suffisent pas : le type doit aussi avoir un serializer de création, qui hérite d'[`ActionCreationSerializer`](../serializers/creation/serializer.py). La base fournit ceux de `CONSUME` et de `TRANSFER` :
 
 ```python
 action_creation_serializers = {
-    Action.INIT: ConsumptionSerializer,
+    Action.CONSUME: ConsumptionSerializer,
+    Action.TRANSFER: TransferSerializer,
 }
 ```
 
-La filière peut ajouter ou remplacer des serializers ; les autres entrées de base restent disponibles. Actuellement, `VALORIZE` n'a pas de serializer de création, même si son lien figure dans le flow H2.
+La filière peut ajouter ou remplacer des serializers ; les autres entrées de base restent disponibles. Actuellement, `VALORIZE` n'a pas de serializer de création, même si son lien figure dans le flow H2. [`TransferSerializer`](../serializers/transfer.py) n'accepte que `quantity` : il date le transfert au jour de la création et laisse `pos_id` vide.
 
 Les endpoints de création et de changement de statut exigent aussi la `write_permission` du handler. Dans H2, elle vaut actuellement `HasHRSWriteRights` : autoriser `is_h2_admin` dans les règles ne donne donc pas, à lui seul, accès à ces endpoints aux administrateurs.
 
@@ -90,16 +87,18 @@ class ConsumptionSerializer(ActionCreationSerializer):
         fields = ["pos_id", "quantity", "working_date", ...]
 ```
 
-Un `POST` d'`INIT` doit donc quand même envoyer `type`, `status` et `holder`. Ces trois valeurs, plus `parent` s'il est présent, se retrouvent dans `validated_data` sans être déclarées par l'enfant.
+Un `POST` d'`CONSUME` doit donc quand même envoyer `type`, `status` et `holder`. Ces trois valeurs, plus `parent` s'il est présent, se retrouvent dans `validated_data` sans être déclarées par l'enfant.
 
 ### Seuls les champs listés sont contrôlés
 
 [`field_checks`](../serializers/creation/serializer.py) associe un champ à une méthode. La méthode ne tourne que si l'enfant a mis le champ dans `Meta.fields`. Aujourd'hui, la règle commune est la quantité : strictement positive, et au plus égale à la quantité restante du parent.
 
+Quand le corps contient un `parent`, [`create`](../views/action.py) verrouille cette ligne avant de contrôler la quantité. La création suivante attend la fin de la première, puis relit `quantity_available`. Deux créations simultanées du même parent ne peuvent plus dépasser le reste.
+
 Remplacer la règle pour un type :
 
 ```python
-class TransferSerializer(ActionCreationSerializer):
+class ChildSerializer(ActionCreationSerializer):
     class Meta(ActionCreationSerializer.Meta):
         fields = ["quantity"]
 

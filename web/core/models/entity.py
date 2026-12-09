@@ -108,7 +108,7 @@ class Entity(models.Model):
         return Entity.objects.filter(
             entitycertificate__certificate__certificate_type=GenericCertificate.SYSTEME_NATIONAL,
             entitycertificate__certificate__status=GenericCertificate.VALID,
-        )
+        ).distinct()
 
     def __str__(self):
         return self.name
@@ -247,6 +247,8 @@ class Entity(models.Model):
             filter_condition |= Q(entity_type=Entity.CPO) | Q(is_tiruert_liable=True, has_elec=True)
         if self.has_external_admin_right(ExternalAdminRights.H2):
             filter_condition |= Q(entity_type=Entity.HRS)
+        if self.has_external_admin_right(ExternalAdminRights.BIOMETHANE):
+            filter_condition |= Q(entity_type=Entity.BIOMETHANE_PROVIDER)
 
         has_dreal_right = self.has_external_admin_right(ExternalAdminRights.DREAL)
         has_ademe_right = self.has_external_admin_right(ExternalAdminRights.ADEME)
@@ -289,6 +291,7 @@ class ExternalAdminRights(models.Model):
     ELEC = "ELEC"
     TRANSFERRED_ELEC = "TRANSFERRED_ELEC"
     BIOFUEL = "BIOFUEL"
+    BIOMETHANE = "BIOMETHANE"
     DREAL = "DREAL"
     ADEME = "ADEME"
     DGDDI = "DGDDI"
@@ -303,6 +306,7 @@ class ExternalAdminRights(models.Model):
         (ELEC, ELEC),
         (TRANSFERRED_ELEC, TRANSFERRED_ELEC),
         (BIOFUEL, BIOFUEL),
+        (BIOMETHANE, BIOMETHANE),
         (DREAL, DREAL),
         (ADEME, ADEME),
         (DGDDI, DGDDI),
@@ -316,3 +320,35 @@ class ExternalAdminRights(models.Model):
         db_table = "ext_admin_rights"
         verbose_name = "External Admin Right"
         verbose_name_plural = "External Admin Rights"
+
+
+class EntityAutoJoinPermission(models.Model):
+    TARGET_ENTITY_TYPES = tuple(
+        (entity_type, dict(Entity.ENTITY_TYPES)[entity_type])
+        for entity_type in (
+            Entity.PRODUCER,
+            Entity.OPERATOR,
+            Entity.TRADER,
+            Entity.AUDITOR,
+            Entity.AIRLINE,
+            Entity.CPO,
+            Entity.POWER_OR_HEAT_PRODUCER,
+            Entity.SOLID_BIOMASS_ENERGY_PRODUCER,
+            Entity.SAF_TRADER,
+            Entity.BIOMETHANE_PRODUCER,
+            Entity.BIOMETHANE_PROVIDER,
+            Entity.HRS,
+        )
+    )
+
+    external_admin_right = models.CharField(max_length=32, choices=ExternalAdminRights.RIGHTS)
+    entity_type = models.CharField(max_length=64, choices=TARGET_ENTITY_TYPES)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("external_admin_right", "entity_type"), name="unique_entity_auto_join_permission"
+            )
+        ]
+        verbose_name = "Entity auto-join permission"
+        verbose_name_plural = "Entity auto-join permissions"

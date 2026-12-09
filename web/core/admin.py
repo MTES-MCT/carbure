@@ -28,6 +28,7 @@ from core.models import (
     CarbureStockTransformation,
     DeclarationPeriod,
     Department,
+    EntityAutoJoinPermission,
     EntityCertificate,
     ExternalAdminRights,
     GenericCertificate,
@@ -41,7 +42,6 @@ from core.models import (
     UserRightsRequests,
 )
 from core.models.certificate import valid_certificate_scope
-from transactions.sanity_checks.helpers import get_prefetched_data
 
 
 def custom_titled_filter(title):
@@ -326,6 +326,13 @@ class ExtAdminRightsAdmin(admin.ModelAdmin):
     list_filter = ("right",)
 
 
+@admin.register(EntityAutoJoinPermission)
+class EntityAutoJoinPermissionAdmin(admin.ModelAdmin):
+    list_display = ("external_admin_right", "entity_type")
+    list_filter = ("external_admin_right", "entity_type")
+    search_fields = ("external_admin_right",)
+
+
 class NameSortedRelatedOnlyDropdownFilter(RelatedOnlyDropdownFilter):
     template = "django_admin_listfilter_dropdown/dropdown_filter.html"
 
@@ -389,7 +396,6 @@ class CarbureLotAdmin(admin.ModelAdmin):
         "regen_carbure_id",
         "send_to_pending",
         "send_to_draft",
-        "recalc_score",
         "delete_lots",
     ]
 
@@ -427,14 +433,6 @@ class CarbureLotAdmin(admin.ModelAdmin):
             lot.save()
 
     regen_carbure_id.short_description = "Regénérer CarbureID"
-
-    def recalc_score(self, request, queryset):
-        prefetched_data = get_prefetched_data()
-        for lot in queryset:
-            lot.recalc_reliability_score(prefetched_data)
-            lot.save()
-
-    recalc_score.short_description = "Recalculer Note"
 
     def get_producer(self, obj):
         return obj.carbure_producer.name if obj.carbure_producer else "U - " + str(obj.unknown_producer)

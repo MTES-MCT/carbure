@@ -40,11 +40,13 @@ class BiomethaneDigestateStorageFactory(factory.django.DjangoModelFactory):
 
 
 def create_production_unit(producer: Entity, **kwargs):
-    department, _ = Department.objects.get_or_create(code_dept="75", defaults={"name": "Paris"})
+    department, _ = Department.objects.get_or_create(code_dept="59", defaults={"name": "Nord"})
     defaults = {
         "department": department,
-        "insee_code": "75101",
-        "icpe_number": "75-0001",
+        "city": "Lille",
+        "postal_code": "59000",
+        "insee_code": "59350",
+        "icpe_number": "59-0001",
         "spreading_management_methods": [BiomethaneProductionUnit.DIRECT_SPREADING],
         "digestate_sale_types": [BiomethaneProductionUnit.SPREADING_PLAN_ICPE],
     }

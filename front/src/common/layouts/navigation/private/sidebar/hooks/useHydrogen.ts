@@ -39,7 +39,7 @@ export const useHydrogen = () => {
       children: [baseMenu.station],
     },
     {
-      title: t("Lots d'hydrogène"),
+      title: t("Hydrogène"),
       condition: isHRS,
       children: [baseMenu.lot, baseMenu.certificate],
     },
