@@ -13,6 +13,7 @@ i18n
       "fields",
       "backend_inputs",
       "feedstocks",
+      "materials",
       "biofuels",
       "countries",
     ],

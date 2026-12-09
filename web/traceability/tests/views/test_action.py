@@ -244,6 +244,24 @@ class ActionViewsetQuerysetTest(TestCase):
         self.assertEqual(excluded.status_code, status.HTTP_200_OK)
         self.assertEqual(excluded.data["results"], [])
 
+    def test_retired_origin_material_remains_available_in_history_and_filters(self):
+        material = self.own_action.material
+        material.is_active = False
+        material.save(update_fields=["is_active"])
+
+        response = self.client.get(self.list_url, {**self.base_params, "origin_material": material.code})
+        filters = self.client.get(
+            reverse("traceability-action-filters"),
+            {**self.base_params, "filter": "origin_material"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        by_id = {item["id"]: item for item in response.data["results"]}
+        self.assertIn(self.own_action.pk, by_id)
+        self.assertEqual(by_id[self.own_action.pk]["inherited_fields"]["origin_material"]["id"], material.pk)
+        self.assertEqual(filters.status_code, status.HTTP_200_OK)
+        self.assertIn(material.code, filters.data)
+
     def test_origin_material_filter_walks_once_then_annotates_the_page(self):
         with CaptureQueriesContext(connection) as captured:
             response = self.client.get(

@@ -11,6 +11,7 @@ import translation from "../public/locales/fr/translation.json"
 import errors from "../public/locales/fr/errors.json"
 import fields from "../public/locales/fr/fields.json"
 import feedstocks from "../public/locales/fr/feedstocks.json"
+import materials from "../public/locales/fr/materials.json"
 import biofuels from "../public/locales/fr/biofuels.json"
 import countries from "../public/locales/fr/countries.json"
 import useUserManager, { UserContext } from "common/hooks/user"
@@ -40,6 +41,7 @@ i18n.use(initReactI18next).init({
       errors,
       fields,
       feedstocks,
+      materials,
       biofuels,
       countries,
     },
@@ -49,6 +51,7 @@ i18n.use(initReactI18next).init({
     "fields",
     "errors",
     "feedstocks",
+    "materials",
     "biofuels",
     "countries",
   ],

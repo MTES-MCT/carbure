@@ -3,8 +3,12 @@ from django.db.models import Q
 
 
 class Material(models.Model):
-    code = models.CharField(max_length=16, unique=True)
-    name = models.CharField(max_length=64, unique=True)
+    is_active = models.BooleanField(verbose_name="Active", default=True)
+
+    code = models.CharField(verbose_name="Code", max_length=16, unique=True)
+    name = models.CharField(verbose_name="Nom", max_length=128, unique=True)
+    description = models.CharField(verbose_name="Description", max_length=512, blank=True, default="")
+
     lhv = models.DecimalField(
         verbose_name="PCI (MJ/kg)",
         max_digits=12,
@@ -26,6 +30,16 @@ class Material(models.Model):
     MJ = "MJ"
     MATERIAL_UNIT_CHOICE = ((L, "litres"), (KG, "kg"), (MJ, "MJ"))
     unit = models.CharField(verbose_name="Unité", choices=MATERIAL_UNIT_CHOICE, max_length=8)
+
+    classification = models.ForeignKey(
+        "feedstocks.Classification",
+        verbose_name="Classification",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    is_waste_or_residue = models.BooleanField(verbose_name="Déchet ou résidu", default=False)
 
     class Meta:
         db_table = "material"

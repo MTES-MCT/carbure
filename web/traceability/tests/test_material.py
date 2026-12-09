@@ -1,7 +1,16 @@
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
+from traceability.handlers import lookups
 from traceability.models import Material
+
+
+class MaterialLookupsTest(TestCase):
+    def test_material_lookup_only_returns_active_materials(self):
+        active = Material.objects.create(code="ACTIVE", name="Active", unit=Material.KG)
+        Material.objects.create(code="INACTIVE", name="Inactive", unit=Material.KG, is_active=False)
+
+        self.assertEqual(list(lookups.material(None)), [active])
 
 
 class MaterialConstraintsTest(TestCase):
