@@ -3,16 +3,14 @@ from datetime import date
 from certificates.models import DoubleCountingRegistration
 from core.factories.sample_data import set_user_access, setup_admin_user, setup_france, setup_regular_user
 from core.models import Biocarburant, CarbureLot, Entity, MatierePremiere
+from doublecount.models import DoubleCountingApplication, DoubleCountingProduction, DoubleCountingSourcing
 from entity.factories.entity import EntityFactory
+from producers.models import ProductionSiteInput, ProductionSiteOutput
 from transactions.factories.carbure_lot import CarbureLotFactory
 from transactions.factories.carbure_stock import CarbureStockFactory
 from transactions.factories.certificate import EntityCertificateFactory, GenericCertificateFactory
 from transactions.factories.depot import DepotFactory
-from transactions.factories.production_site import (
-    ProductionSiteFactory,
-    ProductionSiteInputFactory,
-    ProductionSiteOutputFactory,
-)
+from transactions.factories.production_site import ProductionSiteFactory
 from transactions.models.depot import Depot
 from transactions.models.entity_site import EntitySite
 from transactions.sanity_checks.sanity_checks import bulk_sanity_checks
@@ -118,16 +116,18 @@ def setup_producer_entity():
         dc_reference=double_counting_reference,
         date_mise_en_service=date(2020, 1, 1),
     )
-    ProductionSiteInputFactory(
+    ProductionSiteInput.objects.get_or_create(
         production_site=production_site,
         matiere_premiere=feedstock,
+        defaults={"status": "Valid"},
     )
-    ProductionSiteOutputFactory(
+    ProductionSiteOutput.objects.get_or_create(
         production_site=production_site,
         biocarburant=biofuel,
+        defaults={"status": "Valid"},
     )
 
-    DoubleCountingRegistration.objects.update_or_create(
+    agreement, _ = DoubleCountingRegistration.objects.update_or_create(
         certificate_id=double_counting_reference,
         defaults={
             "certificate_holder": producer.name,
@@ -135,11 +135,57 @@ def setup_producer_entity():
             "registered_address": production_site.address,
             "valid_from": date(2025, 1, 1),
             "valid_until": date(2030, 12, 31),
-            "application": None,
+        },
+    )
+    setup_double_counting_application(agreement)
+
+    return producer, production_site, certificate
+
+
+def setup_double_counting_application(agreement: DoubleCountingRegistration) -> DoubleCountingApplication:
+    production_site = agreement.production_site
+    application, _ = DoubleCountingApplication.objects.update_or_create(
+        certificate_id=agreement.certificate_id,
+        defaults={
+            "producer": production_site.producer,
+            "production_site": production_site,
+            "producer_user": setup_regular_user(),
+            "period_start": agreement.valid_from,
+            "period_end": agreement.valid_until,
+            "status": DoubleCountingApplication.ACCEPTED,
         },
     )
 
-    return producer, production_site, certificate
+    biofuel = setup_biofuel()
+    feedstock = setup_feedstock()
+    for year in range(agreement.valid_from.year, agreement.valid_until.year + 1):
+        year_offset = year - agreement.valid_from.year
+        DoubleCountingSourcing.objects.update_or_create(
+            dca=application,
+            year=year,
+            feedstock=feedstock,
+            origin_country=production_site.country,
+            defaults={
+                "supply_country": production_site.country,
+                "metric_tonnes": 1_200 + year_offset * 150,
+            },
+        )
+        DoubleCountingProduction.objects.update_or_create(
+            dca=application,
+            year=year,
+            biofuel=biofuel,
+            feedstock=feedstock,
+            defaults={
+                "max_production_capacity": 2_000,
+                "estimated_production": 800 + year_offset * 100,
+                "requested_quota": 750 + year_offset * 100,
+                "approved_quota": 700 + year_offset * 100,
+            },
+        )
+
+    agreement.application = application
+    agreement.save(update_fields=["application"])
+    return application
 
 
 def setup_trader_entity():
