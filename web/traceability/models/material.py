@@ -39,6 +39,15 @@ class Material(models.Model):
         blank=True,
     )
 
+    red_material = models.ForeignKey(
+        "traceability.RedMaterial",
+        verbose_name="Matière RED",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="materials",
+    )
+
     is_waste_or_residue = models.BooleanField(verbose_name="Déchet ou résidu", default=False)
 
     class Meta:
