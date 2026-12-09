@@ -302,11 +302,9 @@ export function getEntityTypeShortLabel(type: EntityType) {
     case EntityType.CPO:
       return i18next.t("Aménageur")
     case EntityType.PowerOrHeatProducer:
-      return i18next.t("Producteur")
+      return i18next.t("Énergéticien (bioliquide)")
     case EntityType.SolidBiomassEnergyProducer:
-      return i18next.t(
-        "Producteur d'électricité ou de chaleur (biomasse solide)"
-      )
+      return i18next.t("Énergéticien (biomasse solide)")
     case EntityType.SAF_Trader:
       return i18next.t("Trader de SAF")
     case EntityType.Producteur_de_biom_thane:
