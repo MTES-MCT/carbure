@@ -17,9 +17,10 @@ class CreateTicketSourcesFromLotsTest(TestCase):
     ]
 
     def setUp(self):
-        self.saf_operator = EntityFactory.create(entity_type=Entity.OPERATOR, has_saf=True)
-        self.some_trader = EntityFactory.create(entity_type=Entity.TRADER)
-        self.some_operator = EntityFactory.create(entity_type=Entity.OPERATOR, has_saf=False)
+        # EntityFactory reuses entities by name, so random names can merge the two operators.
+        self.saf_operator = EntityFactory.create(name="SAF operator", entity_type=Entity.OPERATOR, has_saf=True)
+        self.some_trader = EntityFactory.create(name="Some trader", entity_type=Entity.TRADER)
+        self.some_operator = EntityFactory.create(name="Non-SAF operator", entity_type=Entity.OPERATOR, has_saf=False)
 
         self.hvoc = Biocarburant.objects.get(code="HVOC")
         self.eth = Biocarburant.objects.get(code="ETH")
