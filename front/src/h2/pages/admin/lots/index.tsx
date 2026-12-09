@@ -12,7 +12,7 @@ const AdminLotsPage = () => {
     <ActionsPage
       {...page}
       columns={[columns.holder, ...page.columns]}
-      filters={[filters.holder, ...page.filters]}
+      filters={[filters.recipient, filters.sender, ...page.filters]}
     />
   )
 }

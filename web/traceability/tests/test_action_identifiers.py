@@ -63,7 +63,9 @@ class ActionIdentifierTest(TestCase):
         child = Action.objects.get(pk=ActionFactory.create(pos_id="POS-CHILD", parent=parent).pk)
 
         self.assertTrue(child.carbure_id.startswith(carbure_prefix(child)))
-        self.assertNotIn("carbure_id", ActionParentSerializer(child.parent).data)
+        parent_data = ActionParentSerializer(child.parent).data
+        self.assertNotIn("carbure_id", parent_data)
+        self.assertEqual(parent_data["holder"]["name"], parent.holder.name)
 
     def test_pos_id_stays_unique_when_set(self):
         ActionFactory.create(pos_id="POS-UNIQUE")

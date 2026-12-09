@@ -1,5 +1,6 @@
 import {
   PathsApiTraceabilityActionsGetParametersQueryOrder_by as ActionOrderBy,
+  PathsApiTraceabilityActionsGetParametersQuerySide as ActionSide,
   PathsApiTraceabilityActionsGetParametersQueryStatus as ActionStatus,
   PathsApiTraceabilityActionsFiltersGetParametersQueryFilter as ActionFilter,
   PathsApiTraceabilityActionsGetParametersQueryShipping_method as ActionShippingMethod,
@@ -24,7 +25,9 @@ export type ActionQuery = Omit<ActionQueryBuilder["query"], "year"> & {
   // Several years, like the other filters. Absent means every year.
   year?: string[]
   quantity_available?: boolean
-  [ActionFilter.holder]?: string[]
+  side?: ActionSide
+  [ActionFilter.sender]?: string[]
+  [ActionFilter.recipient]?: string[]
   [ActionFilter.type]?: ActionType[]
   [ActionFilter.material]?: string[]
   [ActionFilter.origin_material]?: string[]
@@ -35,6 +38,7 @@ export type ActionQuery = Omit<ActionQueryBuilder["query"], "year"> & {
 export {
   ActionType,
   ActionStatus,
+  ActionSide,
   ActionShippingMethod,
   ActionFilter,
   ActionOrderBy,

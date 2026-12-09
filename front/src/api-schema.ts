@@ -3796,6 +3796,7 @@ export interface components {
         /** @description Small representation used for the parent action relation. */
         ActionParent: {
             readonly id: number;
+            readonly holder: components["schemas"]["EntityPreview"];
             /** N° de POS */
             pos_id?: string | null;
             /**
@@ -16397,7 +16398,6 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                holder?: string[];
                 /**
                  * @description * `H2` - Hydrogène
                  *     * `SB` - Biomasse solide
@@ -16436,8 +16436,10 @@ export interface operations {
                 page_size?: number;
                 period?: string[];
                 quantity_available?: boolean;
+                recipient?: string[];
                 /** @description A search term. */
                 search?: string;
+                sender?: string[];
                 /**
                  * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
@@ -16445,6 +16447,11 @@ export interface operations {
                  *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
+                /**
+                 * @description * `recipient` - recipient
+                 *     * `sender` - sender
+                 */
+                side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
                 /**
                  * @description * `CREATED` - CREATED
@@ -16649,7 +16656,6 @@ export interface operations {
                 entity_id: number;
                 /** @description Filter string to apply */
                 filter: PathsApiTraceabilityActionsFiltersGetParametersQueryFilter;
-                holder?: string[];
                 /**
                  * @description * `H2` - Hydrogène
                  *     * `SB` - Biomasse solide
@@ -16684,8 +16690,10 @@ export interface operations {
                 origin_material?: string[];
                 period?: string[];
                 quantity_available?: boolean;
+                recipient?: string[];
                 /** @description A search term. */
                 search?: string;
+                sender?: string[];
                 /**
                  * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
@@ -16693,6 +16701,11 @@ export interface operations {
                  *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
+                /**
+                 * @description * `recipient` - recipient
+                 *     * `sender` - sender
+                 */
+                side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
                 /**
                  * @description * `CREATED` - CREATED
@@ -16801,7 +16814,6 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                holder?: string[];
                 /**
                  * @description * `H2` - Hydrogène
                  *     * `SB` - Biomasse solide
@@ -16836,8 +16848,10 @@ export interface operations {
                 origin_material?: string[];
                 period?: string[];
                 quantity_available?: boolean;
+                recipient?: string[];
                 /** @description A search term. */
                 search?: string;
+                sender?: string[];
                 /**
                  * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
@@ -16845,6 +16859,11 @@ export interface operations {
                  *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
+                /**
+                 * @description * `recipient` - recipient
+                 *     * `sender` - sender
+                 */
+                side?: PathsApiTraceabilityActionsGetParametersQuerySide;
                 site?: string[];
                 /**
                  * @description * `CREATED` - CREATED
@@ -17419,6 +17438,10 @@ export enum PathsApiTraceabilityActionsGetParametersQueryShipping_method {
     ROAD = "ROAD",
     SEA = "SEA"
 }
+export enum PathsApiTraceabilityActionsGetParametersQuerySide {
+    recipient = "recipient",
+    sender = "sender"
+}
 export enum PathsApiTraceabilityActionsGetParametersQueryStatus {
     ACCEPTED = "ACCEPTED",
     BLOCKED = "BLOCKED",
@@ -17433,11 +17456,12 @@ export enum PathsApiTraceabilityActionsGetParametersQueryType {
     VALORIZE = "VALORIZE"
 }
 export enum PathsApiTraceabilityActionsFiltersGetParametersQueryFilter {
-    holder = "holder",
     material = "material",
     order_by = "order_by",
     origin_material = "origin_material",
     period = "period",
+    recipient = "recipient",
+    sender = "sender",
     shipping_method = "shipping_method",
     site = "site",
     status = "status",

@@ -1,4 +1,4 @@
-from django_filters import BooleanFilter, MultipleChoiceFilter, OrderingFilter
+from django_filters import BooleanFilter, ChoiceFilter, MultipleChoiceFilter, OrderingFilter
 
 from core.filters import MultiValueInFilter
 from traceability.filters.recursive import OriginMaterialFilter, RecursiveFilterSet
@@ -17,7 +17,17 @@ class ActionFilter(RecursiveFilterSet):
     period = MultiValueInFilter(field_name="period")
     type = MultipleChoiceFilter(field_name="type", choices=Action.TYPES, distinct=False)
     status = MultipleChoiceFilter(field_name="status", choices=ActionStatus.STATUSES, distinct=False)
-    holder = MultiValueInFilter(field_name="holder__name")
+    sender = MultiValueInFilter(field_name="parent__holder__name")
+    recipient = MultiValueInFilter(field_name="holder__name")
+    # recipient: the caller holds the row. sender: the caller holds the parent, and not the row.
+    # Absent skips this cut. Any other value is rejected.
+    side = ChoiceFilter(
+        choices=(
+            ("recipient", "recipient"),
+            ("sender", "sender"),
+        ),
+        method="filter_side",
+    )
     material = MultiValueInFilter(field_name="material__code")
     site = MultiValueInFilter(field_name="site__name")
     shipping_method = MultipleChoiceFilter(field_name="shipping_method", choices=Action.SHIPPING_METHODS, distinct=False)
@@ -29,6 +39,14 @@ class ActionFilter(RecursiveFilterSet):
         if value:
             return queryset.filter(quantity_available__gt=0)
         return queryset.filter(quantity_available=0)
+
+    def filter_side(self, queryset, name, value):
+        entity = getattr(self.request, "entity", None)
+        if entity is None:
+            return queryset.none()
+        if value == "recipient":
+            return queryset.filter(holder=entity)
+        return queryset.filter(parent__holder=entity).exclude(holder=entity)
 
     order_by = OrderingFilter(
         fields=(
