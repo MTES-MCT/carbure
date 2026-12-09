@@ -38,10 +38,6 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous."
       ),
     },
-    createAction: {
-      label: t("Créer un lot"),
-      onAction: () => {},
-    },
     filters: [
       filters.year,
       filters.category,
