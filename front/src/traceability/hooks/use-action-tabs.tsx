@@ -14,14 +14,16 @@ const EMPTY_QUERY: Partial<ActionQuery> = {}
 export function useActionTabs(tabs?: ActionTab[]) {
   const { tab: tabKey } = useParams()
   const { pathname, search, hash } = useLocation()
+
   const activeTab = tabs?.find((tab) => tab.key === tabKey)
+  const firstTab = tabs?.[0]
 
   const redirect =
     tabs?.length && !activeTab ? (
       <Navigate
         replace
         to={{
-          pathname: tabPathname(pathname, tabKey, tabs[0]!.key),
+          pathname: tabPathname(pathname, tabKey, firstTab!.key),
           search,
           hash,
         }}
@@ -33,7 +35,8 @@ export function useActionTabs(tabs?: ActionTab[]) {
     label: tab.label,
     path: tabPathname(pathname, tabKey, tab.key),
   }))
-  const query = useStableQuery(activeTab?.query ?? EMPTY_QUERY)
+
+  const query = useStableQuery((activeTab ?? firstTab)?.query ?? EMPTY_QUERY)
 
   return {
     activeTab,

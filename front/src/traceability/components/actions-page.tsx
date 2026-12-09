@@ -126,8 +126,6 @@ export const ActionsPage = ({
   const { result, loading } = useQuery(getActions, {
     key: QUERY_KEY,
     params: [industry, combinedQuery],
-    // Only execute the query if there is an active tab to avoid fetching data for nothing.
-    executeOnMount: !actionTabs.hasTabs || Boolean(actionTabs.activeTab),
   })
 
   const getFilterOptions = useCallback(
