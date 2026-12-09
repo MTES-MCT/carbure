@@ -161,7 +161,10 @@ const Org = () => {
       {entity.entity_type === EntityType.SolidBiomassEnergyProducer && (
         <>
           <Route path="solid-biomass/*" element={<SolidBiomassRoutes />} />
-          <Route path="*" element={<Navigate replace to="../solid-biomass/lots" />} />
+          <Route
+            path="*"
+            element={<Navigate replace to="../solid-biomass/lots" />}
+          />
         </>
       )}
 

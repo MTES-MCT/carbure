@@ -1,20 +1,20 @@
-import { useTranslation } from "react-i18next";
-import { Cell } from "common/components/table2";
-import { Unit } from "common/types";
-import { ActionsPageProps } from "traceability/components/actions-page";
-import { useActionColumns } from "traceability/hooks/action-columns";
-import { useActionFilters } from "traceability/hooks/use-action-filters";
-import { ActionIndustry, ActionQuery, ActionType } from "traceability/types";
-import { formatUnitActionDecimal } from "traceability/utils/formatters";
+import { useTranslation } from "react-i18next"
+import { Cell } from "common/components/table2"
+import { Unit } from "common/types"
+import { ActionsPageProps } from "traceability/components/actions-page"
+import { useActionColumns } from "traceability/hooks/action-columns"
+import { useActionFilters } from "traceability/hooks/use-action-filters"
+import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
+import { formatUnitActionDecimal } from "traceability/utils/formatters"
 
 const SOLID_BIOMASS_LOT_QUERY: Partial<ActionQuery> = {
   type: [ActionType.CONSUME],
-};
+}
 
 export function useSolidBiomassLotsPage(): ActionsPageProps {
-  const { t } = useTranslation();
-  const columns = useActionColumns();
-  const filters = useActionFilters();
+  const { t } = useTranslation()
+  const columns = useActionColumns()
+  const filters = useActionFilters()
 
   return {
     industry: ActionIndustry.SB,
@@ -29,7 +29,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
     excelImport: {
       buttonLabel: t("Importer des lots"),
       description: t(
-        "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous.",
+        "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous."
       ),
     },
     createAction: {
@@ -62,5 +62,5 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         count,
         total: formatUnitActionDecimal(total ?? 0, Unit.kg),
       }),
-  };
+  }
 }
