@@ -174,7 +174,7 @@ export const ActionsPage = ({
         />
       )}
 
-      <Content marginTop={!actionTabs.hasTabs}>
+      <Content marginTop={Boolean(mainAction) && !actionTabs.hasTabs}>
         <ActionBar>
           <ActionBar.Grow>
             <SearchInput value={state.search} onChange={actions.setSearch} />
