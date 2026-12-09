@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { SiteTypeEnum } from "api-schema"
 import { Cell } from "common/components/table2"
 import { Unit } from "common/types"
+import { formatDate } from "common/utils/formatters"
 import { ActionsPageProps } from "traceability/components/actions-page"
 import { useActionColumns } from "traceability/hooks/action-columns"
 import {
@@ -46,6 +47,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
     columns: [
       { header: t("Durabilité"), cell: () => <Cell text="-" /> },
       { ...columns.pos_id, header: t("N° de lot") },
+
       { ...columns.material, header: t("Combustible") },
       columns.quantity,
       {
@@ -57,6 +59,11 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
             sub={action.shipping_distance != null ? "km" : undefined}
           />
         ),
+      },
+      {
+        key: "working_date",
+        header: t("Date de consommation"),
+        cell: (action) => <Cell text={formatDate(action.working_date)} />,
       },
     ],
     fieldsets: [
