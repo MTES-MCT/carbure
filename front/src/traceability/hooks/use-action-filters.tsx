@@ -4,6 +4,7 @@ import { Normalizer } from "common/utils/normalize"
 import { EntityManager } from "common/hooks/entity"
 import { ActionFilter, ActionStatus } from "traceability/types"
 import { getActionStatusLabel } from "traceability/utils/formatters"
+import { normalizeMaterialFilter } from "traceability/normalizers"
 
 export type ActionFilterDisplay = {
   key: ActionFilter
@@ -34,11 +35,13 @@ export function useActionFilters() {
     material: {
       key: ActionFilter.material,
       label: t("Matière"),
+      normalizer: normalizeMaterialFilter,
     },
 
     origin_material: {
       key: ActionFilter.origin_material,
       label: t("Matière d'origine"),
+      normalizer: normalizeMaterialFilter,
     },
 
     order_by: {
