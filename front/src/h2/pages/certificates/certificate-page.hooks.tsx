@@ -21,6 +21,7 @@ import {
   type Action,
   ActionIndustry,
   ActionQuery,
+  ActionSide,
   ActionStatus,
   ActionType,
 } from "traceability/types"
@@ -47,6 +48,16 @@ const STATION_STOCK: Partial<ActionQuery> = {
 const PENDING_TRANSFER: Partial<ActionQuery> = {
   type: [ActionType.TRANSFER],
   status: [ActionStatus.PENDING],
+}
+
+// recipient: the caller holds the row. sender: the caller holds the parent, not the row.
+const RECEIVED_TRANSFER: Partial<ActionQuery> = {
+  ...PENDING_TRANSFER,
+  side: ActionSide.recipient,
+}
+const SENT_TRANSFER: Partial<ActionQuery> = {
+  ...PENDING_TRANSFER,
+  side: ActionSide.sender,
 }
 
 // Columns, filters, stock queries and tabs. Each page assembles its own config.
@@ -76,6 +87,7 @@ export function useCertificates() {
     quantityAvailable: actionColumns.quantity_available,
     holder: actionColumns.holder,
     liableHolder: { ...actionColumns.holder, header: t("Redevable") },
+    sender: actionColumns.sender,
     transfer: canValidateCertificates
       ? {
           header: t("Actions"),
@@ -106,6 +118,7 @@ export function useCertificates() {
     },
     holder: actionFilters.holder,
     liableHolder: { ...actionFilters.holder, label: t("Redevable") },
+    sender: actionFilters.sender,
   }
 
   const tabs = {
@@ -134,7 +147,7 @@ export function useCertificates() {
       return {
         key: "received",
         label: t("Reçus"),
-        query: PENDING_TRANSFER,
+        query: RECEIVED_TRANSFER,
         emptyLabel: t("Aucune cession reçue."),
         columns: tabColumns,
       }
@@ -143,7 +156,7 @@ export function useCertificates() {
       return {
         key: "sent",
         label: t("Envoyés"),
-        query: PENDING_TRANSFER,
+        query: SENT_TRANSFER,
         emptyLabel: t("Aucune cession envoyée."),
         columns: tabColumns,
       }

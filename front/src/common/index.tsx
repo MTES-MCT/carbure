@@ -276,9 +276,7 @@ const Org = () => {
         </>
       )}
 
-      {canAccessH2Module && (
-        <Route path="h2/*" element={<H2Routes />} />
-      )}
+      {canAccessH2Module && <Route path="h2/*" element={<H2Routes />} />}
       {isHRS && (
         <Route path="*" element={<Navigate replace to="../h2/stations" />} />
       )}

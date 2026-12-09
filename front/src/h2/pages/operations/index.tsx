@@ -27,9 +27,16 @@ const OperationsPage = () => {
         ],
         tabs: [
           {
-            ...certificates.tabs.received(operationColumns),
+            ...certificates.tabs.received([
+              certificates.columns.status,
+              certificates.columns.carbureId,
+              ...details,
+              certificates.columns.quantity,
+              certificates.columns.sender,
+            ]),
             filters: [
               certificates.filters.year,
+              certificates.filters.sender,
               certificates.filters.period,
               certificates.filters.originMaterial,
             ],
