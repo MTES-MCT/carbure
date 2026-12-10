@@ -1,0 +1,87 @@
+import { useLocation, useNavigate } from "react-router"
+import { useTranslation } from "react-i18next"
+
+import { Row } from "common/components/scaffold"
+import useEntity, { EntityManager } from "common/hooks/entity"
+import {
+  AcceptActionButton,
+  RejectActionButton,
+} from "traceability/components/action-status-button"
+import { ActionColumn } from "traceability/hooks/action-columns"
+import { useActionStatusActions } from "traceability/hooks/use-action-status-actions"
+import { Action, ActionStatus, ActionType } from "traceability/types"
+
+// The liable holder decides a transfer that is still pending.
+function canDecideCertificate(action: Action, entity: EntityManager) {
+  return (
+    action.type === ActionType.TRANSFER &&
+    action.status === ActionStatus.PENDING &&
+    action.holder.id === entity.id
+  )
+}
+
+export function useCertificateStatusActions() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const entity = useEntity()
+  const actions = useActionStatusActions()
+
+  const closeDetail = () => navigate({ search: location.search, hash: "#" })
+
+  const accept = {
+    ...actions.accept,
+    confirmTitle: t("Accepter le certificat"),
+    confirmDescription: t("Voulez-vous accepter ce certificat ?"),
+    successMessage: t("Le certificat a bien été accepté."),
+  }
+  const reject = {
+    ...actions.reject,
+    confirmTitle: t("Refuser le certificat"),
+    confirmDescription: t("Voulez-vous refuser ce certificat ?"),
+    successMessage: t("Le certificat a bien été refusé."),
+  }
+
+  const decisionColumn = {
+    header: t("Actions"),
+    condition: (current: EntityManager) => current.canWrite(),
+    cell: (action: Action) => (
+      <Row gap="sm">
+        <AcceptActionButton
+          action={action}
+          confirm
+          iconOnly
+          canAssign={canDecideCertificate}
+          {...accept}
+        />
+        <RejectActionButton
+          action={action}
+          confirm
+          iconOnly
+          canAssign={canDecideCertificate}
+          {...reject}
+        />
+      </Row>
+    ),
+  } satisfies ActionColumn
+
+  const renderDetailActions = (action: Action) =>
+    entity.canWrite() && canDecideCertificate(action, entity) ? (
+      <>
+        <AcceptActionButton
+          action={action}
+          onSuccess={closeDetail}
+          canAssign={canDecideCertificate}
+          {...accept}
+        />
+        <RejectActionButton
+          action={action}
+          onSuccess={closeDetail}
+          canAssign={canDecideCertificate}
+          {...reject}
+        />
+      </>
+    ) : null
+
+  return { decisionColumn, renderDetailActions }
+}

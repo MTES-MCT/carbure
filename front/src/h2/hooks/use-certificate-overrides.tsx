@@ -94,8 +94,9 @@ export function useCertificateOverrides() {
         fields: [
           fields.carbure_id,
           { ...fields.holder, label: t("Société") },
-          { ...fields.quantity, label: t("Quantité") },
+          { ...fields.previous_material, label: t("Nature d'H2") },
           { ...fields.working_date, label: t("Date de création") },
+          { ...fields.quantity, label: t("Quantité") },
         ],
       },
       {

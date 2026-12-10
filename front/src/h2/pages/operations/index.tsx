@@ -1,16 +1,19 @@
 import { useTranslation } from "react-i18next"
 
 import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
+import { useCertificateStatusActions } from "h2/pages/operations/operations.hooks"
 import { ActionsPage } from "traceability/components/actions-page"
 import { ActionSide, ActionStatus, ActionType } from "traceability/types"
 
 const OperationsPage = () => {
   const { t } = useTranslation()
   const { columns, filters, pageProps } = useCertificateOverrides()
+  const { decisionColumn, renderDetailActions } = useCertificateStatusActions()
 
   return (
     <ActionsPage
       {...pageProps}
+      renderDetailActions={renderDetailActions}
       listTitle={t("Opérations H2")}
       tabs={[
         {
@@ -36,6 +39,7 @@ const OperationsPage = () => {
             columns.total_emissions,
             columns.quantity,
             columns.sender,
+            decisionColumn,
           ],
         },
         {
