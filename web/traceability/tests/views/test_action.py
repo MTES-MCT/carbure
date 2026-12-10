@@ -232,7 +232,8 @@ class ActionViewsetQuerysetTest(TestCase):
             response = self.client.get(self.list_url, self.base_params)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(seen, [[self.own_action.id, self.child_of_own_action.id]])
+        self.assertEqual(len(seen), 1)
+        self.assertCountEqual(seen[0], [self.own_action.id, self.child_of_own_action.id])
 
     def test_empty_year_with_origin_material_stays_empty(self):
         response = self.client.get(

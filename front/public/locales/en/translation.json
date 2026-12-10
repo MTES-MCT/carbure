@@ -1708,7 +1708,7 @@
   "Qualicharge": "Qualicharge",
   "Rattrapage ENR": "ENR catch-up",
   "Pas assez d'énergie disponible": "Not enough energy available",
-  "{{count}} certificats pour un total de {{total}}_one": "{{count}} certificates for a total of {{total}}",
+  "{{count}} certificats pour un total de {{total}}_one": "{{count}} certificate for a total of {{total}}",
   "{{count}} certificats pour un total de {{total}}_other": "{{count}} certificates for a total of {{total}}",
   "Certificats d'hydrogène": "Hydrogen Certificates",
   "Certificat d'hydrogène n˚": "Hydrogen Certificate No.",
