@@ -2,6 +2,7 @@ from datetime import date
 from unittest.mock import Mock, patch
 
 from django.test import TestCase
+from rest_framework.exceptions import ValidationError
 
 from tiruert.models import Objective
 from tiruert.models.elec_operation import ElecOperation
@@ -961,7 +962,7 @@ class ObjectiveServiceCalculateEnergyBasisTest(TestCase):
     def setUp(self):
         """Set up test data for energy basis calculations."""
         from core.models import Entity
-        from tiruert.models import FossilFuel, FossilFuelCategory, FossilFuelCategoryConsiderationRate
+        from tiruert.models import FossilFuel, FossilFuelCategory, FossilFuelConsiderationRate
 
         # Create entity
         self.entity = Entity.objects.create(name="Test Entity")
@@ -979,13 +980,13 @@ class ObjectiveServiceCalculateEnergyBasisTest(TestCase):
         )
 
         # Create consideration rates for 2025
-        FossilFuelCategoryConsiderationRate.objects.create(
-            category_fuel=self.category_essence,
+        FossilFuelConsiderationRate.objects.create(
+            fuel=self.fuel_essence,
             consideration_rate=0.9,
             year=2025,  # 90%
         )
-        FossilFuelCategoryConsiderationRate.objects.create(
-            category_fuel=self.category_gazole,
+        FossilFuelConsiderationRate.objects.create(
+            fuel=self.fuel_gazole,
             consideration_rate=0.95,
             year=2025,  # 95%
         )
@@ -1031,6 +1032,185 @@ class ObjectiveServiceCalculateEnergyBasisTest(TestCase):
 
         # 1000 L * 32 MJ/L * 0.9 = 28800 MJ
         self.assertEqual(result, 28800)
+
+    def test_calculate_energy_basis_uses_only_the_requested_year(self):
+        """Rates from other years must not add extra energy."""
+        from tiruert.models import FossilFuelConsiderationRate, MacFossilFuel
+
+        FossilFuelConsiderationRate.objects.create(fuel=self.fuel_essence, consideration_rate=0.5, year=2024)
+        MacFossilFuel.objects.create(
+            fuel=self.fuel_essence,
+            operator=self.entity,
+            volume=1000,
+            period=1,
+            year=2025,
+            start_date="2025-01-01",
+            end_date="2025-01-31",
+        )
+
+        self.assertEqual(ObjectiveService.calculate_energy_basis(MacFossilFuel.objects.all(), year=2025), 28800)
+
+    def test_calculate_energy_basis_uses_the_rate_of_each_fuel(self):
+        """Fuels in the same category use their own consideration rate."""
+        from tiruert.models import FossilFuel, FossilFuelConsiderationRate, MacFossilFuel
+
+        other_fuel = FossilFuel.objects.create(
+            label="Essence SP98", nomenclature="ES98", fuel_category=self.category_essence, pci_litre=32, iricc_liable=True
+        )
+        FossilFuelConsiderationRate.objects.create(fuel=other_fuel, consideration_rate=0.8, year=2025)
+        for fuel in (self.fuel_essence, other_fuel):
+            MacFossilFuel.objects.create(
+                fuel=fuel,
+                operator=self.entity,
+                volume=1000,
+                period=1,
+                year=2025,
+                start_date="2025-01-01",
+                end_date="2025-01-31",
+            )
+
+        macs = MacFossilFuel.objects.all()
+        self.assertEqual(ObjectiveService.calculate_energy_basis(macs, year=2025), 54400)
+        self.assertEqual(ObjectiveService.calculate_energy_basis(macs.filter(fuel=self.fuel_essence), year=2025), 28800)
+        self.assertEqual(ObjectiveService.calculate_energy_basis(macs.filter(fuel=other_fuel), year=2025), 25600)
+
+    def test_calculate_energy_basis_with_zero_rate(self):
+        """A zero consideration rate produces zero energy for the fuel."""
+        from tiruert.models import FossilFuelConsiderationRate, MacFossilFuel
+
+        FossilFuelConsiderationRate.objects.filter(fuel=self.fuel_essence, year=2025).update(consideration_rate=0)
+        MacFossilFuel.objects.create(
+            fuel=self.fuel_essence,
+            operator=self.entity,
+            volume=1000,
+            period=1,
+            year=2025,
+            start_date="2025-01-01",
+            end_date="2025-01-31",
+        )
+
+        self.assertEqual(ObjectiveService.calculate_energy_basis(MacFossilFuel.objects.all(), year=2025), 0)
+
+    def test_calculate_energy_basis_defaults_to_full_rate_when_year_is_missing(self):
+        """A missing consideration rate for the requested year defaults to 100%."""
+        from tiruert.models import MacFossilFuel
+
+        for fuel in (self.fuel_essence, self.fuel_gazole):
+            MacFossilFuel.objects.create(
+                fuel=fuel,
+                operator=self.entity,
+                volume=1000,
+                period=1,
+                year=2026,
+                start_date="2026-01-01",
+                end_date="2026-01-31",
+            )
+
+        self.assertEqual(ObjectiveService.calculate_energy_basis(MacFossilFuel.objects.all(), year=2026), 68000)
+
+    def test_calculate_energy_basis_with_null_rate(self):
+        """A null rate makes the complete energy basis unavailable."""
+        from tiruert.models import FossilFuelConsiderationRate, MacFossilFuel
+
+        FossilFuelConsiderationRate.objects.create(fuel=self.fuel_essence, consideration_rate=None, year=2026)
+        MacFossilFuel.objects.create(
+            fuel=self.fuel_essence,
+            operator=self.entity,
+            volume=1000,
+            period=1,
+            year=2026,
+            start_date="2026-01-01",
+            end_date="2026-01-31",
+        )
+        MacFossilFuel.objects.create(
+            fuel=self.fuel_gazole,
+            operator=self.entity,
+            volume=1000,
+            period=1,
+            year=2026,
+            start_date="2026-01-01",
+            end_date="2026-01-31",
+        )
+
+        self.assertIsNone(ObjectiveService.calculate_energy_basis(MacFossilFuel.objects.all(), year=2026))
+
+    @patch("tiruert.services.objective.DeclarationPeriodService.get_current_declaration_year", return_value=2027)
+    def test_zero_rate_preserves_objectives_and_cap(self, _mock_year):
+        """A zero consideration rate preserves objectives and cap calculations."""
+        from tiruert.models import FossilFuelConsiderationRate, MacFossilFuel
+
+        FossilFuelConsiderationRate.objects.create(fuel=self.fuel_essence, consideration_rate=0, year=2027)
+        mac = MacFossilFuel.objects.create(
+            fuel=self.fuel_essence,
+            operator=self.entity,
+            volume=1000,
+            period=1,
+            year=2027,
+            start_date="2027-01-01",
+            end_date="2027-01-31",
+        )
+        category_objective = Objective.objects.create(
+            type=Objective.BIOFUEL_CATEGORY, customs_category="CONV", year=2027, target_type=Objective.CAP, target=0.1
+        )
+        sector_objective = Objective.objects.create(
+            type=Objective.SECTOR, fuel_category=self.category_essence, year=2027, target_type=Objective.REACH, target=0.1
+        )
+        self.assertEqual(ObjectiveService.calculate_target_for_specific_category("CONV", self.entity.id), 0)
+
+        category_balance = {"CONV": {"pending_teneur": 0, "declared_teneur": 0}}
+        categories = ObjectiveService.calculate_objectives_and_penalties(
+            category_balance, Objective.objects.filter(pk=category_objective.pk), Objective.BIOFUEL_CATEGORY, energy_basis=0
+        )
+        self.assertEqual(categories[0]["objective"]["target_mj"], 0)
+
+        sectors = ObjectiveService.calculate_objectives_and_penalties(
+            {},
+            Objective.objects.filter(pk=sector_objective.pk),
+            Objective.SECTOR,
+            mac_queryset=MacFossilFuel.objects.filter(pk=mac.pk),
+            year=2027,
+        )
+        self.assertEqual(sectors[0]["objective"]["target_mj"], 0)
+
+    @patch("tiruert.services.objective.DeclarationPeriodService.get_current_declaration_year", return_value=2025)
+    def test_calculate_target_for_specific_category_returns_none_without_cap(self, _mock_year):
+        """A missing capped objective is not a calculation failure."""
+        self.assertIsNone(ObjectiveService.calculate_target_for_specific_category("CONV", self.entity.id))
+
+    @patch("tiruert.services.objective.DeclarationPeriodService.get_current_declaration_year", return_value=2025)
+    def test_calculate_target_for_specific_category_raises_when_energy_basis_is_missing(self, _mock_year):
+        """A capped objective cannot be checked when its energy basis is unavailable."""
+        Objective.objects.create(
+            type=Objective.BIOFUEL_CATEGORY, customs_category="CONV", year=2025, target_type=Objective.CAP, target=0.1
+        )
+
+        with self.assertRaises(ValidationError) as context:
+            ObjectiveService.calculate_target_for_specific_category("CONV", self.entity.id)
+
+        self.assertIn("assiette énergétique", str(context.exception.detail))
+
+    @patch("tiruert.services.objective.DeclarationPeriodService.get_current_declaration_year", return_value=2025)
+    def test_calculate_target_for_specific_category_raises_when_cap_target_is_missing(self, _mock_year):
+        """A capped objective without a target cannot be checked."""
+        from tiruert.models import MacFossilFuel
+
+        Objective.objects.create(
+            type=Objective.BIOFUEL_CATEGORY, customs_category="CONV", year=2025, target_type=Objective.CAP, target=None
+        )
+        MacFossilFuel.objects.create(
+            fuel=self.fuel_essence,
+            operator=self.entity,
+            volume=1000,
+            period=1,
+            year=2025,
+            start_date="2025-01-01",
+            end_date="2025-01-31",
+        )
+
+        with self.assertRaises(ValidationError) as context:
+            ObjectiveService.calculate_target_for_specific_category("CONV", self.entity.id)
+
+        self.assertIn("cible n'est pas renseignée", str(context.exception.detail))
 
     def test_calculate_energy_basis_for_maritime_fuel(self):
         """Test maritime MACs use the Maritime category PCI in MJ/L."""

@@ -2,6 +2,8 @@ from datetime import datetime, time
 
 from django.db import models
 from django.utils.timezone import make_aware
+from django.utils.translation import gettext_lazy as _
+from rest_framework import serializers
 
 from tiruert.models import MacFossilFuel, Objective
 from tiruert.models.elec_operation import ElecOperation
@@ -24,20 +26,35 @@ class ObjectiveService:
         if year is None:
             year = DeclarationPeriodService.get_current_declaration_year()
 
-        total_energy = mac_queryset.annotate(
+        energy_queryset = mac_queryset.alias(
+            applicable_rate=models.FilteredRelation(
+                "fuel__consideration_rates", condition=models.Q(fuel__consideration_rates__year=year)
+            )
+        ).annotate(
             energy=models.F("volume")
             * models.F("fuel__pci_litre")
             * models.Case(
                 models.When(
-                    fuel__fuel_category__consideration_rates__year=year,
-                    then=models.F("fuel__fuel_category__consideration_rates__consideration_rate"),
+                    applicable_rate__year=year,
+                    then=models.F("applicable_rate__consideration_rate"),
                 ),
                 default=1,
                 output_field=models.FloatField(),
             )
-        ).aggregate(total=models.Sum("energy"))["total"]
+        )
 
-        return total_energy  # (MJ)
+        result = energy_queryset.aggregate(
+            total=models.Sum("energy"),
+            missing_rate=models.Count(
+                "applicable_rate__pk",
+                filter=models.Q(applicable_rate__year=year, applicable_rate__consideration_rate__isnull=True),
+            ),
+        )
+
+        if result["missing_rate"]:
+            return None
+
+        return result["total"]  # (MJ)
 
     @staticmethod
     def calculate_objectives_and_penalties(
@@ -124,13 +141,13 @@ class ObjectiveService:
                 # Sector-specific energy basis: filter MAC by fuel_category
                 sector_macs = mac_queryset.filter(fuel__fuel_category__name=objective.fuel_category.name)
                 objective_energy_basis = ObjectiveService.calculate_energy_basis(sector_macs, year=year)
-                if objective_energy_basis:
+                if objective_energy_basis is not None:
                     balance[key]["energy_basis"] = objective_energy_basis
             else:
                 # Use global energy basis
                 objective_energy_basis = energy_basis
 
-            if not objective_energy_basis:
+            if objective_energy_basis is None:
                 continue
 
             keys_with_objective.add(key)
@@ -374,7 +391,7 @@ class ObjectiveService:
         """
         # 1. Calculate "assiette" used for objectives calculation (global, for categories and main objective)
         energy_basis = ObjectiveService.calculate_energy_basis(macs, year=year)
-        if not energy_basis:
+        if energy_basis is None:
             return None
 
         # 2. Calculate the balances per category and sector
@@ -462,8 +479,15 @@ class ObjectiveService:
         # 2. Calculate "assiette" used for objectives calculations
         macs = MacFossilFuel.objects.filter(operator_id=entity_id, year=year)
         energy_basis = ObjectiveService.calculate_energy_basis(macs, year)
-        if not energy_basis:
-            return None
+        if energy_basis is None:
+            raise serializers.ValidationError(
+                {"teneur": [_("Impossible de vérifier l'objectif plafonné : l'assiette énergétique est indisponible.")]}
+            )
+
+        if objective.target is None:
+            raise serializers.ValidationError(
+                {"teneur": [_("Impossible de vérifier l'objectif plafonné : sa cible n'est pas renseignée.")]}
+            )
 
         # 3. Calculate the target objective for the customs category
         target = ObjectiveService._calculate_target_for_objective(objective.target, energy_basis)  # MJ
