@@ -2,14 +2,10 @@ import { useTranslation } from "react-i18next"
 
 import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
 import { ActionsPage } from "traceability/components/actions-page"
-import { useActionColumns } from "traceability/hooks/action-columns"
-import { useActionFilters } from "traceability/hooks/use-action-filters"
 import { ActionStatus, ActionType } from "traceability/types"
 
 const AdminCertificatesPage = () => {
   const { t } = useTranslation()
-  const actionColumns = useActionColumns()
-  const actionFilters = useActionFilters()
   const { columns, filters, pageProps } = useCertificateOverrides()
 
   return (
@@ -27,19 +23,19 @@ const AdminCertificatesPage = () => {
           },
           emptyLabel: t("Aucun certificat disponible."),
           filters: [
-            actionFilters.year,
-            actionFilters.holder,
-            actionFilters.period,
-            filters.nature,
+            filters.year,
+            filters.holder,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
             columns.availableStatus,
-            actionColumns.carbure_id,
-            actionColumns.holder,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity_available,
+            columns.carbure_id,
+            columns.holder,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity_available,
           ],
         },
         {
@@ -51,18 +47,18 @@ const AdminCertificatesPage = () => {
           },
           emptyLabel: t("Aucune cession en attente."),
           filters: [
-            actionFilters.year,
-            actionFilters.holder,
-            actionFilters.period,
-            filters.nature,
+            filters.year,
+            filters.holder,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.status,
-            actionColumns.carbure_id,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity,
+            columns.status,
+            columns.carbure_id,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity,
             columns.liableHolder,
           ],
         },
@@ -75,18 +71,18 @@ const AdminCertificatesPage = () => {
           },
           emptyLabel: t("Aucune cession acceptée."),
           filters: [
-            actionFilters.year,
-            actionFilters.holder,
-            actionFilters.period,
-            filters.nature,
+            filters.year,
+            filters.holder,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.status,
-            actionColumns.carbure_id,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity,
+            columns.status,
+            columns.carbure_id,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity,
             columns.liableHolder,
           ],
         },
@@ -99,18 +95,18 @@ const AdminCertificatesPage = () => {
           },
           emptyLabel: t("Aucune cession refusée."),
           filters: [
-            actionFilters.year,
-            actionFilters.holder,
-            actionFilters.period,
-            filters.nature,
+            filters.year,
+            filters.holder,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.status,
-            actionColumns.carbure_id,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity,
+            columns.status,
+            columns.carbure_id,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity,
             columns.liableHolder,
           ],
         },
@@ -124,18 +120,18 @@ const AdminCertificatesPage = () => {
           },
           emptyLabel: t("Aucun certificat n'a encore été entièrement cédé."),
           filters: [
-            actionFilters.year,
-            actionFilters.holder,
-            actionFilters.period,
-            filters.nature,
+            filters.year,
+            filters.holder,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.carbure_id,
-            actionColumns.holder,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity_available,
+            columns.carbure_id,
+            columns.holder,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity_available,
           ],
         },
       ]}

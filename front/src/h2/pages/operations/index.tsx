@@ -2,14 +2,10 @@ import { useTranslation } from "react-i18next"
 
 import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
 import { ActionsPage } from "traceability/components/actions-page"
-import { useActionColumns } from "traceability/hooks/action-columns"
-import { useActionFilters } from "traceability/hooks/use-action-filters"
 import { ActionSide, ActionStatus, ActionType } from "traceability/types"
 
 const OperationsPage = () => {
   const { t } = useTranslation()
-  const actionColumns = useActionColumns()
-  const actionFilters = useActionFilters()
   const { columns, filters, pageProps } = useCertificateOverrides()
 
   return (
@@ -27,19 +23,19 @@ const OperationsPage = () => {
           },
           emptyLabel: t("Aucune cession reçue."),
           filters: [
-            actionFilters.year,
-            actionFilters.sender,
-            actionFilters.period,
-            filters.nature,
+            filters.year,
+            filters.sender,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.status,
-            actionColumns.carbure_id,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity,
-            actionColumns.sender,
+            columns.status,
+            columns.carbure_id,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity,
+            columns.sender,
           ],
         },
         {
@@ -52,18 +48,18 @@ const OperationsPage = () => {
           },
           emptyLabel: t("Aucune cession envoyée."),
           filters: [
-            actionFilters.year,
+            filters.year,
             filters.liableHolder,
-            actionFilters.period,
-            filters.nature,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.status,
-            actionColumns.carbure_id,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity,
+            columns.status,
+            columns.carbure_id,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity,
             columns.liableHolder,
           ],
         },
@@ -76,18 +72,18 @@ const OperationsPage = () => {
           },
           emptyLabel: t("Aucune cession acceptée."),
           filters: [
-            actionFilters.year,
+            filters.year,
             filters.liableHolder,
-            actionFilters.period,
-            filters.nature,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.status,
-            actionColumns.carbure_id,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity,
+            columns.status,
+            columns.carbure_id,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity,
             columns.liableHolder,
           ],
         },
@@ -100,18 +96,18 @@ const OperationsPage = () => {
           },
           emptyLabel: t("Aucune cession refusée."),
           filters: [
-            actionFilters.year,
+            filters.year,
             filters.liableHolder,
-            actionFilters.period,
-            filters.nature,
+            filters.period,
+            filters.origin_material,
           ],
           columns: [
-            actionColumns.status,
-            actionColumns.carbure_id,
-            columns.nature,
-            actionColumns.period,
-            actionColumns.total_emissions,
-            actionColumns.quantity,
+            columns.status,
+            columns.carbure_id,
+            columns.previous_material,
+            columns.period,
+            columns.total_emissions,
+            columns.quantity,
             columns.liableHolder,
           ],
         },

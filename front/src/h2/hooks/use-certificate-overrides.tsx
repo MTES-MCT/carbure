@@ -15,7 +15,6 @@ import { useActionFilters } from "traceability/hooks/use-action-filters"
 import { type Action, ActionIndustry } from "traceability/types"
 import { formatUnitActionDecimal } from "traceability/utils/formatters"
 
-// Only the labels and cells that differ from the generic action columns.
 export function useCertificateOverrides() {
   const { t } = useTranslation()
   const actionColumns = useActionColumns()
@@ -24,12 +23,19 @@ export function useCertificateOverrides() {
   const portal = usePortal()
 
   const columns = {
+    ...actionColumns,
+    previous_material: {
+      ...actionColumns.previous_material,
+      header: t("Nature d'H2"),
+    },
+    liableHolder: {
+      ...actionColumns.holder,
+      header: t("Redevable"),
+    },
     availableStatus: {
       header: t("Statut"),
       cell: () => <Badge severity="success">{t("Disponible")}</Badge>,
     } satisfies ActionColumn,
-    nature: { ...actionColumns.previous_material, header: t("Nature d'H2") },
-    liableHolder: { ...actionColumns.holder, header: t("Redevable") },
     transfer: {
       header: t("Actions"),
       cell: (action: Action) => (
@@ -50,8 +56,15 @@ export function useCertificateOverrides() {
   }
 
   const filters = {
-    nature: { ...actionFilters.origin_material, label: t("Nature d'H2") },
-    liableHolder: { ...actionFilters.holder, label: t("Redevable") },
+    ...actionFilters,
+    origin_material: {
+      ...actionFilters.origin_material,
+      label: t("Nature d'H2"),
+    },
+    liableHolder: {
+      ...actionFilters.holder,
+      label: t("Redevable"),
+    },
   }
 
   const pageProps: Pick<
