@@ -18,8 +18,7 @@
     "translate-missing": "cd front; npm run translate-missing"
   },
   "engines": {
-    "node": "22",
-    "npm": "10"
+    "node": "24.x"
   },
   "cacheDirectories": [
     "front/node_modules"
