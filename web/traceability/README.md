@@ -20,6 +20,7 @@ Noyau partagé des **actions** (lots). Une filière ne duplique pas ce module : 
 - **L'entité connectée peut ne voir que ce qu'elle détient, ou que ce qu'elle a émis.** `side=recipient` garde les actions dont elle est le détenteur. `side=sender` garde celles dont elle détient le parent, sans celles dont elle est aussi le détenteur. Sans `side`, le périmètre du handler ne change pas. Toute autre valeur répond 400. L'admin n'envoie pas ce paramètre.
 - **La liste filtre par le nom du détenteur et par le nom de l'émetteur.** `recipient` garde les actions détenues par ces entités. `sender` garde celles dont le parent est détenu par ces entités, même si elles détiennent aussi la ligne. Les deux acceptent plusieurs noms. Le champ renvoyé sur l'action, et le tri, restent `holder`. Le parent embarque aussi son détenteur, pour afficher l'émetteur.
 - **La liste renvoie `total_quantity`.** Somme de `quantity` sur le queryset filtré, avant la page. Les valeurs sont additionnées telles quelles, sans conversion d’unité. Comme `quantity`, ce total est un décimal sérialisé en chaîne.
+- **La liste suit l'ordre du modèle : `working_date` décroissante, puis `id`.** Les dates les plus récentes arrivent en premier. `id` départage deux actions du même jour, dans l'ordre de création. Un `order_by` explicite remplace cet ordre.
 
 ## Modèle
 
@@ -54,7 +55,7 @@ Tout passe par `ActionIndustryHandler`, chargé via le query param `industry` (`
 | `excel_columns`                                           | Colonnes du template et mapping à l’import — voir [`docs/excel.md`](docs/excel.md)                                       |
 | `excel_import_serializer_class`                           | Validation d’import (surcharge filière)                                                                                  |
 | `action_creation_serializers`                             | Serializers de création associés aux types d'action ; ceux de la filière complètent ou remplacent les valeurs par défaut |
-| `action_status_authorizations`                           | Prédicats d'attribution par couple `(type d'action, statut)` ; la filière définit l'ensemble de ses règles                 |
+| `action_status_authorizations`                            | Prédicats d'attribution par couple `(type d'action, statut)` ; la filière définit l'ensemble de ses règles               |
 | `read_permission`, `write_permission`, `admin_permission` | Droits pour chaque endpoint. H2 surcharge `get_permissions` pour `create` et `status`                                    |
 | `scope_queryset`                                          | Filtre sur `industry`, puis détenteur ou parent. Si on est admin, on affiche toutes les données de la filière            |
 | `action_creation_flow`                                    | Liens de création déclarés par la filière                                                                                |

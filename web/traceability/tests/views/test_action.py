@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -68,6 +69,25 @@ class ActionViewsetQuerysetTest(TestCase):
         self.assertEqual(empty.status_code, status.HTTP_200_OK)
         self.assertEqual(Decimal(empty.data["total_quantity"]), Decimal("0"))
         self.assertEqual(empty.data["results"], [])
+
+    def test_list_orders_by_working_date_then_id(self):
+        self.own_action.working_date = date(2026, 3, 1)
+        self.own_action.save(update_fields=["working_date"])
+        self.child_of_own_action.working_date = date(2024, 1, 1)
+        self.child_of_own_action.save(update_fields=["working_date"])
+        same_day = ActionFactory.create(
+            holder=self.entity,
+            industry=Industry.H2,
+            working_date=date(2024, 1, 1),
+        )
+
+        response = self.client.get(self.list_url, self.base_params)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item["id"] for item in response.data["results"]],
+            [self.own_action.id, self.child_of_own_action.id, same_day.id],
+        )
 
     def test_list_includes_actions_held_or_whose_parent_is_held(self):
         response = self.client.get(self.list_url, self.base_params)

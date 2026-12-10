@@ -181,7 +181,7 @@ class Action(models.Model):
         db_table = "action"
         verbose_name = "Action"
         verbose_name_plural = "Actions"
-        ordering = ["id"]
+        ordering = ["-working_date", "id"]
         indexes = [
             # Years and date ordering always filter by industry and type.
             models.Index(fields=["industry", "type", "working_date"], name="action_industry_type_date"),
