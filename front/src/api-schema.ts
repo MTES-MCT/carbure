@@ -3518,6 +3518,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/traceability/actions/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Count each combination. One number per combination, in the same order. */
+        get: operations["traceability_actions_counts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/traceability/actions/filters/": {
         parameters: {
             query?: never;
@@ -3718,6 +3735,9 @@ export interface components {
             certificate_id: string;
             certificate_type: components["schemas"]["CertificateTypeEnum"];
             certificate_holder: string;
+        };
+        ActionCounts: {
+            counts: number[];
         };
         /**
          * @description Schema of the create body. The view validates with the type serializer.
@@ -16457,6 +16477,8 @@ export interface operations {
     traceability_actions_list: {
         parameters: {
             query: {
+                /** @description JSON list of filter objects, OR'd together. Each object accepts every list filter. The other query filters apply afterwards, even when a filter is also inside a combination. */
+                combinations?: string;
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 /**
@@ -16707,6 +16729,97 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    traceability_actions_counts_retrieve: {
+        parameters: {
+            query: {
+                /** @description JSON list of filter objects, OR'd together. Each object accepts every list filter. The other query filters apply afterwards, even when a filter is also inside a combination. */
+                combinations: string;
+                /** @description Authorised entity ID. */
+                entity_id: number;
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
+                industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
+                material?: string[];
+                /**
+                 * @description Ordering
+                 *
+                 *     * `carbure_id` - Carbure id
+                 *     * `-carbure_id` - Carbure id (décroissant)
+                 *     * `pos_id` - Pos id
+                 *     * `-pos_id` - Pos id (décroissant)
+                 *     * `holder` - Holder
+                 *     * `-holder` - Holder (décroissant)
+                 *     * `material` - Material
+                 *     * `-material` - Material (décroissant)
+                 *     * `quantity` - Quantity
+                 *     * `-quantity` - Quantity (décroissant)
+                 *     * `site` - Site
+                 *     * `-site` - Site (décroissant)
+                 *     * `shipping_distance` - Shipping distance
+                 *     * `-shipping_distance` - Shipping distance (décroissant)
+                 *     * `status` - Status
+                 *     * `-status` - Status (décroissant)
+                 *     * `working_date` - Working date
+                 *     * `-working_date` - Working date (décroissant)
+                 */
+                order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                origin_material?: string[];
+                period?: string[];
+                quantity_available?: boolean;
+                recipient?: string[];
+                /** @description A search term. */
+                search?: string;
+                sender?: string[];
+                /**
+                 * @description * `ROAD` - Transport routier
+                 *     * `PIPELINE` - Pipeline
+                 *     * `RAILROAD` - Rail
+                 *     * `SEA` - Transport maritime
+                 */
+                shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
+                /**
+                 * @description * `recipient` - recipient
+                 *     * `sender` - sender
+                 */
+                side?: PathsApiTraceabilityActionsGetParametersQuerySide;
+                site?: string[];
+                /**
+                 * @description * `CREATED` - CREATED
+                 *     * `PENDING` - PENDING
+                 *     * `ACCEPTED` - ACCEPTED
+                 *     * `REJECTED` - REJECTED
+                 *     * `BLOCKED` - BLOCKED
+                 *     * `DELETED` - DELETED
+                 */
+                status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
+                /**
+                 * @description * `CONSUME` - CONSUME
+                 *     * `VALORIZE` - VALORIZE
+                 *     * `TRANSFER` - TRANSFER
+                 */
+                type?: PathsApiTraceabilityActionsGetParametersQueryType[];
+                year?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionCounts"];
+                };
             };
         };
     };

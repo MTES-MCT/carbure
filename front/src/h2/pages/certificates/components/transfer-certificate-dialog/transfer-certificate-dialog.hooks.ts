@@ -7,7 +7,10 @@ import useEntity from "common/hooks/entity"
 import { useRoutes } from "common/hooks/routes"
 import { EntityPreview } from "common/types"
 import { createAction } from "traceability/api"
-import { QUERY_KEY } from "traceability/components/actions-page"
+import {
+  COUNTS_QUERY_KEY,
+  QUERY_KEY,
+} from "traceability/components/actions-page"
 import { Action, ActionStatus, ActionType } from "traceability/types"
 
 export type TransferCertificateForm = {
@@ -50,7 +53,7 @@ export function useTransferCertificateDialog(
     : CURRENT_YEAR
 
   const emission = useMutation(createAction, {
-    invalidates: [QUERY_KEY],
+    invalidates: [QUERY_KEY, COUNTS_QUERY_KEY],
     onSuccess: () => {
       notify(t("Le certificat de cession a bien été envoyé."), {
         variant: "success",

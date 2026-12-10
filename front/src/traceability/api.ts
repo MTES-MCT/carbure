@@ -1,5 +1,6 @@
 import { api } from "common/services/api-fetch"
 import { download } from "common/services/api"
+import { ActionCombination } from "traceability/hooks/action-combinations"
 import {
   ActionCreateRequest,
   ActionFilter,
@@ -21,9 +22,37 @@ export function getActionFilters(
     .then((res) => res.data ?? [])
 }
 
-export function getActions(industry: ActionIndustry, query: ActionQuery) {
+export function getActions(
+  industry: ActionIndustry,
+  query: ActionQuery,
+  combinations?: ActionCombination[]
+) {
   return api.GET("/traceability/actions/", {
-    params: { query: { ...query, industry } },
+    params: {
+      query: {
+        ...query,
+        industry,
+        ...(combinations ? { combinations: JSON.stringify(combinations) } : {}),
+      },
+    },
+  })
+}
+
+export function getActionCounts(
+  industry: ActionIndustry,
+  entityId: number,
+  combinations: ActionCombination[],
+  query: Partial<ActionQuery> = {}
+) {
+  return api.GET("/traceability/actions/counts/", {
+    params: {
+      query: {
+        ...query,
+        entity_id: entityId,
+        industry,
+        combinations: JSON.stringify(combinations),
+      },
+    },
   })
 }
 

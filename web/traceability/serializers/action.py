@@ -55,6 +55,10 @@ class ActionQuerySerializer(serializers.Serializer):
     industry = serializers.ChoiceField(choices=Industry.choices)
 
 
+class ActionCountsSerializer(serializers.Serializer):
+    counts = serializers.ListField(child=serializers.IntegerField(min_value=0))
+
+
 class ActionExcelUploadSerializer(serializers.Serializer):
     file = serializers.FileField()
 

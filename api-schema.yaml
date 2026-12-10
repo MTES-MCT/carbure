@@ -13730,6 +13730,13 @@ paths:
       description: Add a years action based on an action's working date.
       parameters:
         - in: query
+          name: combinations
+          schema:
+            type: string
+          description: JSON list of filter objects, OR'd together. Each object accepts
+            every list filter. The other query filters apply afterwards, even
+            when a filter is also inside a combination.
+        - in: query
           name: entity_id
           schema:
             type: integer
@@ -14146,6 +14153,238 @@ paths:
           description: No response body
         "404":
           description: No response body
+  /api/traceability/actions/counts/:
+    get:
+      operationId: traceability_actions_counts_retrieve
+      description: Count each combination. One number per combination, in the same order.
+      parameters:
+        - in: query
+          name: combinations
+          schema:
+            type: string
+          description: JSON list of filter objects, OR'd together. Each object accepts
+            every list filter. The other query filters apply afterwards, even
+            when a filter is also inside a combination.
+          required: true
+        - in: query
+          name: entity_id
+          schema:
+            type: integer
+          description: Authorised entity ID.
+          required: true
+        - in: query
+          name: industry
+          schema:
+            enum:
+              - H2
+              - SB
+            type: string
+            minLength: 1
+          description: |-
+            * `H2` - Hydrogène
+            * `SB` - Biomasse solide
+          required: true
+        - in: query
+          name: material
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: order_by
+          schema:
+            type: array
+            items:
+              type: string
+              enum:
+                - -carbure_id
+                - -holder
+                - -material
+                - -pos_id
+                - -quantity
+                - -shipping_distance
+                - -site
+                - -status
+                - -working_date
+                - carbure_id
+                - holder
+                - material
+                - pos_id
+                - quantity
+                - shipping_distance
+                - site
+                - status
+                - working_date
+          description: |-
+            Ordering
+
+            * `carbure_id` - Carbure id
+            * `-carbure_id` - Carbure id (décroissant)
+            * `pos_id` - Pos id
+            * `-pos_id` - Pos id (décroissant)
+            * `holder` - Holder
+            * `-holder` - Holder (décroissant)
+            * `material` - Material
+            * `-material` - Material (décroissant)
+            * `quantity` - Quantity
+            * `-quantity` - Quantity (décroissant)
+            * `site` - Site
+            * `-site` - Site (décroissant)
+            * `shipping_distance` - Shipping distance
+            * `-shipping_distance` - Shipping distance (décroissant)
+            * `status` - Status
+            * `-status` - Status (décroissant)
+            * `working_date` - Working date
+            * `-working_date` - Working date (décroissant)
+          explode: false
+          style: form
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - in: query
+          name: origin_material
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: period
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: quantity_available
+          schema:
+            type: boolean
+        - in: query
+          name: recipient
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - in: query
+          name: sender
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: shipping_method
+          schema:
+            type: array
+            items:
+              type: string
+              nullable: true
+              title: Mode de transport
+              enum:
+                - PIPELINE
+                - RAILROAD
+                - ROAD
+                - SEA
+          description: |-
+            * `ROAD` - Transport routier
+            * `PIPELINE` - Pipeline
+            * `RAILROAD` - Rail
+            * `SEA` - Transport maritime
+          explode: true
+          style: form
+        - in: query
+          name: side
+          schema:
+            type: string
+            enum:
+              - recipient
+              - sender
+          description: |-
+            * `recipient` - recipient
+            * `sender` - sender
+        - in: query
+          name: site
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+        - in: query
+          name: status
+          schema:
+            type: array
+            items:
+              type: string
+              enum:
+                - ACCEPTED
+                - BLOCKED
+                - CREATED
+                - DELETED
+                - PENDING
+                - REJECTED
+          description: |-
+            * `CREATED` - CREATED
+            * `PENDING` - PENDING
+            * `ACCEPTED` - ACCEPTED
+            * `REJECTED` - REJECTED
+            * `BLOCKED` - BLOCKED
+            * `DELETED` - DELETED
+          explode: true
+          style: form
+        - in: query
+          name: type
+          schema:
+            type: array
+            items:
+              type: string
+              title: Type d'action
+              enum:
+                - CONSUME
+                - TRANSFER
+                - VALORIZE
+          description: |-
+            * `CONSUME` - CONSUME
+            * `VALORIZE` - VALORIZE
+            * `TRANSFER` - TRANSFER
+          explode: true
+          style: form
+        - in: query
+          name: year
+          schema:
+            type: array
+            items:
+              type: string
+          explode: true
+          style: form
+      tags:
+        - traceability
+      security:
+        - cookieAuth: []
+        - basicAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionCounts"
+          description: ""
   /api/traceability/actions/filters/:
     get:
       operationId: traceability_actions_filters_retrieve
@@ -14985,6 +15224,16 @@ components:
         - certificate_id
         - certificate_type
         - id
+    ActionCounts:
+      type: object
+      properties:
+        counts:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+      required:
+        - counts
     ActionCreateRequestRequest:
       type: object
       description: >-
@@ -21030,8 +21279,8 @@ components:
           maxLength: 16
         name:
           type: string
-          maxLength: 128
           title: Nom
+          maxLength: 128
         description:
           type: string
           maxLength: 512

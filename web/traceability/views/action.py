@@ -5,7 +5,7 @@ from django.db.models import Sum
 from django.db.models.functions import Coalesce
 from django.utils.decorators import decorator_from_middleware, method_decorator
 from django.utils.translation import gettext_lazy as _
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -20,10 +20,11 @@ from traceability.filters import ActionFilter
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.middlewares import ActionHandlerMiddleware
 from traceability.models import Action, ActionStatus
-from traceability.serializers.action import ActionQuerySerializer, ActionSerializer
+from traceability.serializers.action import ActionCountsSerializer, ActionQuerySerializer, ActionSerializer
 from traceability.serializers.action_status import ActionStatusAuthorizationSerializer
 from traceability.serializers.creation import ActionCreateRequestSerializer
 from traceability.serializers.creation.authorization import ActionAuthorizationSerializer
+from traceability.services.combinations import count_combinations, match_any_combination, parse_combinations
 from traceability.services.delete import delete_action
 from traceability.views.mixins import ExcelImportActionMixin, ExcelTemplateActionMixin, YearsActionMixin
 
@@ -49,6 +50,18 @@ class ActionPagination(MetadataPageNumberPagination):
         return response_schema
 
 
+COMBINATIONS_PARAMETER = OpenApiParameter(
+    name="combinations",
+    type=str,
+    location=OpenApiParameter.QUERY,
+    required=False,
+    description=(
+        "JSON list of filter objects, OR'd together. Each object accepts every list filter. "
+        "The other query filters apply afterwards, even when a filter is also inside a combination."
+    ),
+)
+
+
 @extend_schema(
     parameters=[
         OpenApiParameter(
@@ -61,6 +74,7 @@ class ActionPagination(MetadataPageNumberPagination):
         ActionQuerySerializer,
     ]
 )
+@extend_schema_view(list=extend_schema(parameters=[COMBINATIONS_PARAMETER]))
 @method_decorator(decorator_from_middleware(ActionHandlerMiddleware), name="dispatch")
 class ActionViewset(
     YearsActionMixin,
@@ -88,6 +102,33 @@ class ActionViewset(
         if self.action == "status":
             return queryset.select_for_update()
         return queryset
+
+    def filter_queryset(self, queryset):
+        raw = self.request.query_params.get("combinations")
+        if raw:
+            queryset = match_any_combination(queryset, parse_combinations(raw), self.request)
+        return super().filter_queryset(queryset)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="combinations",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                description=COMBINATIONS_PARAMETER.description,
+            )
+        ],
+        filters=True,
+        responses={200: ActionCountsSerializer},
+        description="Count each combination. One number per combination, in the same order.",
+    )
+    @action(detail=False, methods=["get"], url_path="counts")
+    def counts(self, request):
+        combinations = parse_combinations(request.query_params.get("combinations"))
+        queryset = super().filter_queryset(self.get_queryset())
+        counts = count_combinations(queryset, combinations, request)
+        return Response(ActionCountsSerializer({"counts": counts}).data)
 
     def get_object(self):
         action = super().get_object()

@@ -12,7 +12,8 @@ import { Tabs } from "common/components/tabs2"
 import { FilterMultiSelect2 } from "common/molecules/filter-multiselect2"
 import { RecapQuantity } from "common/molecules/recap-quantity"
 
-import { getActionFilters, getActions } from "traceability/api"
+import { getActionCounts, getActionFilters, getActions } from "traceability/api"
+import { actionCombination } from "traceability/hooks/action-combinations"
 import {
   Action,
   ActionFilter,
@@ -34,6 +35,7 @@ import { SearchInput } from "common/components/inputs2"
 import { Pagination } from "common/components/pagination2"
 
 export const QUERY_KEY = "traceability-actions"
+export const COUNTS_QUERY_KEY = "traceability-action-counts"
 
 export type MainAction = {
   icon: FrIconClassName
@@ -120,6 +122,9 @@ export const ActionsPage = ({
   const { state, actions, query } = useActionQueryBuilder()
 
   const combinedQuery = useCombinedQuery(fixedQuery, actionTabs.query, query)
+  const combinations = useStableQuery(
+    (tabs ?? []).map((tab) => actionCombination(fixedQuery, tab.query))
+  )
 
   const { result, loading } = useQuery(getActions, {
     key: QUERY_KEY,
@@ -127,6 +132,13 @@ export const ActionsPage = ({
     // Only execute the query if there is an active tab to avoid fetching data for nothing.
     executeOnMount: !actionTabs.hasTabs || Boolean(actionTabs.activeTab),
   })
+
+  const { result: countsResult } = useQuery(getActionCounts, {
+    key: COUNTS_QUERY_KEY,
+    params: [industry, entity.id, combinations, query],
+    executeOnMount: combinations.length > 0,
+  })
+  const counts = countsResult?.data?.counts
 
   const getFilterOptions = useCallback(
     (filter: ActionFilter) => getActionFilters(filter, industry, combinedQuery),
@@ -168,7 +180,10 @@ export const ActionsPage = ({
           keepSearch
           sticky
           focus={actionTabs.activeTab?.key}
-          tabs={actionTabs.links ?? []}
+          tabs={(actionTabs.links ?? []).map((link, index) => ({
+            ...link,
+            count: counts?.[index],
+          }))}
         />
       )}
 

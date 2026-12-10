@@ -9,7 +9,10 @@ import { useMutation } from "common/hooks/async"
 import useEntity from "common/hooks/entity"
 
 import { deleteAction } from "traceability/api"
-import { QUERY_KEY } from "traceability/components/actions-page"
+import {
+  COUNTS_QUERY_KEY,
+  QUERY_KEY,
+} from "traceability/components/actions-page"
 import { Action, ActionStatus, ActionType } from "traceability/types"
 
 const DELETABLE_STATUSES: Set<ActionStatus> = new Set([
@@ -40,7 +43,7 @@ export const DeleteActionButton = ({ action }: DeleteActionButtonProps) => {
   const notifyError = useNotifyError()
 
   const deletion = useMutation(deleteAction, {
-    invalidates: [QUERY_KEY],
+    invalidates: [QUERY_KEY, COUNTS_QUERY_KEY],
     onSuccess: () => {
       notify(t("Le lot a bien été supprimé."), { variant: "success" })
       navigate({ search: location.search, hash: "#" })
