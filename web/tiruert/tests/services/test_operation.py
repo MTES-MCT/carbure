@@ -697,8 +697,8 @@ class OperationServiceCheckObjectivesComplianceTest(TestCase):
         self.assertEqual(mock_filter.call_args.args[0], {"entity_id": 1, "customs_category": ["CONV"]})
 
     @patch("tiruert.services.operation.ObjectiveService.calculate_target_for_specific_category")
-    def test_check_objectives_compliance_passes_when_no_target(self, mock_calculate_target):
-        """Should pass when target is None (no objective or already reached)."""
+    def test_check_objectives_compliance_passes_when_no_capped_objective(self, mock_calculate_target):
+        """Should skip the cap check when no capped objective applies."""
         mock_calculate_target.return_value = None
 
         mock_request = Mock()
