@@ -5,7 +5,7 @@ from django.db.models.functions import Cast, Coalesce, Substr
 from tiruert.models import (
     FossilFuel,
     FossilFuelCategory,
-    FossilFuelCategoryConsiderationRate,
+    FossilFuelConsiderationRate,
     MacFossilFuel,
     Objective,
     Operation,
@@ -27,11 +27,11 @@ class FossilFuelCategoryAdmin(admin.ModelAdmin):
     pass
 
 
-@admin.register(FossilFuelCategoryConsiderationRate)
-class FossilFuelCategoryConsiderationRateAdmin(admin.ModelAdmin):
-    list_display = ["category_fuel", "year", "consideration_rate_"]
-    search_fields = ["category_fuel__name"]
-    list_filter = ["year", "category_fuel"]
+@admin.register(FossilFuelConsiderationRate)
+class FossilFuelConsiderationRateAdmin(admin.ModelAdmin):
+    list_display = ["fuel", "year", "consideration_rate_"]
+    search_fields = ["fuel__label"]
+    list_filter = ["year", "fuel"]
     ordering = ["-year"]
 
     def consideration_rate_(self, obj):
