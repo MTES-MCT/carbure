@@ -1,10 +1,8 @@
 import { Badge } from "@codegouvfr/react-dsfr/Badge"
 import { useTranslation } from "react-i18next"
 
-import { Button } from "common/components/button2"
-import { usePortal } from "common/components/portal"
 import { Unit } from "common/types"
-import { TransferCertificateDialog } from "h2/pages/certificates/components/transfer-certificate-dialog"
+import { TransferCertificateButton } from "h2/components/transfer-certificate-dialog"
 import { ActionsPageProps } from "traceability/components/actions-page"
 import {
   ActionColumn,
@@ -12,7 +10,7 @@ import {
 } from "traceability/hooks/action-columns"
 import { useActionFields } from "traceability/hooks/action-fields"
 import { useActionFilters } from "traceability/hooks/use-action-filters"
-import { type Action, ActionIndustry } from "traceability/types"
+import { ActionIndustry } from "traceability/types"
 import { formatUnitActionDecimal } from "traceability/utils/formatters"
 
 export function useCertificateOverrides() {
@@ -20,7 +18,6 @@ export function useCertificateOverrides() {
   const actionColumns = useActionColumns()
   const actionFilters = useActionFilters()
   const fields = useActionFields()
-  const portal = usePortal()
 
   const columns = {
     ...actionColumns,
@@ -38,20 +35,7 @@ export function useCertificateOverrides() {
     } satisfies ActionColumn,
     transfer: {
       header: t("Actions"),
-      cell: (action: Action) => (
-        <Button
-          captive
-          title={t("Céder")}
-          priority="secondary"
-          iconId="ri-send-plane-line"
-          size="small"
-          onClick={() =>
-            portal((close) => (
-              <TransferCertificateDialog onClose={close} action={action} />
-            ))
-          }
-        />
-      ),
+      cell: (action) => <TransferCertificateButton action={action} />,
     } satisfies ActionColumn,
   }
 

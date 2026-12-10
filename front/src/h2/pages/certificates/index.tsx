@@ -1,15 +1,33 @@
 import { useTranslation } from "react-i18next"
 
+import { useRoutes } from "common/hooks/routes"
 import { compact } from "common/utils/collection"
+import { TransferCertificateButton } from "h2/components/transfer-certificate-dialog"
 import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
 import { useH2Permissions } from "h2/hooks/use-h2-permissions"
 import { ActionsPage } from "traceability/components/actions-page"
-import { ActionStatus, ActionType } from "traceability/types"
+import { Action, ActionStatus, ActionType } from "traceability/types"
 
 const CertificatesPage = () => {
   const { t } = useTranslation()
+  const routes = useRoutes()
   const { columns, filters, pageProps } = useCertificateOverrides()
   const { canValidateCertificates } = useH2Permissions()
+  const transferColumn = {
+    ...columns.transfer,
+    cell: (action: Action) => (
+      <TransferCertificateButton
+        action={action}
+        lotPath={
+          action.parent
+            ? routes
+                .HYDROGEN(new Date(action.parent.working_date).getFullYear())
+                .LOT(action.parent.id)
+            : undefined
+        }
+      />
+    ),
+  }
 
   return (
     <ActionsPage
@@ -33,7 +51,7 @@ const CertificatesPage = () => {
             columns.period,
             columns.total_emissions,
             columns.quantity_available,
-            canValidateCertificates && columns.transfer,
+            canValidateCertificates && transferColumn,
           ]),
         },
         {
