@@ -61,7 +61,8 @@ export function useConfirmRefusal() {
       />
     ) : null
 
-  const notice = (count: number) => <RejectedCertificatesNotice count={count} />
+  const notice = (count: number) =>
+    entity.canWrite() ? <RejectedCertificatesNotice count={count} /> : null
 
   return { column, renderDetailActions, notice }
 }
