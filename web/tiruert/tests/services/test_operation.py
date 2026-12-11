@@ -967,6 +967,10 @@ class OperationServiceCheckTeneurTargetBalanceTest(TestCase):
 
         self.assertIn("teneur", context.exception.detail)
 
+    def test_check_teneur_target_skips_zero_target(self):
+        """A zero target means there is no capped objective to enforce."""
+        self._check(target=0, teneur_to_add=self.teneur_mj)
+
 
 class OperationServiceProcessEP2LotsTest(TestCase):
     """Test OperationService.process_ep2_lots() split logic."""
