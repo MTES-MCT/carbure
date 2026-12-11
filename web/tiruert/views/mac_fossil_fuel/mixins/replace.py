@@ -11,7 +11,6 @@ from tiruert.filters.mac import MacFilter
 from tiruert.models import MacFossilFuel
 from tiruert.serializers import MacFossilFuelInputSerializer, MacFossilFuelSerializer
 from tiruert.services.declaration_period import DeclarationPeriodService
-from tiruert.services.mac_fossil_fuel import validate_liter_macs
 
 
 class ReplaceActionMixin:
@@ -54,7 +53,6 @@ class ReplaceActionMixin:
 
         with transaction.atomic():
             queryset = MacFossilFuel.objects.filter(operator=request.entity, year=year)
-            validate_liter_macs(queryset)
             queryset.delete()
             MacFossilFuel.objects.bulk_create(
                 [

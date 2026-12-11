@@ -9,7 +9,6 @@ from tiruert.services.balance import BalanceService
 from tiruert.services.declaration_period import DeclarationPeriodService
 from tiruert.services.elec_balance import ElecBalanceService
 from tiruert.services.energy import tco2_from_mj
-from tiruert.services.mac_fossil_fuel import validate_liter_macs
 from tiruert.services.teneur import GHG_REFERENCE_RED_II
 
 
@@ -19,14 +18,19 @@ class ObjectiveService:
         """
         Calculate the energy basis (from fossil fuels mac), used for all objectives calculations
         E_nt = ∑(Volume MaC x PCI relatif x Taux de prise en compte relatif)
+        Uses pci_kg for MACs with unit="kg" and pci_litre for MACs with unit="L"
         """
-        validate_liter_macs(mac_queryset)
         if year is None:
             year = DeclarationPeriodService.get_current_declaration_year()
 
         total_energy = mac_queryset.annotate(
             energy=models.F("volume")
-            * models.F("fuel__pci_litre")
+            * models.Case(
+                models.When(unit=MacFossilFuel.KG, then=models.F("fuel__pci_kg")),
+                models.When(unit=MacFossilFuel.L, then=models.F("fuel__pci_litre")),
+                default=models.F("fuel__pci_litre"),
+                output_field=models.FloatField(),
+            )
             * models.Case(
                 models.When(
                     fuel__fuel_category__consideration_rates__year=year,

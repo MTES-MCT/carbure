@@ -5,7 +5,6 @@ from tiruert.filters import MacFilter
 from tiruert.models import MacFossilFuel
 from tiruert.permissions import HasTiruertRightsObjectives, HasTiruertWriteRights
 from tiruert.serializers import MacFossilFuelSerializer
-from tiruert.services.mac_fossil_fuel import validate_liter_macs
 
 from .mixins import ExcelExportActionMixin, ReplaceActionMixin
 
@@ -23,5 +22,4 @@ class MacFossilFuelViewSet(ExcelExportActionMixin, ReplaceActionMixin, ListModel
 
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
-        validate_liter_macs(queryset)
         return queryset
