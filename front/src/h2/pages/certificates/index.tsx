@@ -4,15 +4,22 @@ import { useRoutes } from "common/hooks/routes"
 import { compact } from "common/utils/collection"
 import { TransferCertificateButton } from "h2/components/transfer-certificate-dialog"
 import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
+import { useConfirmRefusal } from "h2/hooks/use-confirm-refusal"
 import { useH2Permissions } from "h2/hooks/use-h2-permissions"
 import { ActionsPage } from "traceability/components/actions-page"
-import { Action, ActionStatus, ActionType } from "traceability/types"
+import {
+  Action,
+  ActionSide,
+  ActionStatus,
+  ActionType,
+} from "traceability/types"
 
 const CertificatesPage = () => {
   const { t } = useTranslation()
   const routes = useRoutes()
   const { columns, filters, pageProps } = useCertificateOverrides()
   const { canValidateCertificates } = useH2Permissions()
+  const confirmRefusal = useConfirmRefusal()
   const transferColumn = {
     ...columns.transfer,
     cell: (action: Action) => (
@@ -32,6 +39,7 @@ const CertificatesPage = () => {
   return (
     <ActionsPage
       {...pageProps}
+      renderDetailActions={confirmRefusal.renderDetailActions}
       listTitle={t("Certificats")}
       tabs={[
         {
@@ -108,7 +116,9 @@ const CertificatesPage = () => {
           query: {
             type: [ActionType.TRANSFER],
             status: [ActionStatus.REJECTED],
+            side: ActionSide.sender,
           },
+          notice: confirmRefusal.notice,
           emptyLabel: t("Aucune cession refusée."),
           filters: [
             filters.year,
@@ -124,6 +134,7 @@ const CertificatesPage = () => {
             columns.total_emissions,
             columns.quantity,
             columns.liableHolder,
+            confirmRefusal.column,
           ],
         },
         {

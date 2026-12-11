@@ -25,5 +25,11 @@ export function useActionStatusActions() {
       confirmDescription: t("Voulez-vous refuser ?"),
       successMessage: t("L'action a bien été refusée."),
     },
+    deleted: {
+      label: t("Supprimer"),
+      confirmTitle: t("Supprimer"),
+      confirmDescription: t("Voulez-vous supprimer ?"),
+      successMessage: t("L'action a bien été supprimée."),
+    },
   } satisfies Record<string, ActionStatusActionTexts>
 }

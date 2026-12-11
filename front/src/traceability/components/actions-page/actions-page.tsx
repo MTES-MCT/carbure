@@ -166,6 +166,8 @@ export const ActionsPage = ({
           normalizers={filterNormalizers}
         />
 
+        {count > 0 && actionTabs.activeTab?.notice?.(count)}
+
         {renderQuantityTotal && count ? (
           <RecapQuantity
             text={renderQuantityTotal(count, result?.data?.total_quantity)}

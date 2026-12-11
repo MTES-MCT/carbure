@@ -1,4 +1,4 @@
-import { Button } from "common/components/button2"
+import { Button, ButtonProps } from "common/components/button2"
 import { Confirm } from "common/components/dialog2"
 import { useNotify, useNotifyError } from "common/components/notifications"
 import { usePortal } from "common/components/portal"
@@ -21,7 +21,12 @@ const STATUS_BUTTON = {
   reject: {
     status: ActionStatus.REJECTED,
     icon: "ri-close-line",
-    priority: "secondary",
+    priority: "primary",
+  },
+  deleted: {
+    status: ActionStatus.DELETED,
+    icon: "ri-arrow-go-back-line",
+    priority: "primary",
   },
 } as const
 
@@ -38,6 +43,7 @@ export type ActionStatusButtonProps = Partial<ActionStatusActionTexts> & {
   confirm?: boolean
   // Icon button, for a table cell. A labeled button otherwise.
   iconOnly?: boolean
+  priority?: ButtonProps["priority"]
   onSuccess?: () => void
   canAssign?: (action: Action, entity: EntityManager) => boolean
 }
@@ -47,6 +53,7 @@ const ActionStatusButton = ({
   action,
   confirm = false,
   iconOnly = false,
+  priority,
   onSuccess,
   canAssign = canAssignActionStatus,
   ...texts
@@ -57,7 +64,8 @@ const ActionStatusButton = ({
   const notifyError = useNotifyError()
   const defaults = useActionStatusActions()[kind]
   const copy = { ...defaults, ...defined(texts) }
-  const { status, icon, priority } = STATUS_BUTTON[kind]
+  const { status, icon, priority: defaultPriority } = STATUS_BUTTON[kind]
+  const buttonPriority = priority ?? defaultPriority
 
   const mutation = useMutation(updateActionStatus, {
     invalidates: [QUERY_KEY],
@@ -81,9 +89,10 @@ const ActionStatusButton = ({
         description={copy.confirmDescription}
         confirm={copy.label}
         icon={icon}
-        variant={priority}
+        variant={buttonPriority}
         onConfirm={decide}
         onClose={close}
+        hideCancel
       />
     ))
   }
@@ -94,7 +103,7 @@ const ActionStatusButton = ({
       size={iconOnly ? "small" : undefined}
       title={iconOnly ? copy.label : undefined}
       iconId={icon}
-      priority={priority}
+      priority={buttonPriority}
       loading={mutation.loading}
       onClick={onClick}
     >
@@ -115,4 +124,8 @@ export const AcceptActionButton = (props: ActionStatusButtonProps) => (
 
 export const RejectActionButton = (props: ActionStatusButtonProps) => (
   <ActionStatusButton kind="reject" {...props} />
+)
+
+export const DeleteStatusButton = (props: ActionStatusButtonProps) => (
+  <ActionStatusButton kind="deleted" {...props} />
 )
