@@ -4,7 +4,7 @@ import { Navigate, useLocation, useParams } from "react-router"
 import { type ActionColumn } from "traceability/hooks/action-columns"
 import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
 import { useStableQuery } from "traceability/hooks/use-stable-query"
-import { ActionQuery } from "traceability/types"
+import { Action, ActionQuery } from "traceability/types"
 
 export type ActionTab = {
   key: string
@@ -18,6 +18,8 @@ export type ActionTab = {
   emptyLabel?: string
   // Rendered above the list when this tab has rows. Receives that list count.
   notice?: (count: number) => ReactNode
+  // Replaces the page detail actions while this tab is open.
+  renderDetailActions?: (action: Action) => ReactNode
 }
 
 const EMPTY_QUERY: Partial<ActionQuery> = {}

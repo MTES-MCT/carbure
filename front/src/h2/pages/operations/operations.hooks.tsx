@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Row } from "common/components/scaffold"
 import useEntity, { EntityManager } from "common/hooks/entity"
+import { useCancelTransfer } from "h2/hooks/use-cancel-transfer"
 import { useConfirmRefusal } from "h2/hooks/use-confirm-refusal"
 import {
   AcceptActionButton,
@@ -28,6 +29,7 @@ export function useOperationsActions() {
   const entity = useEntity()
   const actions = useActionStatusActions()
   const confirmRefusal = useConfirmRefusal()
+  const cancelTransfer = useCancelTransfer()
 
   const closeDetail = () => navigate({ search: location.search, hash: "#" })
 
@@ -68,33 +70,32 @@ export function useOperationsActions() {
     ),
   } satisfies ActionColumn
 
-  const renderDetailActions = (action: Action) => {
-    if (entity.canWrite() && canDecideCertificate(action, entity)) {
-      return (
-        <>
-          <AcceptActionButton
-            action={action}
-            onSuccess={closeDetail}
-            canAssign={canDecideCertificate}
-            {...accept}
-          />
-          <RejectActionButton
-            action={action}
-            onSuccess={closeDetail}
-            canAssign={canDecideCertificate}
-            priority="secondary"
-            {...reject}
-          />
-        </>
-      )
-    }
-    return confirmRefusal.renderDetailActions(action)
-  }
+  const renderReceivedDetail = (action: Action) =>
+    entity.canWrite() && canDecideCertificate(action, entity) ? (
+      <>
+        <AcceptActionButton
+          action={action}
+          onSuccess={closeDetail}
+          canAssign={canDecideCertificate}
+          {...accept}
+        />
+        <RejectActionButton
+          action={action}
+          onSuccess={closeDetail}
+          canAssign={canDecideCertificate}
+          priority="secondary"
+          {...reject}
+        />
+      </>
+    ) : null
 
   return {
     decisionColumn,
+    renderReceivedDetail,
+    sentColumn: cancelTransfer.column,
+    renderSentDetail: cancelTransfer.renderDetailActions,
     rejectedColumn: confirmRefusal.column,
+    renderRejectedDetail: confirmRefusal.renderDetailActions,
     notice: confirmRefusal.notice,
-    renderDetailActions,
   }
 }

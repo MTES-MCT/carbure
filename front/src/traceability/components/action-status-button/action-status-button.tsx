@@ -1,5 +1,6 @@
 import { Button, ButtonProps } from "common/components/button2"
 import { Confirm } from "common/components/dialog2"
+import { IconName } from "common/components/icon"
 import { useNotify, useNotifyError } from "common/components/notifications"
 import { usePortal } from "common/components/portal"
 import { useMutation } from "common/hooks/async"
@@ -43,6 +44,8 @@ export type ActionStatusButtonProps = Partial<ActionStatusActionTexts> & {
   confirm?: boolean
   // Icon button, for a table cell. A labeled button otherwise.
   iconOnly?: boolean
+  // Replaces the icon of this status. The confirm dialog uses the same one.
+  icon?: IconName
   priority?: ButtonProps["priority"]
   onSuccess?: () => void
   canAssign?: (action: Action, entity: EntityManager) => boolean
@@ -53,6 +56,7 @@ const ActionStatusButton = ({
   action,
   confirm = false,
   iconOnly = false,
+  icon,
   priority,
   onSuccess,
   canAssign = canAssignActionStatus,
@@ -64,7 +68,12 @@ const ActionStatusButton = ({
   const notifyError = useNotifyError()
   const defaults = useActionStatusActions()[kind]
   const copy = { ...defaults, ...defined(texts) }
-  const { status, icon, priority: defaultPriority } = STATUS_BUTTON[kind]
+  const {
+    status,
+    icon: defaultIcon,
+    priority: defaultPriority,
+  } = STATUS_BUTTON[kind]
+  const buttonIcon = icon ?? defaultIcon
   const buttonPriority = priority ?? defaultPriority
 
   const mutation = useMutation(updateActionStatus, {
@@ -88,7 +97,7 @@ const ActionStatusButton = ({
         title={copy.confirmTitle}
         description={copy.confirmDescription}
         confirm={copy.label}
-        icon={icon}
+        icon={buttonIcon}
         variant={buttonPriority}
         onConfirm={decide}
         onClose={close}
@@ -102,7 +111,7 @@ const ActionStatusButton = ({
       captive={iconOnly}
       size={iconOnly ? "small" : undefined}
       title={iconOnly ? copy.label : undefined}
-      iconId={icon}
+      iconId={buttonIcon}
       priority={buttonPriority}
       loading={mutation.loading}
       onClick={onClick}

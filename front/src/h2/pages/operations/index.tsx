@@ -8,13 +8,19 @@ import { ActionSide, ActionStatus, ActionType } from "traceability/types"
 const OperationsPage = () => {
   const { t } = useTranslation()
   const { columns, filters, pageProps } = useCertificateOverrides()
-  const { decisionColumn, rejectedColumn, notice, renderDetailActions } =
-    useOperationsActions()
+  const {
+    decisionColumn,
+    renderReceivedDetail,
+    sentColumn,
+    renderSentDetail,
+    rejectedColumn,
+    renderRejectedDetail,
+    notice,
+  } = useOperationsActions()
 
   return (
     <ActionsPage
       {...pageProps}
-      renderDetailActions={renderDetailActions}
       listTitle={t("Opérations H2")}
       tabs={[
         {
@@ -25,6 +31,7 @@ const OperationsPage = () => {
             status: [ActionStatus.PENDING],
             side: ActionSide.recipient,
           },
+          renderDetailActions: renderReceivedDetail,
           emptyLabel: t("Aucune cession reçue."),
           filters: [
             filters.year,
@@ -51,6 +58,7 @@ const OperationsPage = () => {
             status: [ActionStatus.PENDING],
             side: ActionSide.sender,
           },
+          renderDetailActions: renderSentDetail,
           emptyLabel: t("Aucune cession envoyée."),
           filters: [
             filters.year,
@@ -66,6 +74,7 @@ const OperationsPage = () => {
             columns.total_emissions,
             columns.quantity,
             columns.liableHolder,
+            sentColumn,
           ],
         },
         {
@@ -102,6 +111,7 @@ const OperationsPage = () => {
             side: ActionSide.sender,
           },
           notice: notice,
+          renderDetailActions: renderRejectedDetail,
           emptyLabel: t("Aucune cession refusée."),
           filters: [
             filters.year,

@@ -224,7 +224,9 @@ export const ActionsPage = ({
             <ActionModal
               title={detailTitle}
               fieldsets={fieldsets}
-              renderDetailActions={renderDetailActions}
+              renderDetailActions={
+                actionTabs.activeTab?.renderDetailActions ?? renderDetailActions
+              }
               industry={industry}
             />
           }
