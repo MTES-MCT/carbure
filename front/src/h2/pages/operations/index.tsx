@@ -1,14 +1,15 @@
 import { useTranslation } from "react-i18next"
 
 import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
-import { useCertificateStatusActions } from "h2/pages/operations/operations.hooks"
+import { useOperationsActions } from "h2/pages/operations/operations.hooks"
 import { ActionsPage } from "traceability/components/actions-page"
 import { ActionSide, ActionStatus, ActionType } from "traceability/types"
 
 const OperationsPage = () => {
   const { t } = useTranslation()
   const { columns, filters, pageProps } = useCertificateOverrides()
-  const { decisionColumn, renderDetailActions } = useCertificateStatusActions()
+  const { decisionColumn, rejectedColumn, notice, renderDetailActions } =
+    useOperationsActions()
 
   return (
     <ActionsPage
@@ -73,6 +74,7 @@ const OperationsPage = () => {
           query: {
             type: [ActionType.TRANSFER],
             status: [ActionStatus.ACCEPTED],
+            side: ActionSide.sender,
           },
           emptyLabel: t("Aucune cession acceptée."),
           filters: [
@@ -97,7 +99,9 @@ const OperationsPage = () => {
           query: {
             type: [ActionType.TRANSFER],
             status: [ActionStatus.REJECTED],
+            side: ActionSide.sender,
           },
+          notice: notice,
           emptyLabel: t("Aucune cession refusée."),
           filters: [
             filters.year,
@@ -113,6 +117,7 @@ const OperationsPage = () => {
             columns.total_emissions,
             columns.quantity,
             columns.liableHolder,
+            rejectedColumn,
           ],
         },
       ]}

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Row } from "common/components/scaffold"
 import useEntity, { EntityManager } from "common/hooks/entity"
+import { useConfirmRefusal } from "h2/hooks/use-confirm-refusal"
 import {
   AcceptActionButton,
   RejectActionButton,
@@ -20,12 +21,13 @@ function canDecideCertificate(action: Action, entity: EntityManager) {
   )
 }
 
-export function useCertificateStatusActions() {
+export function useOperationsActions() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const entity = useEntity()
   const actions = useActionStatusActions()
+  const confirmRefusal = useConfirmRefusal()
 
   const closeDetail = () => navigate({ search: location.search, hash: "#" })
 
@@ -59,29 +61,40 @@ export function useCertificateStatusActions() {
           confirm
           iconOnly
           canAssign={canDecideCertificate}
+          priority="secondary"
           {...reject}
         />
       </Row>
     ),
   } satisfies ActionColumn
 
-  const renderDetailActions = (action: Action) =>
-    entity.canWrite() && canDecideCertificate(action, entity) ? (
-      <>
-        <AcceptActionButton
-          action={action}
-          onSuccess={closeDetail}
-          canAssign={canDecideCertificate}
-          {...accept}
-        />
-        <RejectActionButton
-          action={action}
-          onSuccess={closeDetail}
-          canAssign={canDecideCertificate}
-          {...reject}
-        />
-      </>
-    ) : null
+  const renderDetailActions = (action: Action) => {
+    if (entity.canWrite() && canDecideCertificate(action, entity)) {
+      return (
+        <>
+          <AcceptActionButton
+            action={action}
+            onSuccess={closeDetail}
+            canAssign={canDecideCertificate}
+            {...accept}
+          />
+          <RejectActionButton
+            action={action}
+            onSuccess={closeDetail}
+            canAssign={canDecideCertificate}
+            priority="secondary"
+            {...reject}
+          />
+        </>
+      )
+    }
+    return confirmRefusal.renderDetailActions(action)
+  }
 
-  return { decisionColumn, renderDetailActions }
+  return {
+    decisionColumn,
+    rejectedColumn: confirmRefusal.column,
+    notice: confirmRefusal.notice,
+    renderDetailActions,
+  }
 }

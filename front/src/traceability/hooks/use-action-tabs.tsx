@@ -1,3 +1,4 @@
+import { ReactNode } from "react"
 import { Navigate, useLocation, useParams } from "react-router"
 
 import { type ActionColumn } from "traceability/hooks/action-columns"
@@ -15,6 +16,8 @@ export type ActionTab = {
   filters?: ActionFilterDisplay[]
   // Shown instead of the table when this tab has no row and no search or filter.
   emptyLabel?: string
+  // Rendered above the list when this tab has rows. Receives that list count.
+  notice?: (count: number) => ReactNode
 }
 
 const EMPTY_QUERY: Partial<ActionQuery> = {}

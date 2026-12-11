@@ -1,5 +1,5 @@
 import h2.handlers.lookups as lookups
-from h2.handlers.authorization import can_transfer, is_h2_admin, is_hrs_holder, is_liable_holder
+from h2.handlers.authorization import can_transfer, is_h2_admin, is_hrs_holder, is_liable_holder, is_transfer_emitter
 from h2.permissions import (
     HasH2AdminRights,
     HasHRSRights,
@@ -36,6 +36,7 @@ class H2ActionHandler(ActionIndustryHandler):
         (Action.TRANSFER, ActionStatus.PENDING): can_transfer,
         (Action.TRANSFER, ActionStatus.ACCEPTED): is_liable_holder,
         (Action.TRANSFER, ActionStatus.REJECTED): is_liable_holder,
+        (Action.TRANSFER, ActionStatus.DELETED): is_transfer_emitter,
     }
 
     lookups = lookups

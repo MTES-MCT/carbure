@@ -100,3 +100,18 @@ class H2ActionCreationTest(SimpleTestCase):
         self.assertFalse(self.handler.can_assign_status(other, Action.TRANSFER, ActionStatus.ACCEPTED, other, volume))
         self.assertFalse(self.handler.can_create_action(Action.TRANSFER, ActionStatus.PENDING, parent=pending))
         self.assertFalse(self.handler.can_create_action(Action.CONSUME, ActionStatus.CREATED, parent=volume))
+
+    def test_the_emitter_can_confirm_a_rejected_transfer(self):
+        station = Entity(id=1, entity_type=Entity.HRS)
+        liable = Entity(id=2, entity_type=Entity.OPERATOR, is_tiruert_liable=True)
+        recipient = Entity(id=3, entity_type=Entity.OPERATOR, is_tiruert_liable=True)
+        certificate = SimpleNamespace(type=Action.VALORIZE, status=ActionStatus.CREATED, holder=station)
+        accepted = SimpleNamespace(type=Action.TRANSFER, status=ActionStatus.ACCEPTED, holder=liable)
+
+        self.assertTrue(
+            self.handler.can_assign_status(station, Action.TRANSFER, ActionStatus.DELETED, recipient, certificate)
+        )
+        self.assertTrue(self.handler.can_assign_status(liable, Action.TRANSFER, ActionStatus.DELETED, recipient, accepted))
+        self.assertFalse(
+            self.handler.can_assign_status(recipient, Action.TRANSFER, ActionStatus.DELETED, recipient, certificate)
+        )
