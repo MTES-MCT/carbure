@@ -112,7 +112,7 @@ class MacFossilFuelImportTest(TestCase):
         self.assertEqual(result.year, 2026)
         macs = list(MacFossilFuel.all_objects.all())
         self.assertCountEqual(
-            [(mac.unit, mac.volume, mac.fuel.label) for mac in macs], [("L", 375, "B30"), ("kg", 4, "B30")]
+            [(mac.unit, mac.volume, mac.fuel.label) for mac in macs], [("L", 375, "B30"), ("kg", 400, "B30")]
         )
         self.assertTrue(all(mac.operator_id == self.operator.pk and mac.unknown_siren == "" for mac in macs))
         self.operator.refresh_from_db()
@@ -327,7 +327,7 @@ class MacFossilFuelImportTest(TestCase):
             output = StringIO()
             call_command("import_fossil_fuel_mac", str(path), dry_run=True, stdout=output)
             self.assertIn("2026", output.getvalue())
-            self.assertIn("2 MAC IRICC-eligible", output.getvalue())
+            self.assertIn("1 MAC IRICC-eligible", output.getvalue())
             self.assertIn("1 MAC IRICC-eligible avec SIREN inconnu", output.getvalue())
             self.assertEqual(MacFossilFuel.all_objects.get(pk=old.pk).volume, 500)
             call_command("import_fossil_fuel_mac", str(path), stdout=StringIO())

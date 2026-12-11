@@ -84,6 +84,7 @@ class MacFossilFuelImportService:
                         volume *= 100
                         unit = "L"
                     elif unit == "DTN":
+                        volume *= 100
                         unit = "kg"
                     else:
                         raise ValueError(f"Unité non prise en charge : {unit!r}.")
