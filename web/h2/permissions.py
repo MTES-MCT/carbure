@@ -21,3 +21,10 @@ HasTiruertLiableWriteRights = UserRightsFactory(
 )
 
 HasH2AdminRights = AdminRightsFactory(allow_external=[ExternalAdminRights.H2])
+
+
+def is_tiruert_liable(entity):
+    return entity.is_tiruert_liable
+
+
+HasTiruertLiableRights = UserRightsFactory(check=is_tiruert_liable)

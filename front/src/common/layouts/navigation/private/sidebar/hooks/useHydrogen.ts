@@ -8,7 +8,7 @@ export const useHydrogen = () => {
   const { t } = useTranslation()
   const routes = useRoutes()
   const h2Routes = routes.HYDROGEN()
-  const { isHRS } = useEntity()
+  const { isHRS, is_tiruert_liable: isLiable } = useEntity()
   const { canAccessAdmin } = useH2Permissions()
 
   const baseMenu: Record<"lot" | "certificate" | "station", MenuItem> = {
@@ -42,6 +42,24 @@ export const useHydrogen = () => {
       title: t("Hydrogène"),
       condition: isHRS,
       children: [baseMenu.lot, baseMenu.certificate],
+    },
+    {
+      title: t("Hydrogène"),
+      condition: isLiable && !isHRS,
+      children: [
+        {
+          path: h2Routes.BALANCE,
+          title: t("Solde H2"),
+          icon: "ri-safe-2-line",
+          iconActive: "ri-safe-2-fill",
+        },
+        {
+          path: h2Routes.OPERATIONS,
+          title: t("Opérations H2"),
+          icon: "ri-arrow-left-right-line",
+          iconActive: "ri-arrow-left-right-fill",
+        },
+      ],
     },
   ]
 

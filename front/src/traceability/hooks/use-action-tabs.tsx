@@ -1,12 +1,20 @@
 import { Navigate, useLocation, useParams } from "react-router"
 
-import { ActionQuery } from "traceability/types"
+import { type ActionColumn } from "traceability/hooks/action-columns"
+import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
 import { useStableQuery } from "traceability/hooks/use-stable-query"
+import { ActionQuery } from "traceability/types"
 
 export type ActionTab = {
   key: string
   label: string
   query?: Partial<ActionQuery>
+  // Added after the page columns, on this tab only.
+  columns?: ActionColumn[]
+  // Replaces the page filters on this tab only.
+  filters?: ActionFilterDisplay[]
+  // Shown instead of the table when this tab has no row and no search or filter.
+  emptyLabel?: string
 }
 
 const EMPTY_QUERY: Partial<ActionQuery> = {}

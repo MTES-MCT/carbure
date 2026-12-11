@@ -78,7 +78,7 @@ def _at_root(queryset: QuerySet[Action], groups: Iterable[str]):
     cte = _chain_cte(queryset, groups)
     if cte is None:
         return None, None
-    # Meta.ordering is `id`, which is not a column of this CTE.
+    # Default ordering is not a column of this CTE.
     rows = cte.queryset().filter(next_parent_id__isnull=True).order_by()
     return cte, rows
 
@@ -139,7 +139,7 @@ def _descendant_ids(root_ids: list[int]) -> list[int]:
         return start.union(children, all=True)
 
     cte = CTE.recursive(walk, name="descendants")
-    # Meta.ordering is `id`, which is not a column of this CTE.
+    # Default ordering is not a column of this CTE.
     rows = cte.queryset().order_by()
     return list(with_cte(cte, select=rows).values_list("action_id", flat=True))
 
