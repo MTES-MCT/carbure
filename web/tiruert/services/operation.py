@@ -212,8 +212,8 @@ class OperationService:
         """
         # 1. Get the target for the customs category
         target = ObjectiveService.calculate_target_for_specific_category(customs_category, request.entity.id)
-        # Case for reach objective and no objective, no need to do this check compliance
-        if target is None:
+        # A missing or zero target means there is no capped objective to enforce.
+        if target is None or target == 0:
             return
 
         # 2. Calculate the balance for the requested customs category (all biofuels combined)
