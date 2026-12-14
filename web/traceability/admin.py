@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 
 from core.models import StoredFile
 from traceability.exceptions import NoEligibleActionError
-from traceability.models import Action, ActionStatus, Material, MaterialTag
+from traceability.models import Action, ActionStatus, Material, MaterialGhgDefault, MaterialTag
 from traceability.services.refuse import refuse
 from traceability.services.valorize import valorize
 
@@ -58,6 +58,29 @@ class MaterialAdmin(admin.ModelAdmin):
     search_fields = ("code", "name")
     list_select_related = ("classification",)
     inlines = (MaterialTagInline,)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(MaterialGhgDefault)
+class MaterialGhgDefaultAdmin(admin.ModelAdmin):
+    list_display = ["red_code", "distance_min", "distance_max", "eec", "ep", "etd", "eu", "total"]
+    fields = list_display
+    readonly_fields = list_display
+    search_fields = ["red_material__code"]
+    list_select_related = ["red_material"]
+    ordering = ["red_material__code", "distance_min"]
+
+    @admin.display(description="Matière RED", ordering="red_material__code")
+    def red_code(self, obj):
+        return obj.red_material.code
 
     def has_add_permission(self, request):
         return False
