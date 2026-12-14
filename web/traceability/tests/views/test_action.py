@@ -248,21 +248,23 @@ class ActionViewsetQuerysetTest(TestCase):
     def test_material_category_is_a_string_and_filters_by_category(self):
         first = Classification.objects.create(group="", category="Bois", subcategory="")
         second = Classification.objects.create(group="B", category="Bois", subcategory="Deux")
+        third = Classification.objects.create(group="B", category="Paille", subcategory="Trois")
         self.own_action.material.classification = first
         self.own_action.material.save(update_fields=["classification"])
         other_material = MaterialFactory(classification=second)
-        ActionFactory.create(holder=self.entity, industry=Industry.H2, material=other_material)
+        other = ActionFactory.create(holder=self.entity, industry=Industry.H2, material=other_material)
+        ActionFactory.create(holder=self.entity, industry=Industry.H2, material=MaterialFactory(classification=third))
         matching = ActionFactory.create(holder=self.entity, industry=Industry.H2, material=self.own_action.material)
         unclassified = ActionFactory.create(holder=self.entity, industry=Industry.H2)
 
         response = self.client.get(self.list_url, {**self.base_params, "category": "Bois"})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertCountEqual([row["id"] for row in response.data["results"]], [self.own_action.id, matching.id])
+        self.assertCountEqual([row["id"] for row in response.data["results"]], [self.own_action.id, other.id, matching.id])
         self.assertTrue(all(row["material"]["category"] == "Bois" for row in response.data["results"]))
 
         options = self.client.get(reverse("traceability-action-filters"), {**self.base_params, "filter": "category"})
         self.assertEqual(options.status_code, status.HTTP_200_OK)
-        self.assertEqual(options.data, ["Bois"])
+        self.assertEqual(options.data, ["Bois", "Paille"])
 
         response = self.client.get(self.list_url, {**self.base_params, "search": unclassified.pos_id})
         self.assertIsNone(response.data["results"][0]["material"]["category"])
