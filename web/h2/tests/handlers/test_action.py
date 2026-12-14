@@ -31,7 +31,7 @@ class H2ActionHandlerPermissionTest(TestCase, PermissionTestMixin):
                     [HasHRSWriteRights()],
                 ),
                 (
-                    ["create", "status"],
+                    ["create", "status", "bulk_status"],
                     [(HasHRSWriteRights | HasTiruertLiableWriteRights)()],
                 ),
             ],

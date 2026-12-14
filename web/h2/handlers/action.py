@@ -109,6 +109,6 @@ class H2ActionHandler(ActionIndustryHandler):
 
     @classmethod
     def get_permissions(cls, action: str):
-        if action in ("create", "status"):
+        if action in ("create", "status", "bulk_status"):
             return [(HasHRSWriteRights | HasTiruertLiableWriteRights)()]
         return super().get_permissions(action)

@@ -61,6 +61,8 @@ ActionStatus.can_transition(ActionStatus.PENDING, ActionStatus.ACCEPTED)  # True
 
 `action_creation_flow` sert à créer une nouvelle action. Passer une action existante de `PENDING` à `ACCEPTED` conserve la même action et ajoute une entrée à son historique de statuts.
 
+Plusieurs actions de la page changent de statut ensemble via `POST /traceability/actions/status/`. Le corps envoie `ids` et `status`. Chaque action reçoit les deux contrôles ci-dessus. Si l'une est refusée, aucune n'est modifiée.
+
 ## Permettre la création par l'API
 
 Le flow et l'autorisation ne suffisent pas : le type doit aussi avoir un serializer de création, qui hérite d'[`ActionCreationSerializer`](../serializers/creation/serializer.py). La base fournit ceux de `CONSUME` et de `TRANSFER` :
@@ -74,7 +76,7 @@ action_creation_serializers = {
 
 La filière peut ajouter ou remplacer des serializers ; les autres entrées de base restent disponibles. Actuellement, `VALORIZE` n'a pas de serializer de création, même si son lien figure dans le flow H2. [`TransferSerializer`](../serializers/transfer.py) n'accepte que `quantity` : il date le transfert au jour de la création et laisse `pos_id` vide.
 
-Les endpoints d'écriture utilisent `write_permission`. H2 surcharge `get_permissions` pour `create` et `status` : `HasHRSWriteRights | HasTiruertLiableWriteRights`. L'import et la suppression restent `HasHRSWriteRights`. Autoriser `is_h2_admin` dans les règles ne donne donc pas, à lui seul, accès à la création aux administrateurs. Une cession `TRANSFER` en `PENDING` est ouverte par la station qui détient le parent, ou par le redevable qui détient ce parent, vers un autre redevable (`can_transfer`). Elle passe à `ACCEPTED` ou `REJECTED` seulement si l'acteur est le détenteur et qu'il est redevable (`is_liable_holder`). L'émetteur, station ou redevable, peut passer une cession en `DELETED` (`is_transfer_emitter`) : la quantité du parent redevient disponible. La règle ne voit pas le statut de départ, donc cela couvre une cession `REJECTED` et une cession encore `PENDING`. L'écran propose la confirmation d'un refus, et l'annulation d'un envoi encore en attente. La lecture H2 inclut les stations et ces redevables : sans ce droit, le queryset scopé répond 404 avant l'autorisation.
+Les endpoints d'écriture utilisent `write_permission`. H2 surcharge `get_permissions` pour `create`, `status` et `bulk_status` : `HasHRSWriteRights | HasTiruertLiableWriteRights`. L'import et la suppression restent `HasHRSWriteRights`. Autoriser `is_h2_admin` dans les règles ne donne donc pas, à lui seul, accès à la création aux administrateurs. Une cession `TRANSFER` en `PENDING` est ouverte par la station qui détient le parent, ou par le redevable qui détient ce parent, vers un autre redevable (`can_transfer`). Elle passe à `ACCEPTED` ou `REJECTED` seulement si l'acteur est le détenteur et qu'il est redevable (`is_liable_holder`). L'émetteur, station ou redevable, peut passer une cession en `DELETED` (`is_transfer_emitter`) : la quantité du parent redevient disponible. La règle ne voit pas le statut de départ, donc cela couvre une cession `REJECTED` et une cession encore `PENDING`. L'écran propose la confirmation d'un refus, et l'annulation d'un envoi encore en attente. La lecture H2 inclut les stations et ces redevables : sans ce droit, le queryset scopé répond 404 avant l'autorisation.
 
 ### La matrice est toujours validée
 
