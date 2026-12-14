@@ -159,6 +159,18 @@ class BiomethaneDigestateStorageViewsTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_list_empty_digestate_storage_forbidden_for_dreal(self):
+        """A DREAL cannot bypass object permissions when the target has no storages."""
+        dreal = Entity.objects.create(name="Test DREAL", entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=dreal, right=ExternalAdminRights.DREAL)
+        setup_current_user(self, "dreal@carbure.local", "DREAL", "gogogo", [(dreal, "ADMIN")])
+
+        response = self.client.get(
+            self.digestate_storage_url, {"entity_id": dreal.id, "producer_id": self.producer_entity.id}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
     def test_list_digestate_storage_with_dreal_and_producer_id(self):
         """Test DREAL can access digestate storage filtered by producer_id."""
         department = Department.objects.create(code_dept="13", name="Bouches-du-Rhône")

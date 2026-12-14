@@ -157,7 +157,7 @@ def update_many(request):
 
     # save everything in the database in one single transaction
     if not dry_run:
-        background_bulk_scoring(updated_lots, prefetched_data)
+        background_bulk_scoring(updated_lots)
 
         with transaction.atomic():
             bulk_update_traceability_nodes(updated_nodes)

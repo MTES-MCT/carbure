@@ -182,7 +182,10 @@ WSGI_APPLICATION = "carbure.wsgi.application"
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 # replace Scalingo's DATABASE_URL options
-os.environ["DATABASE_URL"] = os.environ["DATABASE_URL"].replace("useSSL=true&verifyServerCertificate=false", "ssl=true")
+os.environ["DATABASE_URL"] = os.environ["DATABASE_URL"].replace(
+    "useSSL=true&verifyServerCertificate=false",
+    "ssl_mode=REQUIRED",
+)
 
 # Load db setup from DATABASE_URL env variable
 DATABASES = {"default": env.db()}

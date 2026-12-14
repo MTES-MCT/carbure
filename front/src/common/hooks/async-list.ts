@@ -88,7 +88,7 @@ export function useAsyncList<T, V>({
           const selectedValueItem = findCachedItem(value)
           if (selectedValueItem) return selectedValueItem
           const foundItems = await findItems("")
-          return foundItems.find((item) => matches(value, normalize(item).value)); // prettier-ignore
+          return foundItems.find((item) => matches(value, normalize(item).value)) // prettier-ignore
         })
 
         const results = await Promise.all(promises)

@@ -15,7 +15,7 @@ class TariffCoefficientProportionsTests(TestCase):
     fixtures = ["json/countries.json"]
 
     def setUp(self):
-        self.supply_plan = BiomethaneSupplyPlanFactory.create()
+        self.supply_plan = BiomethaneSupplyPlanFactory.create(producer__name="Tariff producer 2011")
         BiomethaneContractFactory.create(producer=self.supply_plan.producer, tariff_reference="2011")
 
         self.feedstock_p1 = MatierePremiere.objects.create(
@@ -112,7 +112,7 @@ class TariffCoefficientProportionsTests(TestCase):
 
     def test_multi_producer_uses_each_contract_regime(self):
         """Each line uses its producer's contract regime, not an arbitrary first match."""
-        supply_plan_2023 = BiomethaneSupplyPlanFactory.create()
+        supply_plan_2023 = BiomethaneSupplyPlanFactory.create(producer__name="Tariff producer 2023")
         BiomethaneContractFactory.create(producer=supply_plan_2023.producer, tariff_reference="2023")
 
         BiomethaneSupplyInputFactory.create(

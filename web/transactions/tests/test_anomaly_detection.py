@@ -2,11 +2,55 @@ from unittest.mock import Mock, patch
 
 import pandas as pd
 from django.core.exceptions import EmptyResultSet
+from django.db.models import Q
 from django.test import SimpleTestCase
 
 from core.models import CarbureLot
+from transactions.services.anomaly_detection.anomaly_detection import anomaly_detection
 from transactions.services.anomaly_detection.create_errors import create_errors
 from transactions.services.anomaly_detection.detect_outliers import detect_outliers
+
+
+class AnomalyDetectionScopeTest(SimpleTestCase):
+    @patch("transactions.services.anomaly_detection.create_errors.create_errors", return_value=[])
+    @patch("transactions.services.anomaly_detection.detect_outliers.detect_outliers")
+    @patch("transactions.services.anomaly_detection.default_values.flag_default_values")
+    @patch("transactions.services.anomaly_detection.load_db.load_db")
+    def test_only_etd_excludes_lots_of_french_origin(self, load_db, flag_default_values, detect, create):
+        for origins in [[10, 20, None], [10], [20]]:
+            with self.subTest(origins=origins):
+                lots = pd.DataFrame(
+                    {
+                        "eec": 1.0,
+                        "ep": 2.0,
+                        "etd": 3.0,
+                        "eccr": 0.0,
+                        "biofuel_id": 1,
+                        "feedstock_id": 1,
+                        "carbure_producer_id": 1,
+                        "carbure_production_site_id": 1,
+                        "country_of_origin_id": origins,
+                    }
+                )
+                load_db.return_value = {
+                    "carbure_lots": lots,
+                    "pays": pd.DataFrame({"name": ["France", "Allemagne"], "code_pays": ["FR", "DE"]}, index=[10, 20]),
+                    "biocarburants": pd.DataFrame({"name": ["Éthanol"]}, index=[1]),
+                    "matieres_premieres": pd.DataFrame({"name": ["Blé"]}, index=[1]),
+                    "entities": pd.DataFrame({"name": ["Producteur"]}, index=[1]),
+                    "sites": pd.DataFrame({"name": ["Site"]}, index=[1]),
+                }
+                flag_default_values.return_value = pd.DataFrame(
+                    False, index=lots.index, columns=["is_default_eec", "is_default_ep", "is_default_etd"]
+                )
+                detect.reset_mock()
+
+                self.assertEqual(anomaly_detection(), [])
+
+                groups = {call.args[1]: call.args[0] for call in detect.call_args_list}
+                self.assertEqual(set(groups["ep"].index), set(lots.index))
+                self.assertEqual(set(groups["eec"].index), set(lots.index))
+                self.assertEqual(set(groups["etd"].index), set(lots.index[lots["country_of_origin_id"].ne(10)]))
 
 
 class DetectOutliersTest(SimpleTestCase):
@@ -88,3 +132,17 @@ class CreateAnomalyErrorsTest(SimpleTestCase):
 
         created = self.errors.bulk_create.call_args.args[0]
         self.assertEqual([(item.error, item.field, item.lot_id) for item in created], [("OUTLIER_EP", "ep", 123)])
+
+    def test_matching_etd_values_exclude_lots_of_french_origin(self):
+        for emission in ["etd", "ep", "eec"]:
+            with self.subTest(emission=emission):
+                outliers = pd.DataFrame(
+                    {emission: [1.0], "feedstock_id": [1], "is_lof_outlier": [True], "is_if_outlier": [False]}
+                )
+
+                create_errors({emission: outliers})
+
+                expected = Q(pk__in=[]) | Q(**{emission: 1.0, "feedstock_id": 1})
+                if emission == "etd":
+                    expected &= ~Q(country_of_origin__code_pays="FR")
+                self.processed_lots.filter.assert_called_with(expected)

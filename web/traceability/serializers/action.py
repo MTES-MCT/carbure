@@ -6,7 +6,7 @@ from rest_framework import serializers
 from core.serializer_fields import LabelChoiceField
 from core.serializer_validators import UniqueInListSerializer
 from core.serializers import EntityPreviewSerializer
-from traceability.models import Action
+from traceability.models import Action, Industry
 from traceability.models.action_status import ActionStatus
 from traceability.serializers.certificate import ActionCertificateSerializer
 from traceability.serializers.fields import (
@@ -28,7 +28,7 @@ class ActionParentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Action
-        fields = ["id", "pos_id"]
+        fields = ["id", "pos_id", "working_date"]
 
 
 class ActionSerializer(serializers.ModelSerializer):
@@ -50,7 +50,7 @@ class ActionSerializer(serializers.ModelSerializer):
 
 
 class ActionQuerySerializer(serializers.Serializer):
-    industry = serializers.ChoiceField(choices=Action.INDUSTRIES)
+    industry = serializers.ChoiceField(choices=Industry.choices)
 
 
 class ActionExcelUploadSerializer(serializers.Serializer):
@@ -82,7 +82,7 @@ class ActionExcelImportListSerializer(UniqueInListSerializer):
                         **{key: value for key, value in attrs.items() if key in _ACTION_MODEL_FIELDS},
                         holder=holder,
                         industry=industry,
-                        type=Action.INIT,
+                        type=Action.CONSUME,
                     )
                 )
 

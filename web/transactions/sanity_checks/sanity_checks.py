@@ -1,9 +1,8 @@
 import traceback
 
-from django.db import transaction
 from django.db.models import QuerySet
 
-from core.models import CarbureLot, CarbureLotReliabilityScore, GenericError
+from core.models import CarbureLot, GenericError
 
 from .biofuel_feedstock import check_deprecated_mp, check_mp_bc_incoherent, check_provenance_mp
 from .certificates import check_certificate_validity
@@ -17,19 +16,18 @@ from .double_counting import (
 )
 from .general import (
     check_declaration_already_validated,
+    check_delivery_date_before_dispatch_date,
     check_delivery_in_the_future,
+    check_invalid_dispatch_site,
     check_mac_bc_wrong,
     check_mac_not_efpe,
     check_missing_delivery_type,
     check_year_locked,
 )
 from .ghg import (
-    check_eec_anormal_high,
     check_eec_anormal_low,
     check_eec_with_residue,
-    check_ep_anormal_high,
     check_ep_anormal_low,
-    check_etd_anormal_high,
     check_etd_no_eu_too_low,
     check_ghg_eec_0,
     check_ghg_el_neg,
@@ -95,13 +93,10 @@ def sanity_checks(lot: CarbureLot, prefetched_data) -> list[GenericError]:
         *check_provenance_mp(lot),  # same here
         check_deprecated_mp(lot),
         # ghg errors
-        check_etd_anormal_high(lot, prefetched_data),
         check_etd_no_eu_too_low(lot, prefetched_data),
         # check_etd_eu_default_value(lot, prefetched_data),
         check_eec_anormal_low(lot, prefetched_data),
-        check_eec_anormal_high(lot, prefetched_data),
         check_ep_anormal_low(lot, prefetched_data),
-        check_ep_anormal_high(lot, prefetched_data),
         check_ghg_etd_0(lot),
         check_ghg_ep_0(lot),
         check_ghg_el_neg(lot),
@@ -115,6 +110,8 @@ def sanity_checks(lot: CarbureLot, prefetched_data) -> list[GenericError]:
         check_mac_bc_wrong(lot),
         check_mac_not_efpe(lot),
         check_delivery_in_the_future(lot),
+        check_delivery_date_before_dispatch_date(lot),
+        check_invalid_dispatch_site(lot),
         # check_mp_not_configured(lot, prefetched_data),
         # check_bc_not_configured(lot, prefetched_data),
         # check_delivery_date_validity(lot),
@@ -150,27 +147,6 @@ def bulk_sanity_checks(lots, prefetched_data=None, dry_run=False):
         GenericError.objects.bulk_create(errors, batch_size=1000)
 
     return errors
-
-
-def bulk_scoring(lots, prefetched_data=None):
-    if not prefetched_data:
-        prefetched_data = get_prefetched_data()
-
-    if isinstance(lots, QuerySet):
-        lots = annotate_lots(lots)
-
-    # delete scoring entries for the lots
-    lotids = [lot.id for lot in lots]
-    CarbureLotReliabilityScore.objects.filter(lot_id__in=lotids).delete()
-    # recalc score
-    clrs = []
-    # bulk update lots
-    with transaction.atomic():
-        for lot in lots:
-            clrs_entries = lot.recalc_reliability_score(prefetched_data)
-            clrs += clrs_entries
-        CarbureLot.objects.bulk_update(lots, ["data_reliability_score"])
-        CarbureLotReliabilityScore.objects.bulk_create(clrs)
 
 
 def annotate_lots(lots: QuerySet[CarbureLot]):

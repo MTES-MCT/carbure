@@ -155,6 +155,6 @@ def accept_trading(request, *args, **kwargs):
 
     updated_lots = CarbureLot.objects.filter(id__in=accepted_lot_ids + transferred_lot_ids)
     background_bulk_sanity_checks(updated_lots, prefetched_data)
-    background_bulk_scoring(updated_lots, prefetched_data)
+    background_bulk_scoring(updated_lots)
 
     return JsonResponse({"status": "success"})

@@ -3798,6 +3798,11 @@ export interface components {
             readonly id: number;
             /** N° de POS */
             pos_id?: string | null;
+            /**
+             * Date de référence
+             * Format: date
+             */
+            working_date: string;
         };
         /**
          * @description * `ROAD` - Transport routier
@@ -3811,6 +3816,7 @@ export interface components {
             readonly id: number;
             name: string;
             site_type?: components["schemas"]["SiteTypeEnum"];
+            country?: components["schemas"]["Country"] | null;
         };
         ActionStatusAuthorization: {
             status: components["schemas"]["ActionStatusEnum"];
@@ -3852,8 +3858,9 @@ export interface components {
             readonly total: string;
         };
         /**
-         * @description * `INIT` - INIT
+         * @description * `CONSUME` - CONSUME
          *     * `VALORIZE` - VALORIZE
+         *     * `TRANSFER` - TRANSFER
          * @enum {string}
          */
         ActionTypeEnum: PathsApiTraceabilityActionsGetParametersQueryType;
@@ -4809,6 +4816,21 @@ export interface components {
             readonly status: components["schemas"]["BiomethaneAnnualDeclarationStatusEnum"];
             readonly producer: components["schemas"]["EntityPreview"];
             readonly production_unit: components["schemas"]["BiomethaneProductionUnitPreview"] | null;
+            readonly tariff_reference: components["schemas"]["TariffReferenceEnum"] | null;
+            /** @description Percentages of the declaration year's total wet matter tonnage, or null without tariff reference data. */
+            readonly tariff_coefficients: components["schemas"]["ProviderTariffCoefficients"] | null;
+            /** @description Wet matter tonnages used to calculate the percentages, or null without tariff reference data. */
+            readonly tariff_tonnages: components["schemas"]["TariffTonnages"] | null;
+            /**
+             * Format: double
+             * @description Electricity consumption in kWe.
+             */
+            readonly electricity_consumption: number;
+            /**
+             * Format: double
+             * @description Energy efficiency coefficient according to the tariff reference.
+             */
+            readonly energy_efficiency_coefficient: number;
         };
         BiomethaneSupplyInput: {
             readonly id: number;
@@ -4970,7 +4992,7 @@ export interface components {
             unknown_client?: string | null;
             /** Format: date */
             dispatch_date?: string | null;
-            readonly carbure_dispatch_site: components["schemas"]["Depot"];
+            readonly carbure_dispatch_site: components["schemas"]["ActionSite"];
             unknown_dispatch_site?: string | null;
             readonly dispatch_site_country: components["schemas"]["Country"];
             /** Format: date */
@@ -5216,7 +5238,10 @@ export interface components {
              */
             useful_temperature?: number | null;
         };
-        /** @description Optional fields for entity creation (DREAL only). */
+        /**
+         * @description Serializer for entity creation
+         *     With optional site fields for biomethane producers (NOT used for any other entity types).
+         */
         CreateEntityRequest: {
             name: string;
             entity_type?: components["schemas"]["EntityTypeEnum"];
@@ -5763,12 +5788,6 @@ export interface components {
             /** @default false */
             is_readjustment: boolean;
         };
-        EmptyResponse: {
-            empty?: string;
-        };
-        EmptyResponseRequest: {
-            empty?: string;
-        };
         EnergyInstallation: {
             production_type?: components["schemas"]["ProductionTypeEnum"] | null;
             heat_type?: components["schemas"]["HeatTypeEnum"] | null;
@@ -6058,6 +6077,7 @@ export interface components {
          *     * `ELEC` - ELEC
          *     * `TRANSFERRED_ELEC` - TRANSFERRED_ELEC
          *     * `BIOFUEL` - BIOFUEL
+         *     * `BIOMETHANE` - BIOMETHANE
          *     * `DREAL` - DREAL
          *     * `ADEME` - ADEME
          *     * `DGDDI` - DGDDI
@@ -6283,6 +6303,7 @@ export interface components {
         IcpeRegimeEnum: IcpeRegimeEnum;
         /**
          * @description * `H2` - Hydrogène
+         *     * `SB` - Biomasse solide
          * @enum {string}
          */
         IndustryEnum: PathsApiTraceabilityActionsGetParametersQueryIndustry;
@@ -6701,6 +6722,8 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Action"][];
+            /** Format: decimal */
+            total_quantity?: string;
         };
         PaginatedAdminUserRowList: {
             /** @example 123 */
@@ -7132,6 +7155,21 @@ export interface components {
          * @enum {string}
          */
         ProductionTypeEnum: ProductionTypeEnum;
+        /** @description P1 / P2 / P3 / P / Pef shares from the tariff decree referential. */
+        ProviderTariffCoefficients: {
+            /** Format: double */
+            readonly p1: number;
+            /** Format: double */
+            readonly p2: number;
+            /** Format: double */
+            readonly p3: number;
+            /** Format: double */
+            readonly p: number;
+            /** Format: double */
+            readonly pef: number;
+            /** Format: double */
+            readonly non_primed: number;
+        };
         ProvisionCertificateBulkRequest: {
             entity: string;
             siren: string;
@@ -7168,7 +7206,7 @@ export interface components {
         };
         RequestAccessRequest: {
             comment?: string;
-            role: string;
+            role: components["schemas"]["RoleEnum"];
             entity_id: number;
         };
         RequestActivationLinkSuccess: {
@@ -7614,6 +7652,23 @@ export interface components {
          * @enum {string}
          */
         TariffReferenceEnum: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryTariff_reference;
+        /** @description Wet matter tonnages (tMB) by tariff coefficient, including unclassified inputs in the total. */
+        TariffTonnages: {
+            /** Format: double */
+            readonly p1: number;
+            /** Format: double */
+            readonly p2: number;
+            /** Format: double */
+            readonly p3: number;
+            /** Format: double */
+            readonly p: number;
+            /** Format: double */
+            readonly pef: number;
+            /** Format: double */
+            readonly non_primed: number;
+            /** Format: double */
+            readonly total: number;
+        };
         ToggleElecRequest: {
             /** @default false */
             has_elec: boolean;
@@ -8271,6 +8326,11 @@ export interface operations {
                 department?: string[];
                 /** @description Authorised entity ID. */
                 entity_id: number;
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -8320,6 +8380,11 @@ export interface operations {
                 entity_id: number;
                 /** @description Filter string to apply */
                 filter: PathsApiBiomethaneAdminAnnualDeclarationsFiltersGetParametersQueryFilter;
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 producer?: string[];
@@ -9431,6 +9496,11 @@ export interface operations {
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 feedstock?: string[];
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -9659,6 +9729,11 @@ export interface operations {
                 feedstock?: string[];
                 /** @description Filter string to apply */
                 filter: PathsApiBiomethaneSupplyInputFiltersGetParametersQueryFilter;
+                /**
+                 * @description * `true` - True
+                 *     * `false` - False
+                 */
+                is_red_ii?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description Producer entity ID (optional, used by DREAL to filter specific producer). */
@@ -11219,7 +11294,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                used_in_tiruert?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                used_in_tiruert?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 year?: number;
             };
             header?: never;
@@ -11421,7 +11496,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                used_in_tiruert?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                used_in_tiruert?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 year?: number;
             };
             header?: never;
@@ -11542,20 +11617,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["EmptyResponseRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["EmptyResponseRequest"];
-                "multipart/form-data": components["schemas"]["EmptyResponseRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmptyResponse"];
+                    "application/json": Record<string, never>;
                 };
             };
         };
@@ -11624,7 +11693,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -11701,7 +11770,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -11782,7 +11851,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -11855,7 +11924,7 @@ export interface operations {
                  *     * `true` - True
                  *     * `false` - False
                  */
-                is_active?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                is_active?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -13200,7 +13269,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                has_personal_vehicle_connector?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                has_personal_vehicle_connector?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -13396,7 +13465,7 @@ export interface operations {
                  * @description * `true` - True
                  *     * `false` - False
                  */
-                has_personal_vehicle_connector?: PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert[];
+                has_personal_vehicle_connector?: PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii[];
                 /**
                  * @description Ordering
                  *
@@ -14932,6 +15001,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Only the credited entity can accept a cession. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Error message */
             404: {
                 headers: {
@@ -14966,6 +15042,13 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Only the credited entity can reject a pending cession. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error message */
             404: {
@@ -15576,7 +15659,14 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Error message */
+            /** @description Only the credited entity can accept an operation. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -15651,6 +15741,15 @@ export interface operations {
                     "application/vnd.ms-excel": File;
                 };
             };
+            /** @description Operation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
         };
     };
     reject_operation: {
@@ -15677,7 +15776,14 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Error message */
+            /** @description Only the credited entity can reject a pending rejectable operation. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -16292,7 +16398,10 @@ export interface operations {
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 holder?: string[];
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 material?: string[];
                 /**
@@ -16347,12 +16456,12 @@ export interface operations {
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
                 /**
-                 * @description * `INIT` - INIT
+                 * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
+                 *     * `TRANSFER` - TRANSFER
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
-                /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16375,10 +16484,11 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path?: never;
@@ -16421,10 +16531,11 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path: {
@@ -16450,10 +16561,11 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path: {
@@ -16478,10 +16590,11 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path: {
@@ -16537,7 +16650,10 @@ export interface operations {
                 /** @description Filter string to apply */
                 filter: PathsApiTraceabilityActionsFiltersGetParametersQueryFilter;
                 holder?: string[];
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 material?: string[];
                 /**
@@ -16588,12 +16704,12 @@ export interface operations {
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
                 /**
-                 * @description * `INIT` - INIT
+                 * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
+                 *     * `TRANSFER` - TRANSFER
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
-                /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16616,10 +16732,11 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path?: never;
@@ -16656,10 +16773,11 @@ export interface operations {
             query: {
                 /** @description Authorised entity ID. */
                 entity_id: number;
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
-                /** @description Filter actions by working date year. */
-                year?: number;
             };
             header?: never;
             path?: never;
@@ -16684,7 +16802,10 @@ export interface operations {
                 /** @description Authorised entity ID. */
                 entity_id: number;
                 holder?: string[];
-                /** @description * `H2` - Hydrogène */
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
                 industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
                 material?: string[];
                 /**
@@ -16735,12 +16856,12 @@ export interface operations {
                  */
                 status?: PathsApiTraceabilityActionsGetParametersQueryStatus[];
                 /**
-                 * @description * `INIT` - INIT
+                 * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
+                 *     * `TRANSFER` - TRANSFER
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
-                /** @description Filter actions by working date year. */
-                year?: number;
+                year?: string[];
             };
             header?: never;
             path?: never;
@@ -16828,6 +16949,10 @@ export interface operations {
         };
     };
 }
+export enum PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryIs_red_ii {
+    false = "false",
+    true = "true"
+}
 export enum PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryStatus {
     DECLARED = "DECLARED",
     IN_PROGRESS = "IN_PROGRESS",
@@ -16842,6 +16967,7 @@ export enum PathsApiBiomethaneAdminAnnualDeclarationsGetParametersQueryTariff_re
 }
 export enum PathsApiBiomethaneAdminAnnualDeclarationsFiltersGetParametersQueryFilter {
     department = "department",
+    is_red_ii = "is_red_ii",
     producer = "producer",
     status = "status",
     tariff_reference = "tariff_reference"
@@ -16853,6 +16979,7 @@ export enum PathsApiBiomethaneSupplyInputGetParametersQuerySource {
 export enum PathsApiBiomethaneSupplyInputFiltersGetParametersQueryFilter {
     department = "department",
     feedstock = "feedstock",
+    is_red_ii = "is_red_ii",
     producer_name = "producer_name",
     source = "source",
     tariff_reference = "tariff_reference"
@@ -16965,10 +17092,6 @@ export enum PathsApiElecTransferCertificatesGetParametersQueryOrder_by {
     operator = "operator",
     status = "status",
     transfer_date = "transfer_date"
-}
-export enum PathsApiElecTransferCertificatesGetParametersQueryUsed_in_tiruert {
-    false = "false",
-    true = "true"
 }
 export enum PathsApiElecTransferCertificatesFiltersGetParametersQueryFilter {
     cpo = "cpo",
@@ -17267,7 +17390,8 @@ export enum PathsApiTiruertOperationsFiltersGetParametersQueryFilter {
     years = "years"
 }
 export enum PathsApiTraceabilityActionsGetParametersQueryIndustry {
-    H2 = "H2"
+    H2 = "H2",
+    SB = "SB"
 }
 export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinuscarbure_id = "-carbure_id",
@@ -17304,7 +17428,8 @@ export enum PathsApiTraceabilityActionsGetParametersQueryStatus {
     REJECTED = "REJECTED"
 }
 export enum PathsApiTraceabilityActionsGetParametersQueryType {
-    INIT = "INIT",
+    CONSUME = "CONSUME",
+    TRANSFER = "TRANSFER",
     VALORIZE = "VALORIZE"
 }
 export enum PathsApiTraceabilityActionsFiltersGetParametersQueryFilter {
@@ -17477,6 +17602,7 @@ export enum ExtAdminPagesEnum {
     ELEC = "ELEC",
     TRANSFERRED_ELEC = "TRANSFERRED_ELEC",
     BIOFUEL = "BIOFUEL",
+    BIOMETHANE = "BIOMETHANE",
     DREAL = "DREAL",
     ADEME = "ADEME",
     DGDDI = "DGDDI",

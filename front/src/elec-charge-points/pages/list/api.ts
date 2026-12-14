@@ -19,9 +19,10 @@ export function getChargePointsFilters(
   const { year, ...params } = { filter: field, ...query, ...CBQUERY_RESET }
 
   return api
-    .get<
-      Api<{ filter_values: (string | boolean)[] }>
-    >("/elec/cpo/charge-points/filters", { params })
+    .get<Api<{ filter_values: (string | boolean)[] }>>(
+      "/elec/cpo/charge-points/filters",
+      { params }
+    )
     .then((res) => res.data.data?.filter_values ?? [])
 }
 

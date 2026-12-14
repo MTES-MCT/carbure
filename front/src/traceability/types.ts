@@ -10,6 +10,7 @@ import { QueryBuilder } from "common/hooks/query-builder-2"
 import { apiTypes } from "common/services/api-fetch.types"
 
 export type Action = apiTypes["Action"]
+export type ActionCreateRequest = apiTypes["ActionCreateRequestRequest"]
 export type InheritedFieldKey = keyof Action["inherited_fields"]
 export type ActionTotalEmissions = NonNullable<Action["total_emissions"]>
 export type ActionHolder = NonNullable<Action["holder"]>
@@ -19,7 +20,9 @@ export type ActionCertificate = NonNullable<Action["certificate"]>
 
 export type ActionQueryBuilder = QueryBuilder<ActionStatus[], ActionOrderBy[]>
 
-export type ActionQuery = ActionQueryBuilder["query"] & {
+export type ActionQuery = Omit<ActionQueryBuilder["query"], "year"> & {
+  // Several years, like the other filters. Absent means every year.
+  year?: string[]
   quantity_available?: boolean
   [ActionFilter.holder]?: string[]
   [ActionFilter.type]?: ActionType[]

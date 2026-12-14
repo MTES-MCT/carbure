@@ -3,6 +3,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from biomethane.models import BiomethaneSupplyInput
 from biomethane.permissions import is_entity_related_to_biomethane_external_admin
+from core.filters import MultipleBooleanFilter
 
 
 class BiomethaneSupplyInputFilter(FilterSet):
@@ -13,6 +14,7 @@ class BiomethaneSupplyInputFilter(FilterSet):
     department = AllValuesMultipleFilter(field_name="origin_department", lookup_expr="exact", required=False)
     # Filter used for admin supply inputs page
     producer_name = AllValuesMultipleFilter(field_name="supply_plan__producer__name", lookup_expr="exact", required=False)
+    is_red_ii = MultipleBooleanFilter(field_name="supply_plan__producer__is_red_ii")
     tariff_reference = AllValuesMultipleFilter(
         field_name="supply_plan__producer__biomethane_contract__tariff_reference", lookup_expr="exact", required=False
     )

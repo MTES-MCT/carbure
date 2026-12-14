@@ -12,11 +12,17 @@ import { FilterMultiSelect2 } from "common/molecules/filter-multiselect2"
 import { useQueryBuilder } from "common/hooks/query-builder-2"
 import { BiomethaneAdminDashboardQueryBuilder } from "../types"
 import { Pagination } from "common/components/pagination2"
-import { Content, LoaderOverlay, Main } from "common/components/scaffold"
+import {
+  ActionBar,
+  Content,
+  LoaderOverlay,
+  Main,
+} from "common/components/scaffold"
+import { SearchInput } from "common/components/inputs2"
 import { useRoutes } from "common/hooks/routes"
 import { RecapQuantity } from "common/molecules/recap-quantity"
 import { SelectYears } from "../../../components/select-years"
-import { useParams } from "react-router-dom"
+import { useParams } from "react-router"
 
 const currentYear = new Date().getFullYear()
 
@@ -47,6 +53,11 @@ const Dashboard = () => {
     <Main>
       <Content>
         <SelectYears urlRoot="biomethane/admin/dashboard" />
+        <ActionBar>
+          <ActionBar.Grow>
+            <SearchInput value={state.search} onChange={actions.setSearch} />
+          </ActionBar.Grow>
+        </ActionBar>
         <FilterMultiSelect2
           filterLabels={filterLabels}
           selected={state.filters}

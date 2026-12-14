@@ -13,7 +13,7 @@ from rest_framework.viewsets import GenericViewSet
 
 from biomethane.filters import BiomethaneSupplyInputFilter, BiomethaneSupplyInputYearFilter
 from biomethane.models import BiomethaneContract, BiomethaneSupplyInput
-from biomethane.permissions import get_biomethane_permissions
+from biomethane.permissions import get_biomethane_permissions, is_entity_related_to_biomethane_external_admin
 from biomethane.serializers.supply_plan.supply_input import (
     BiomethaneSupplyInputCreateSerializer,
     BiomethaneSupplyInputExportSerializer,
@@ -86,6 +86,14 @@ class BiomethaneSupplyInputViewSet(
 
     def get_permissions(self):
         return get_biomethane_permissions(["create", "destroy", "update", "partial_update"], self.action)
+
+    def allow_empty_list_without_object_permissions(self):
+        entity = getattr(self.request, "entity", None)
+        return (
+            entity is not None
+            and is_entity_related_to_biomethane_external_admin(entity)
+            and "producer_id" not in self.request.query_params
+        )
 
     def get_permission_object(self, first_obj):
         """Check permissions on the supply plan of the supply inputs."""

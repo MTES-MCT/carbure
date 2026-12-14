@@ -1,7 +1,11 @@
+from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 
-from core.models import Entity, ExternalAdminRights, UserRights, UserRightsRequests
+from biomethane.models import BiomethaneProductionUnit
+from core.models import Department, Entity, ExternalAdminRights, UserRights, UserRightsRequests
 from core.tests_utils import setup_current_user
+from entity.models import EntityScope
 from entity.tests import TestCase
 from transactions.factories.certificate import GenericCertificateFactory
 
@@ -104,3 +108,82 @@ class EntityEnableSourceTest(TestCase):
         assert producer.is_enabled is True
         assert rights_requests.status == "ACCEPTED"
         assert UserRights.objects.filter(user=producer_user, entity=producer).count() == 1
+
+    def test_enable_saf_trader_as_airline_admin(self):
+        trader = Entity.objects.create(name="Pending SAF trader", entity_type=Entity.SAF_TRADER, is_enabled=False)
+        setup_current_user(self, "user@saf-admin.local", "SAF admin user", "gogogo", [(self.saf_admin, UserRights.ADMIN)])
+
+        response = self.client.post(
+            reverse("entity-admin-enable", kwargs={"id": trader.pk}),
+            query_params={"entity_id": self.saf_admin.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        trader.refresh_from_db()
+        self.assertTrue(trader.is_enabled)
+
+
+class EntityEnableDrealTest(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.nord = Department.objects.create(code_dept="59", name="Nord")
+        self.paris = Department.objects.create(code_dept="75", name="Paris")
+        self.dreal = Entity.objects.create(name="DREAL Hauts-de-France", entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=self.dreal, right=ExternalAdminRights.DREAL)
+        EntityScope.objects.create(
+            entity=self.dreal,
+            content_type=ContentType.objects.get_for_model(Department),
+            object_id=self.nord.pk,
+        )
+        self.applicant = get_user_model().objects.create_user(email="applicant@entity.local", name="Applicant")
+        setup_current_user(self, "user@dreal.local", "DREAL user", "gogogo", [(self.dreal, UserRights.ADMIN)])
+        self.company = Entity.objects.create(
+            name="Pending producer",
+            entity_type=Entity.BIOMETHANE_PRODUCER,
+            is_enabled=False,
+            registered_zipcode="59000",
+        )
+        self.right_request = UserRightsRequests.objects.create(
+            user=self.applicant, entity=self.company, role=UserRights.ADMIN
+        )
+        self.unit = BiomethaneProductionUnit.objects.create(
+            producer=self.company, name=self.company.name, department=self.nord
+        )
+
+    def enable_company(self):
+        return self.client.post(
+            reverse("entity-admin-enable", kwargs={"id": self.company.pk}),
+            query_params={"entity_id": self.dreal.pk},
+        )
+
+    def test_enable_biomethane_producer_in_accessible_department(self):
+        response = self.enable_company()
+
+        self.assertEqual(response.status_code, 200)
+        self.company.refresh_from_db()
+        self.right_request.refresh_from_db()
+        self.assertTrue(self.company.is_enabled)
+        self.assertEqual(self.right_request.status, "ACCEPTED")
+        self.assertTrue(UserRights.objects.filter(user=self.applicant, entity=self.company, role=UserRights.ADMIN).exists())
+
+    def test_reject_producer_with_unit_outside_accessible_departments(self):
+        self.unit.department = self.paris
+        self.unit.save()
+        response = self.enable_company()
+
+        self.assertEqual(response.status_code, 400)
+        self.company.refresh_from_db()
+        self.right_request.refresh_from_db()
+        self.assertFalse(self.company.is_enabled)
+        self.assertEqual(self.right_request.status, "PENDING")
+
+    def test_reject_other_entity_type_even_with_unit_in_accessible_department(self):
+        self.company.entity_type = Entity.BIOMETHANE_PROVIDER
+        self.company.save()
+        response = self.enable_company()
+
+        self.assertEqual(response.status_code, 400)
+        self.company.refresh_from_db()
+        self.right_request.refresh_from_db()
+        self.assertFalse(self.company.is_enabled)
+        self.assertEqual(self.right_request.status, "PENDING")

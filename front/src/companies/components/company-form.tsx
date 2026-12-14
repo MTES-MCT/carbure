@@ -34,7 +34,8 @@ const ALLOWED_ENTITY_TYPES = [
   EntityType.Auditor,
   EntityType.PowerOrHeatProducer,
   EntityType.HRS,
-  // EntityType.SolidBiomassEnergyProducer,
+  EntityType.Producteur_de_biom_thane,
+  EntityType.SolidBiomassEnergyProducer,
 ]
 
 export const CompanyForm = ({

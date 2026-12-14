@@ -5,9 +5,10 @@ from core.common import ErrorResponse, SuccessResponse
 from core.decorators import check_user_rights
 from core.helpers import get_known_certificates, get_lot_comments, get_lot_errors, get_lot_updates, get_transaction_distance
 from core.models import CarbureLot, CarbureStock, Entity
-from core.serializers import CarbureLotPublicSerializer, CarbureLotReliabilityScoreSerializer, CarbureStockPublicSerializer
+from core.serializers import CarbureLotPublicSerializer, CarbureStockPublicSerializer
 from core.traceability import LotNode
 from transactions.serializers.power_heat_lot_serializer import CarbureLotPowerOrHeatProducerPublicSerializer
+from transactions.services.reliability_scoring import get_reliability_score_details
 
 
 @check_user_rights()
@@ -57,7 +58,7 @@ def get_lot_details(request, entity, entity_id):
     data["certificates"] = get_known_certificates(lot)
     data["updates"] = get_lot_updates(lot, entity)
     data["comments"] = get_lot_comments(lot, entity)
-    data["score"] = CarbureLotReliabilityScoreSerializer(lot.carburelotreliabilityscore_set.all(), many=True).data
+    data["score"] = get_reliability_score_details(lot)
     data["is_read_only"] = is_read_only
     data["disabled_fields"] = disabled_fields
     return SuccessResponse(data)

@@ -3,8 +3,9 @@ from django.http.response import JsonResponse
 from core.decorators import check_user_rights
 from core.helpers import get_known_certificates, get_lot_comments, get_lot_errors, get_lot_updates, get_transaction_distance
 from core.models import CarbureLot, CarbureStock, Entity, UserRights
-from core.serializers import CarbureLotAdminSerializer, CarbureLotReliabilityScoreSerializer, CarbureStockPublicSerializer
+from core.serializers import CarbureLotAdminSerializer, CarbureStockPublicSerializer
 from transactions.repositories.audit_lots_repository import TransactionsAuditLotsRepository
+from transactions.services.reliability_scoring import get_reliability_score_details
 
 
 @check_user_rights(entity_type=[Entity.AUDITOR])
@@ -43,5 +44,5 @@ def get_lot_details(request, entity_id):
     data["updates"] = get_lot_updates(lot)
     data["comments"] = get_lot_comments(lot)
     data["control_comments"] = TransactionsAuditLotsRepository.get_auditor_lot_comments(lot)
-    data["score"] = CarbureLotReliabilityScoreSerializer(lot.carburelotreliabilityscore_set.all(), many=True).data
+    data["score"] = get_reliability_score_details(lot)
     return JsonResponse({"status": "success", "data": data})

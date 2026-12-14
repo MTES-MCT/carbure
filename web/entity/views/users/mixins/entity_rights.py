@@ -8,6 +8,7 @@ from entity.serializers import (
     UserRightsResponseSerializer,
     UserRightsSerializer,
 )
+from user.services.request_access import eligible_user_ids
 
 
 class EntityRightsRequestsActionMixin:
@@ -29,10 +30,13 @@ class EntityRightsRequestsActionMixin:
         entity = Entity.objects.get(id=entity_id)
         rights = UserRights.objects.filter(entity=entity)
         requests = UserRightsRequests.objects.filter(entity=entity, status__in=["PENDING", "ACCEPTED"])
-        # hide users of the Carbure staff
         if not request.user.is_staff:
-            rights = rights.filter(user__is_staff=False, user__is_superuser=False)
-            requests = requests.filter(user__is_staff=False, user__is_superuser=False)
+            eligible_users = eligible_user_ids(entity)
+            if not eligible_users.filter(user_id=request.user.id).exists():
+                rights = rights.filter(user__is_staff=False, user__is_superuser=False).exclude(user_id__in=eligible_users)
+                requests = requests.filter(user__is_staff=False, user__is_superuser=False).exclude(
+                    user_id__in=eligible_users
+                )
 
         data = {}
         data["rights"] = UserRightsSerializer(instance=rights, many=True).data

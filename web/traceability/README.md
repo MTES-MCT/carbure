@@ -13,9 +13,11 @@ Noyau partagé des **actions** (lots). Une filière ne duplique pas ce module : 
 ## Choix de conception
 
 - **La valorisation recopie la quantité.** `valorize()` crée un enfant `VALORIZE` avec la `quantity` du parent et sans matière. Rien n’est converti ni figé en MJ.
+- **Un transfert prend une partie de la quantité valorisée.** `TRANSFER` naît en `PENDING` depuis une `VALORIZE` en `CREATED`. Dans H2, seule la station qui détient le parent peut le créer, au profit d'un autre détenteur. Le client envoie la quantité ; `working_date` est le jour de la création et `pos_id` reste vide.
 - **`quantity` est strictement positive.** Contrainte SQL `action_quantity_positive` (`quantity > 0`), en plus du contrôle à la création.
 - **`quantity` et `quantity_available` sont renvoyés tels quels.** `quantity` est la valeur stockée. `quantity_available` vaut `quantity` moins la somme des `quantity` des enfants directs, hors `DELETED`. Même unité que `quantity`. Pas de conversion en masse, volume ou énergie. `quantity_available` est toujours renvoyée : 0 si elle n'a pas été calculée.
 - **La liste filtre la quantité restante en trois états.** `quantity_available=true` ne garde que `> 0`. `quantity_available=false` ne garde que `= 0`. Sans paramètre, toutes les actions sont renvoyées. Le manager ne retire pas ces lignes.
+- **La liste renvoie `total_quantity`.** Somme de `quantity` sur le queryset filtré, avant la page. Les valeurs sont additionnées telles quelles, sans conversion d’unité. Comme `quantity`, ce total est un décimal sérialisé en chaîne.
 
 ## Modèle
 
@@ -33,7 +35,7 @@ uv run python web/traceability/fixtures/load_materials.py
 
 Fichier : [`fixtures/materials.csv`](fixtures/materials.csv), le catalogue éditable. Chargé automatiquement au deploy (`bin/post_deploy.sh`).
 
-Le `DELETE` supprime l'action de la bdd. Il n'est autorisé que pour une action `INIT` dont le statut courant est `PENDING` ou `REJECTED`.
+Le `DELETE` supprime l'action de la bdd. Il n'est autorisé que pour une action `CONSUME` dont le statut courant est `PENDING` ou `REJECTED`.
 
 Le graphe commun des changements de statut est défini par `ActionStatus.TRANSITIONS`. Le changement de statut vérifie la transition avec `ActionStatus.can_transition(statut de départ, statut d’arrivée)`, puis l'autorisation d'attribuer le statut d'arrivée.
 
@@ -56,9 +58,9 @@ Tout passe par `ActionIndustryHandler`, chargé via le query param `industry` (`
 
 Le `POST` de création utilise `action_creation_flow` pour valider le lien de création et le statut initial demandé via `status`, puis vérifie le prédicat correspondant directement dans `action_status_authorizations` du handler ; voir [`docs/action_flows.md`](docs/action_flows.md).
 
-Le registre `ACTION_HANDLERS` associe le code filière (`Action.INDUSTRIES`) à la classe handler, dans l’app de la filière (`web/<filiere>/handlers/`).
+Le registre `ACTION_HANDLERS` associe le code filière (`Industry.choices`) à la classe handler, dans l’app de la filière (`web/<filiere>/handlers/`).
 
-Côté front, les catalogues (`useActionFields`, `useActionColumns`, `useActionFilters`) sont **composés** par la page filière : ordre, libellés, options (types de site, etc.). Une page peut passer `tabs` à `ActionsPage`. La route de la page est alors `:year/:tab?` : `tab` est la clé de l’onglet, et sa `query` s’ajoute à `fixedQuery`. Sans `tab`, ou avec une clé inconnue, la page ouvre le premier onglet. Une page peut passer `emptyState` : il remplace la liste quand elle est chargée, sans filtre, et sans résultat.
+Côté front, les catalogues (`useActionFields`, `useActionColumns`, `useActionFilters`) sont **composés** par la page filière : ordre, libellés, options (types de site, etc.). L’année n’est pas dans l’URL : c’est un filtre de liste, à plusieurs valeurs. Sans valeur, la liste porte sur toutes les années. Une page peut passer `tabs` à `ActionsPage`. La route est alors `:tab?` : `tab` est la clé de l’onglet, et sa `query` s’ajoute à `fixedQuery`. Sans `tab`, ou avec une clé inconnue, la page ouvre le premier onglet. Une page peut passer `emptyState` : il remplace la liste quand elle est chargée, sans filtre, et sans résultat.
 
 `quantity` affiche la quantité **stockée** avec l’unité de la matière stockée, ou celle de `previous_material` quand l’action n’en a pas.
 

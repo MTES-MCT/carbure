@@ -99,7 +99,7 @@ def do_update_lot(user, entity, lot_to_update, update_data):
         lot.save()
 
         bulk_sanity_checks([lot], prefetched_data)
-        background_bulk_scoring([lot], prefetched_data)
+        background_bulk_scoring([lot])
 
         if stock_error:
             stock_error.save()

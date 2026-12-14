@@ -1,8 +1,6 @@
 from datetime import date
 from decimal import Decimal
 
-from django.core.management import call_command
-
 from core.factories.sample_data import (
     set_user_access,
     setup_admin_user,
@@ -17,7 +15,7 @@ from entity.factories.entity import EntityFactory
 from h2.factories import H2StationFactory
 from h2.models import H2Station
 from traceability.factories import ActionFactory
-from traceability.models import Action, Material
+from traceability.models import Action, Industry, Material
 from traceability.models.action_status import ActionStatus
 
 
@@ -28,6 +26,7 @@ def setup_h2_entity() -> Entity:
     hrs_entity = EntityFactory(
         name="Distributeur H2",
         entity_type=Entity.HRS,
+        registered_country=setup_france(),
     )
 
     admin_h2_entity = setup_external_admin_entity("Admin H2", ExternalAdminRights.H2)
@@ -80,7 +79,7 @@ def setup_h2_materials() -> tuple[Material, Material]:
     return h2_rfnbo, h2_bio
 
 
-def setup_h2_lots_init() -> tuple[Action, Action]:
+def setup_h2_consume_lots() -> tuple[Action, Action]:
     holder = setup_h2_entity()
     paris_station, lyon_station = setup_h2_stations()
     h2_rfnbo, h2_bio = setup_h2_materials()
@@ -88,8 +87,8 @@ def setup_h2_lots_init() -> tuple[Action, Action]:
     h2_lot_01 = ActionFactory(
         pos_id="H2-DEMO-INIT-001",
         holder=holder,
-        industry=Action.H2,
-        type=Action.INIT,
+        industry=Industry.H2,
+        type=Action.CONSUME,
         material=h2_rfnbo,
         quantity=Decimal("120000.000"),
         site=paris_station,
@@ -102,8 +101,8 @@ def setup_h2_lots_init() -> tuple[Action, Action]:
     h2_lot_02 = ActionFactory(
         pos_id="H2-DEMO-INIT-002",
         holder=holder,
-        industry=Action.H2,
-        type=Action.INIT,
+        industry=Industry.H2,
+        type=Action.CONSUME,
         material=h2_bio,
         quantity=Decimal("240000.000"),
         site=lyon_station,
@@ -123,7 +122,7 @@ def valorize_child(parent: Action) -> Action:
         type=Action.VALORIZE,
         defaults={
             "holder": parent.holder,
-            "industry": Action.H2,
+            "industry": Industry.H2,
             "quantity": parent.quantity,
             "working_date": parent.working_date,
             "material": None,
@@ -148,8 +147,8 @@ def setup_h2_certificates() -> tuple[Action, Action]:
     h2_lot_03 = ActionFactory(
         pos_id="H2-DEMO-INIT-003",
         holder=holder,
-        industry=Action.H2,
-        type=Action.INIT,
+        industry=Industry.H2,
+        type=Action.CONSUME,
         material=h2_rfnbo,
         quantity=Decimal("180000.000"),
         site=paris_station,
@@ -164,8 +163,8 @@ def setup_h2_certificates() -> tuple[Action, Action]:
     h2_lot_04 = ActionFactory(
         pos_id="H2-DEMO-INIT-004",
         holder=holder,
-        industry=Action.H2,
-        type=Action.INIT,
+        industry=Industry.H2,
+        type=Action.CONSUME,
         material=h2_bio,
         quantity=Decimal("300000.000"),
         site=lyon_station,
@@ -178,17 +177,17 @@ def setup_h2_certificates() -> tuple[Action, Action]:
         eccs=Decimal("5"),
     )
 
-    ActionStatus.objects.create(action=h2_lot_03, status=ActionStatus.ACCEPTED)
-    ActionStatus.objects.create(action=h2_lot_04, status=ActionStatus.ACCEPTED)
+    ActionStatus.objects.update_or_create(action=h2_lot_03, status=ActionStatus.ACCEPTED)
+    ActionStatus.objects.update_or_create(action=h2_lot_04, status=ActionStatus.ACCEPTED)
 
     return valorize_child(h2_lot_03), valorize_child(h2_lot_04)
 
 
 def setup_h2_inherited_material_chain() -> Action:
-    """INIT lot with no stored material, so the lots page shows the parent's.
+    """CONSUME lot with no stored material, so the lots page shows the parent's.
 
-    The leaf is an INIT (what the H2 lots page lists). Its parent has no material
-    either. The material is resolved one step further, on the root INIT.
+    The leaf is a CONSUME (what the H2 lots page lists). Its parent has no material
+    either. The material is resolved one step further, on the root CONSUME.
     """
     holder = setup_h2_entity()
     paris_station, _lyon_station = setup_h2_stations()
@@ -197,8 +196,8 @@ def setup_h2_inherited_material_chain() -> Action:
     parent = ActionFactory(
         pos_id="H2-DEMO-INHERIT-PARENT",
         holder=holder,
-        industry=Action.H2,
-        type=Action.INIT,
+        industry=Industry.H2,
+        type=Action.CONSUME,
         material=h2_rfnbo,
         quantity=Decimal("80000.000"),
         site=paris_station,
@@ -212,8 +211,8 @@ def setup_h2_inherited_material_chain() -> Action:
         pos_id="H2-DEMO-INHERIT-MIDDLE",
         parent=parent,
         holder=holder,
-        industry=Action.H2,
-        type=Action.INIT,
+        industry=Industry.H2,
+        type=Action.CONSUME,
         material=None,
         quantity=Decimal("40000.000"),
         site=paris_station,
@@ -227,8 +226,8 @@ def setup_h2_inherited_material_chain() -> Action:
         pos_id="H2-DEMO-INHERIT-INIT",
         parent=middle,
         holder=holder,
-        industry=Action.H2,
-        type=Action.INIT,
+        industry=Industry.H2,
+        type=Action.CONSUME,
         material=None,
         quantity=Decimal("20000.000"),
         site=paris_station,
@@ -240,18 +239,30 @@ def setup_h2_inherited_material_chain() -> Action:
 
 
 def setup_h2_producer_certificates() -> None:
-    producer_certificates = GenericCertificate.objects.filter(certificate_type=GenericCertificate.CERTIFHY)
-
-    if not producer_certificates.exists():
-        call_command("import_certifhy_certificates")
+    for certificate_id, holder in (
+        ("DEMO-CERTIFHY-001", "Producteur H2 Démo Nord"),
+        ("DEMO-CERTIFHY-002", "Producteur H2 Démo Sud"),
+        ("DEMO-CERTIFHY-003", "Producteur H2 Démo Ouest"),
+    ):
+        GenericCertificate.objects.get_or_create(
+            certificate_id=certificate_id,
+            defaults={
+                "certificate_type": GenericCertificate.CERTIFHY,
+                "certificate_holder": holder,
+                "certificate_issuer": "Organisme de certification Démo",
+                "valid_from": date(2025, 1, 1),
+                "valid_until": date(2035, 12, 31),
+                "last_status_update": date(2025, 1, 1),
+                "status": GenericCertificate.VALID,
+            },
+        )
 
 
 def create_sample_data():
-    # Get producer certificates from CertifHy
     setup_h2_producer_certificates()
     setup_h2_entity()
     setup_h2_stations()
     setup_h2_materials()
-    setup_h2_lots_init()
+    setup_h2_consume_lots()
     setup_h2_certificates()
     setup_h2_inherited_material_chain()

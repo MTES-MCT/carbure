@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { useLocation, useNavigate, useParams } from "react-router"
 import { ChevronLeft } from "common/components/icons"
 import { Button } from "common/components/button"
 import UserRights from "../components/user-rights"
@@ -51,12 +51,13 @@ const EntityDetails = () => {
   const isSAFTrader = entityData?.entity_type === EntityType.SAF_Trader
   const isSAFEntity = isAirline || isSAFTrader
 
-  // web/entity/views/enable_entity.py:41
+  // web/entity/views/entity/entity.py
   const canEnable =
     entity.isAdmin ||
     entity.hasAdminRight("ELEC") ||
     entity.hasAdminRight("AIRLINE") ||
-    entity.hasAdminRight("H2")
+    entity.hasAdminRight("H2") ||
+    entity.hasAdminRight("DREAL")
 
   // web/entity/views/users/users.py:48
   const canApprove =
@@ -120,7 +121,7 @@ const EntityDetails = () => {
       />
 
       <section>
-        {!isEnabled && entityData && canEnable && (
+        {!isEnabled && entityData && canWrite && canEnable && (
           <AuthorizeEntityBanner company={entityData} />
         )}
 

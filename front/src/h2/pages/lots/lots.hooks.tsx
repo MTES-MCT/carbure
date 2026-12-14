@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next"
 
 import { SiteTypeEnum } from "api-schema"
 import { Text } from "common/components/text"
+import { Unit } from "common/types"
+import { formatUnitActionDecimal } from "traceability/utils/formatters"
 import { useActionColumns } from "traceability/hooks/action-columns"
 import { useActionFilters } from "traceability/hooks/use-action-filters"
 import {
@@ -13,7 +15,7 @@ import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
 import { ActionsPageProps } from "traceability/components/actions-page"
 
 const H2_LOT_QUERY: Partial<ActionQuery> = {
-  type: [ActionType.INIT],
+  type: [ActionType.CONSUME],
 }
 
 const H2_SITE_FIELD_OPTIONS: ActionSiteFieldOptions = {
@@ -25,11 +27,11 @@ type H2LotsPageConfig = Pick<
   | "industry"
   | "listTitle"
   | "detailTitle"
-  | "subpath"
   | "fixedQuery"
   | "filters"
   | "columns"
   | "fieldsets"
+  | "renderQuantityTotal"
 >
 
 export function useH2LotsPage(): {
@@ -58,9 +60,9 @@ export function useH2LotsPage(): {
       industry: ActionIndustry.H2,
       listTitle: t("Lots d'hydrogène"),
       detailTitle: t("Lot d'hydrogène n˚"),
-      subpath: "lots",
       fixedQuery: H2_LOT_QUERY,
       filters: [
+        filters.year,
         filters.status,
         { ...filters.origin_material, label: t("Nature d'H2") },
         filters.period,
@@ -68,6 +70,11 @@ export function useH2LotsPage(): {
         filters.shipping_method,
       ],
       columns: pageColumns,
+      renderQuantityTotal: (count, total) =>
+        t("{{count}} lots pour un total de {{total}}", {
+          count,
+          total: formatUnitActionDecimal(total ?? 0, Unit.kg),
+        }),
       fieldsets: [
         {
           legend: t("Production"),

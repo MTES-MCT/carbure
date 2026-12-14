@@ -3,7 +3,8 @@ from django.http.response import JsonResponse
 
 from core.decorators import check_user_rights
 from core.models import CarbureLot, CarbureLotEvent, Entity, UserRights
-from transactions.sanity_checks import bulk_sanity_checks, bulk_scoring, get_prefetched_data
+from transactions.sanity_checks import bulk_sanity_checks, get_prefetched_data
+from transactions.services.reliability_scoring import bulk_scoring
 
 
 @check_user_rights(role=[UserRights.RW, UserRights.ADMIN])
@@ -50,5 +51,5 @@ def duplicate_lot(request, *args, **kwargs):
     e.save()
     data = get_prefetched_data(Entity.objects.get(id=entity_id))
     bulk_sanity_checks([lot], data)
-    bulk_scoring([lot], data)
+    bulk_scoring([lot])
     return JsonResponse({"status": "success"})

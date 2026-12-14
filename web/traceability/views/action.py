@@ -1,4 +1,8 @@
+from decimal import Decimal
+
 from django.db import transaction
+from django.db.models import Sum
+from django.db.models.functions import Coalesce
 from django.utils.decorators import decorator_from_middleware, method_decorator
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -10,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
 from core.filters import FiltersActionFactory
-from core.utils import CustomPageNumberPagination
+from core.pagination import MetadataPageNumberPagination
 from traceability.exceptions import ActionNotDeletableError
 from traceability.filters import ActionFilter
 from traceability.handlers.action import ActionIndustryHandler
@@ -24,6 +28,27 @@ from traceability.services.delete import delete_action
 from traceability.views.mixins import ExcelImportActionMixin, ExcelTemplateActionMixin, YearsActionMixin
 
 
+class ActionPagination(MetadataPageNumberPagination):
+    """Sum of stored quantities over the filtered queryset, before the page slice.
+
+    Units are ignored: ``quantity`` values are added as stored.
+    """
+
+    aggregate_fields = {
+        "total_quantity": Coalesce(Sum("quantity"), Decimal("0")),
+    }
+
+    def get_paginated_response_schema(self, schema):
+        response_schema = super().get_paginated_response_schema(schema)
+        # The parent types every aggregate as a number. This sum is a Decimal,
+        # and DRF serializes decimals as strings.
+        response_schema["properties"]["total_quantity"] = {
+            "type": "string",
+            "format": "decimal",
+        }
+        return response_schema
+
+
 @extend_schema(
     parameters=[
         OpenApiParameter(
@@ -32,12 +57,6 @@ from traceability.views.mixins import ExcelImportActionMixin, ExcelTemplateActio
             location=OpenApiParameter.QUERY,
             description="Authorised entity ID.",
             required=True,
-        ),
-        OpenApiParameter(
-            name="year",
-            type=int,
-            location=OpenApiParameter.QUERY,
-            description="Filter actions by working date year.",
         ),
         ActionQuerySerializer,
     ]
@@ -56,7 +75,7 @@ class ActionViewset(
     queryset = Action.objects.all()
     serializer_class = ActionSerializer
     filterset_class = ActionFilter
-    pagination_class = CustomPageNumberPagination
+    pagination_class = ActionPagination
     search_fields = ["holder__name", "carbure_id", "pos_id"]
 
     def get_permissions(self):
@@ -109,16 +128,27 @@ class ActionViewset(
         if serializer_class is None:
             raise ValidationError({"type": _("Ce type d'action ne peut pas être créé.")})
 
-        # Validate the request data against the serializer class
-        serializer = serializer_class(data=request.data, context=context)
-        serializer.is_valid(raise_exception=True)
+        parent = authorization_serializer.validated_data.get("parent")
 
-        # Create the action and assign the status
-        with transaction.atomic():
-            action = serializer.save()
-            ActionStatus.objects.create(action=action, status=serializer.validated_data["status"])
-            action = Action.annotate_actions([action])[0]
-            return Response(ActionSerializer(action, context=context).data, status=status.HTTP_201_CREATED)
+        if parent is None:
+            # Nothing to lock. Reject the body before opening a transaction.
+            serializer = serializer_class(data=request.data, context=context)
+            serializer.is_valid(raise_exception=True)
+            with transaction.atomic():
+                action = serializer.save()
+                ActionStatus.objects.create(action=action, status=serializer.validated_data["status"])
+        else:
+            # quantity_available sums the children. Hold the parent lock while it is read.
+            with transaction.atomic():
+                Action.unannotated.select_for_update().filter(pk=parent.pk).first()
+                serializer = serializer_class(data=request.data, context=context)
+                serializer.is_valid(raise_exception=True)
+                action = serializer.save()
+                ActionStatus.objects.create(action=action, status=serializer.validated_data["status"])
+
+        action = Action.annotate_actions([action])[0]
+
+        return Response(ActionSerializer(action, context=context).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(
         request=ActionStatusAuthorizationSerializer,

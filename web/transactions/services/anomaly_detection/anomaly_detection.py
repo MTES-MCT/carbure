@@ -123,9 +123,13 @@ def anomaly_detection(
     flagged_df = ghg.join(ddv_flags)
     flagged_df["is_default_eccr"] = False  # Add eccr for convenience, but it has no default values.
 
+    # select only lots with a feedstock country of origin out of France for detecting ETD outliers
+    france_ids = pays.index[pays["code_pays"].eq("FR")]
+    etd_candidates = flagged_df.loc[~flagged_df["country_of_origin_id"].isin(france_ids)]
+
     df_ep = create_groups(flagged_df, "ep", emission_group_cols, categorical_variables, id_names_mapping)
     df_eec = create_groups(flagged_df, "eec", emission_group_cols, categorical_variables, id_names_mapping)
-    df_etd = create_groups(flagged_df, "etd", emission_group_cols, categorical_variables, id_names_mapping)
+    df_etd = create_groups(etd_candidates, "etd", emission_group_cols, categorical_variables, id_names_mapping)
 
     clf_if = IsolationForest(**if_params)
     clf_lof = LocalOutlierFactor(**lof_params)

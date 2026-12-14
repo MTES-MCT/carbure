@@ -41,6 +41,10 @@ def create_errors(outliers_by_emission_category: dict[str, pd.DataFrame]):
             filters = row.to_dict()
             outlier_filters |= Q(**filters)
 
+        if emission_category == "etd":
+            # Matching emission values must not reintroduce lots of French origin.
+            outlier_filters &= ~Q(country_of_origin__code_pays="FR")
+
         outlier_lot_ids = processed_lots.filter(outlier_filters).distinct().values_list("id", flat=True)
         errors += [create_error(ERROR, emission_category, lot_id) for lot_id in outlier_lot_ids]
 

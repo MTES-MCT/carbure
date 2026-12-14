@@ -16,7 +16,7 @@ from core.models import (
 )
 from ml.models import EECStats, EPStats, ETDStats
 from producers.models import ProductionSiteInput, ProductionSiteOutput
-from transactions.models import Depot, EntitySite, ProductionSite
+from transactions.models import Depot, EntitySite, ProductionSite, Site
 from transactions.models.year_config import YearConfig
 
 july1st2021 = datetime.date(year=2021, month=7, day=1)
@@ -100,6 +100,8 @@ def enrich_lot(lot):
 
 class PrefetchedData(TypedDict):
     countries: dict[str, Pays]
+    sites: dict[int, Site]
+    sitesbyname: dict[str, Site]
     biofuels: dict[str, Biocarburant]
     depots: dict[str, Depot]
     depotsbyname: dict[str, Depot]
@@ -116,12 +118,13 @@ class PrefetchedData(TypedDict):
     etd: dict[str, float]
     eec: dict[str, float]
     ep: dict[str, float]
-    checked_certificates: dict
 
 
 def get_prefetched_data(entity=None):
     data: PrefetchedData = {
         "countries": {},
+        "sites": {},
+        "sitesbyname": {},
         "biofuels": {},
         "depots": {},
         "depotsbyname": {},
@@ -138,10 +141,11 @@ def get_prefetched_data(entity=None):
         "etd": {},
         "eec": {},
         "ep": {},
-        "checked_certificates": {},
     }
 
     data["countries"] = {p.code_pays: p for p in Pays.objects.all()}
+    data["sites"] = {site.pk: site for site in Site.objects.filter(is_enabled=True)}
+    data["sitesbyname"] = {site.name.upper(): site for site in data["sites"].values()}
     data["biofuels"] = {b.code: b for b in Biocarburant.objects.all()}
     data["feedstocks"] = {m.code: m for m in MatierePremiere.biofuel.all()}
     data["depots"] = {d.depot_id: d for d in Depot.objects.all()}
@@ -245,9 +249,6 @@ def get_prefetched_data(entity=None):
 
     eps = EPStats.objects.select_related("feedstock", "biofuel").all()
     data["ep"] = {s.feedstock.code + s.biofuel.code: s for s in eps}
-
-    # used as cache in CarbureLot model - recalc reliability score
-    data["checked_certificates"] = {}
 
     data["declarations_by_entity"] = defaultdict(dict)
     declarations = SustainabilityDeclaration.objects.filter(declared=True).order_by("entity", "period")

@@ -9,26 +9,12 @@ oct2015 = datetime.date(year=2015, month=10, day=5)
 jan2021 = datetime.date(year=2021, month=1, day=1)
 
 
-def check_etd_anormal_high(lot: CarbureLot, prefetched_data):
-    etd = get_etd(lot, prefetched_data)
-    if etd is None:
-        return
-
-    if lot.etd > 2 * etd and lot.etd > 5:
-        return generic_error(
-            error=CarbureMLGHGErrors.ETD_ANORMAL_HIGH,
-            lot=lot,
-            display_to_creator=False,
-            field="etd",
-        )
-
-
 def check_etd_no_eu_too_low(lot: CarbureLot, prefetched_data):
     etd = get_etd(lot, prefetched_data)
     if etd is None:
         return
 
-    if (not lot.country_of_origin or not lot.country_of_origin.is_in_europe) and lot.etd < etd:
+    if (not lot.country_of_origin or not lot.country_of_origin.is_in_europe) and lot.etd < 0.7 * etd:
         return generic_error(
             error=CarbureMLGHGErrors.ETD_NO_EU_TOO_LOW,
             lot=lot,
@@ -56,23 +42,9 @@ def check_eec_anormal_low(lot: CarbureLot, prefetched_data):
     if eec is None:
         return
 
-    if lot.eec < 0.7 * min(eec.default_value, eec.average):
+    if lot.eec < 0.5 * min(eec.default_value, eec.average):
         return generic_error(
             error=CarbureMLGHGErrors.EEC_ANORMAL_LOW,
-            lot=lot,
-            display_to_creator=False,
-            field="eec",
-        )
-
-
-def check_eec_anormal_high(lot: CarbureLot, prefetched_data):
-    eec = get_eec(lot, prefetched_data)
-    if eec is None:
-        return
-
-    if lot.eec > 1.3 * max(eec.default_value, eec.average):
-        return generic_error(
-            error=CarbureMLGHGErrors.EEC_ANORMAL_HIGH,
             lot=lot,
             display_to_creator=False,
             field="eec",
@@ -84,23 +56,9 @@ def check_ep_anormal_low(lot: CarbureLot, prefetched_data):
     if ep is None:
         return
 
-    if lot.ep < 0.5 * min(ep.average, ep.default_value_min_ep):
+    if lot.ep < 0.3 * min(ep.average, ep.default_value_min_ep):
         return generic_error(
             error=CarbureMLGHGErrors.EP_ANORMAL_LOW,
-            lot=lot,
-            display_to_creator=False,
-            field="ep",
-        )
-
-
-def check_ep_anormal_high(lot: CarbureLot, prefetched_data):
-    ep = get_ep(lot, prefetched_data)
-    if ep is None:
-        return
-
-    if lot.ep > 1.5 * max(ep.average, ep.default_value_max_ep):
-        return generic_error(
-            error=CarbureMLGHGErrors.EP_ANORMAL_HIGH,
             lot=lot,
             display_to_creator=False,
             field="ep",
@@ -161,15 +119,11 @@ def check_ghg_reduc(lot: CarbureLot):
     if is_red_ii(lot):
         if lot.ghg_reduction_red_ii >= 100:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_100, lot=lot)
-        elif lot.ghg_reduction_red_ii > 99:
-            return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_99, lot=lot)
         elif lot.ghg_reduction_red_ii < 50:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_INF_50, lot=lot, is_blocking=True)
     else:
         if lot.ghg_reduction >= 100:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_100, lot=lot)
-        elif lot.ghg_reduction > 99:
-            return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_SUP_99, lot=lot)
         elif lot.ghg_reduction < 50:
             return generic_error(error=CarbureSanityCheckErrors.GHG_REDUC_INF_50, lot=lot, is_blocking=True)
 

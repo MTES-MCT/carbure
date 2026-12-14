@@ -65,6 +65,10 @@ export function useActionFilters() {
     year: {
       key: ActionFilter.year,
       label: t("Année"),
+      normalizer: (year) => ({
+        value: String(year),
+        label: String(year),
+      }),
     },
 
     period: {
