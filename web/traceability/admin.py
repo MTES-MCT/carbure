@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 
 from core.models import StoredFile
 from traceability.exceptions import NoEligibleActionError
-from traceability.models import Action, ActionStatus, Material, MaterialTag
+from traceability.models import Action, ActionStatus, Material, MaterialGhgDefault, MaterialTag, RedMaterial
 from traceability.services.refuse import refuse
 from traceability.services.valorize import valorize
 
@@ -45,10 +45,21 @@ class LatestStatusFilter(admin.SimpleListFilter):
         return queryset
 
 
-class MaterialTagInline(admin.StackedInline):
+class MaterialTagInline(admin.TabularInline):
     model = MaterialTag
     extra = 0
-    fields = (("type", "value"),)
+    fields = ["type", "value"]
+    readonly_fields = fields
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Material)
@@ -58,6 +69,40 @@ class MaterialAdmin(admin.ModelAdmin):
     search_fields = ("code", "name")
     list_select_related = ("classification",)
     inlines = (MaterialTagInline,)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class MaterialGhgDefaultInline(admin.TabularInline):
+    model = MaterialGhgDefault
+    fields = ["distance_min", "distance_max", "eec", "ep", "etd", "eu", "total"]
+    readonly_fields = fields
+    ordering = ["distance_min"]
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RedMaterial)
+class RedMaterialAdmin(admin.ModelAdmin):
+    list_display = ["code"]
+    search_fields = ["code"]
+    inlines = [MaterialGhgDefaultInline]
 
     def has_add_permission(self, request):
         return False

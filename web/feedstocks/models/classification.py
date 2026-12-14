@@ -21,7 +21,8 @@ class Classification(models.Model):
         return None
 
     def __str__(self):
-        return f"{self.group} / {self.category} / {self.subcategory}"
+        parts = [self.group, self.category, self.subcategory]
+        return " / ".join(part for part in parts if part)
 
     class Meta:
         db_table = "classification"
