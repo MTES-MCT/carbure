@@ -7,6 +7,8 @@ from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiTypes
 from openpyxl.utils import get_column_letter
 from rest_framework.decorators import action
 
+from tiruert.services.mac_fossil_fuel import volume_in_litres
+
 
 class ExcelExportActionMixin:
     @extend_schema(
@@ -42,15 +44,17 @@ class ExcelExportActionMixin:
     @action(detail=False, methods=["get"], url_path="export")
     def export_macfossilfuel_to_excel(self, request, *args, **kwargs):
         macs = self.filter_queryset(self.get_queryset())
+        volume = volume_in_litres(macs)
 
         aggregated_macs = (
-            macs.values(
+            macs.order_by()
+            .values(
                 "operator__registration_id",
                 "operator__name",
                 "fuel__nomenclature",
                 "year",
             )
-            .annotate(volume=Sum("volume"))
+            .annotate(volume=Sum(volume))
             .order_by("year", "operator__name", "fuel__nomenclature")
         )
 
