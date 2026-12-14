@@ -43,9 +43,9 @@ class Command(BaseCommand):
                 f"{result.excluded_negative_rows} lignes négatives exclues."
             )
         )
-        self.stderr.write(
-            self.style.WARNING(
-                "SIREN ignorés car associés à plusieurs opérateurs : "
-                f"{', '.join(result.duplicate_sirens) if result.duplicate_sirens else 'aucun'}."
+        if result.duplicate_sirens:
+            self.stderr.write(
+                self.style.WARNING(
+                    "SIREN ignorés car associés à plusieurs opérateurs : " f"{', '.join(result.duplicate_sirens)}."
+                )
             )
-        )
