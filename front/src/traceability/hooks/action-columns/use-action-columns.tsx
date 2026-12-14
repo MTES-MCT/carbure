@@ -127,6 +127,23 @@ export function useActionColumns() {
       },
     },
 
+    shipping_distance: {
+      key: "shipping_distance",
+      header: t("Distance de transport"),
+      cell: (action) => (
+        <Cell
+          text={action.shipping_distance?.toString() ?? "-"}
+          sub={action.shipping_distance != null ? "km" : undefined}
+        />
+      ),
+    },
+
+    working_date: {
+      key: "working_date",
+      header: t("Date de référence"),
+      cell: (action) => <Cell text={formatDate(action.working_date)} />,
+    },
+
     site: {
       key: "site",
       header: t("Site"),
