@@ -45,10 +45,21 @@ class LatestStatusFilter(admin.SimpleListFilter):
         return queryset
 
 
-class MaterialTagInline(admin.StackedInline):
+class MaterialTagInline(admin.TabularInline):
     model = MaterialTag
     extra = 0
-    fields = (("type", "value"),)
+    fields = ["type", "value"]
+    readonly_fields = fields
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Material)
