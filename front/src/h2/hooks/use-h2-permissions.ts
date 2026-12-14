@@ -12,7 +12,7 @@ export const useH2Permissions = () => {
 
   const canWriteStations = entity.canWrite() && !canAccessAdmin
 
-  // A station emits the first transfer. A liable holder cedes a certificate they hold.
+  // A station emits the first transfer. A liable holder cedes or retires a certificate they hold.
   const canValidateCertificates =
     entity.canWrite() &&
     !canAccessAdmin &&

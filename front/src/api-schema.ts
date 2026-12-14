@@ -3879,6 +3879,7 @@ export interface components {
          * @description * `CONSUME` - CONSUME
          *     * `VALORIZE` - VALORIZE
          *     * `TRANSFER` - TRANSFER
+         *     * `RETIRE` - RETIRE
          * @enum {string}
          */
         ActionTypeEnum: PathsApiTraceabilityActionsGetParametersQueryType;
@@ -5117,6 +5118,7 @@ export interface components {
          *     * `2BS` - 2BS
          *     * `KZR_INIG` - KZR_INIG
          *     * `CERTIFHY` - CERTIFHY
+         *     * `BONSUCRO` - BONSUCRO
          * @enum {string}
          */
         CertificateTypeEnum: CertificateTypeEnum;
@@ -16552,6 +16554,7 @@ export interface operations {
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
                  *     * `TRANSFER` - TRANSFER
+                 *     * `RETIRE` - RETIRE
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
                 year?: string[];
@@ -16806,6 +16809,7 @@ export interface operations {
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
                  *     * `TRANSFER` - TRANSFER
+                 *     * `RETIRE` - RETIRE
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
                 year?: string[];
@@ -17011,6 +17015,7 @@ export interface operations {
                  * @description * `CONSUME` - CONSUME
                  *     * `VALORIZE` - VALORIZE
                  *     * `TRANSFER` - TRANSFER
+                 *     * `RETIRE` - RETIRE
                  */
                 type?: PathsApiTraceabilityActionsGetParametersQueryType[];
                 year?: string[];
@@ -17585,6 +17590,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryStatus {
 }
 export enum PathsApiTraceabilityActionsGetParametersQueryType {
     CONSUME = "CONSUME",
+    RETIRE = "RETIRE",
     TRANSFER = "TRANSFER",
     VALORIZE = "VALORIZE"
 }
@@ -17637,7 +17643,8 @@ export enum CertificateTypeEnum {
     REDCERT = "REDCERT",
     Value2BS = "2BS",
     KZR_INIG = "KZR_INIG",
-    CERTIFHY = "CERTIFHY"
+    CERTIFHY = "CERTIFHY",
+    BONSUCRO = "BONSUCRO"
 }
 export enum CollectionTypeEnum {
     PRIVATE = "PRIVATE",
