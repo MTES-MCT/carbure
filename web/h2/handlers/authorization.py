@@ -23,6 +23,10 @@ def is_liable_holder(actor: Entity, holder: Entity, parent_holder: Entity | None
     return actor.is_tiruert_liable and holder == actor
 
 
+def can_liable_retire(actor: Entity, holder: Entity, parent_holder: Entity | None) -> bool:
+    return bool(actor.is_tiruert_liable and holder == actor and parent_holder == actor)
+
+
 def is_transfer_emitter(actor: Entity, holder: Entity, parent_holder: Entity | None) -> bool:
     return parent_holder == actor and holder != actor
 

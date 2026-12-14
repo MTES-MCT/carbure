@@ -53,8 +53,14 @@ class H2ActionCreationTest(SimpleTestCase):
         accepted_transfer = SimpleNamespace(type=Action.TRANSFER, status=ActionStatus.ACCEPTED)
         pending_transfer = SimpleNamespace(type=Action.TRANSFER, status=ActionStatus.PENDING)
         self.assertTrue(self.handler.can_create_action(Action.TRANSFER, ActionStatus.PENDING, parent=accepted_transfer))
+        self.assertTrue(self.handler.can_create_action(Action.RETIRE, ActionStatus.ACCEPTED, parent=accepted_transfer))
         self.assertFalse(self.handler.can_create_action(Action.TRANSFER, ActionStatus.PENDING, parent=pending_transfer))
         self.assertFalse(self.handler.can_create_action(Action.CONSUME, ActionStatus.CREATED, parent=accepted_transfer))
+        self.assertFalse(self.handler.can_create_action(Action.RETIRE, ActionStatus.PENDING, parent=accepted_transfer))
+        self.assertFalse(self.handler.can_create_action(Action.RETIRE, ActionStatus.ACCEPTED))
+        retired = SimpleNamespace(type=Action.RETIRE, status=ActionStatus.ACCEPTED)
+        self.assertFalse(self.handler.can_create_action(Action.RETIRE, ActionStatus.ACCEPTED, parent=retired))
+        self.assertFalse(self.handler.can_create_action(Action.TRANSFER, ActionStatus.PENDING, parent=retired))
         self.assertFalse(
             self.handler.can_create_action(
                 Action.TRANSFER,
@@ -100,6 +106,19 @@ class H2ActionCreationTest(SimpleTestCase):
         self.assertFalse(self.handler.can_assign_status(other, Action.TRANSFER, ActionStatus.ACCEPTED, other, volume))
         self.assertFalse(self.handler.can_create_action(Action.TRANSFER, ActionStatus.PENDING, parent=pending))
         self.assertFalse(self.handler.can_create_action(Action.CONSUME, ActionStatus.CREATED, parent=volume))
+
+    def test_the_liable_holding_the_volume_can_retire_it(self):
+        liable = Entity(id=1, entity_type=Entity.OPERATOR, is_tiruert_liable=True)
+        other = Entity(id=2, entity_type=Entity.OPERATOR, is_tiruert_liable=True)
+        station = Entity(id=3, entity_type=Entity.HRS)
+        volume = SimpleNamespace(type=Action.TRANSFER, status=ActionStatus.ACCEPTED, holder=liable)
+
+        self.assertTrue(self.handler.can_assign_status(liable, Action.RETIRE, ActionStatus.ACCEPTED, liable, volume))
+        self.assertFalse(self.handler.can_assign_status(liable, Action.RETIRE, ActionStatus.ACCEPTED, other, volume))
+        self.assertFalse(self.handler.can_assign_status(other, Action.RETIRE, ActionStatus.ACCEPTED, other, volume))
+        self.assertFalse(self.handler.can_assign_status(station, Action.RETIRE, ActionStatus.ACCEPTED, station, volume))
+        self.assertFalse(self.handler.can_assign_status(liable, Action.RETIRE, ActionStatus.PENDING, liable, volume))
+        self.assertFalse(self.handler.can_assign_status(liable, Action.RETIRE, ActionStatus.DELETED, liable, volume))
 
     def test_the_emitter_can_confirm_a_rejected_transfer(self):
         station = Entity(id=1, entity_type=Entity.HRS)

@@ -1,5 +1,12 @@
 import h2.handlers.lookups as lookups
-from h2.handlers.authorization import can_transfer, is_h2_admin, is_hrs_holder, is_liable_holder, is_transfer_emitter
+from h2.handlers.authorization import (
+    can_liable_retire,
+    can_transfer,
+    is_h2_admin,
+    is_hrs_holder,
+    is_liable_holder,
+    is_transfer_emitter,
+)
 from h2.permissions import (
     HasH2AdminRights,
     HasHRSRights,
@@ -25,6 +32,7 @@ class H2ActionHandler(ActionIndustryHandler):
         ((Action.CONSUME, ActionStatus.PENDING), (Action.VALORIZE, ActionStatus.CREATED)),
         ((Action.VALORIZE, ActionStatus.CREATED), (Action.TRANSFER, ActionStatus.PENDING)),
         ((Action.TRANSFER, ActionStatus.ACCEPTED), (Action.TRANSFER, ActionStatus.PENDING)),
+        ((Action.TRANSFER, ActionStatus.ACCEPTED), (Action.RETIRE, ActionStatus.ACCEPTED)),
     ]
 
     action_status_authorizations = {
@@ -34,6 +42,7 @@ class H2ActionHandler(ActionIndustryHandler):
         (Action.CONSUME, ActionStatus.BLOCKED): is_h2_admin,
         (Action.VALORIZE, ActionStatus.CREATED): is_h2_admin,
         (Action.TRANSFER, ActionStatus.PENDING): can_transfer,
+        (Action.RETIRE, ActionStatus.ACCEPTED): can_liable_retire,
         (Action.TRANSFER, ActionStatus.ACCEPTED): is_liable_holder,
         (Action.TRANSFER, ActionStatus.REJECTED): is_liable_holder,
         (Action.TRANSFER, ActionStatus.DELETED): is_transfer_emitter,

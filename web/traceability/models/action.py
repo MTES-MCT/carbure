@@ -74,7 +74,8 @@ class Action(models.Model):
     CONSUME = "CONSUME"
     VALORIZE = "VALORIZE"
     TRANSFER = "TRANSFER"
-    TYPES = [(CONSUME, "CONSUME"), (VALORIZE, "VALORIZE"), (TRANSFER, "TRANSFER")]
+    RETIRE = "RETIRE"
+    TYPES = [(CONSUME, "CONSUME"), (VALORIZE, "VALORIZE"), (TRANSFER, "TRANSFER"), (RETIRE, "RETIRE")]
     type = models.CharField(verbose_name="Type d'action", choices=TYPES, max_length=16)
 
     parent = models.ForeignKey(

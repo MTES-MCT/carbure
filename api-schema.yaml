@@ -13932,12 +13932,14 @@ paths:
               title: Type d'action
               enum:
                 - CONSUME
+                - RETIRE
                 - TRANSFER
                 - VALORIZE
           description: |-
             * `CONSUME` - CONSUME
             * `VALORIZE` - VALORIZE
             * `TRANSFER` - TRANSFER
+            * `RETIRE` - RETIRE
           explode: true
           style: form
         - in: query
@@ -14360,12 +14362,14 @@ paths:
               title: Type d'action
               enum:
                 - CONSUME
+                - RETIRE
                 - TRANSFER
                 - VALORIZE
           description: |-
             * `CONSUME` - CONSUME
             * `VALORIZE` - VALORIZE
             * `TRANSFER` - TRANSFER
+            * `RETIRE` - RETIRE
           explode: true
           style: form
         - in: query
@@ -14735,12 +14739,14 @@ paths:
               title: Type d'action
               enum:
                 - CONSUME
+                - RETIRE
                 - TRANSFER
                 - VALORIZE
           description: |-
             * `CONSUME` - CONSUME
             * `VALORIZE` - VALORIZE
             * `TRANSFER` - TRANSFER
+            * `RETIRE` - RETIRE
           explode: true
           style: form
         - in: query
@@ -15333,11 +15339,13 @@ components:
         - CONSUME
         - VALORIZE
         - TRANSFER
+        - RETIRE
       type: string
       description: |-
         * `CONSUME` - CONSUME
         * `VALORIZE` - VALORIZE
         * `TRANSFER` - TRANSFER
+        * `RETIRE` - RETIRE
     ActivateAccountRequest:
       type: object
       properties:
@@ -17845,6 +17853,7 @@ components:
         - 2BS
         - KZR_INIG
         - CERTIFHY
+        - BONSUCRO
       type: string
       description: |-
         * `SYSTEME_NATIONAL` - SYSTEME_NATIONAL
@@ -17853,6 +17862,7 @@ components:
         * `2BS` - 2BS
         * `KZR_INIG` - KZR_INIG
         * `CERTIFHY` - CERTIFHY
+        * `BONSUCRO` - BONSUCRO
     ChangePasswordError:
       type: object
       properties:
@@ -21104,8 +21114,8 @@ components:
           maxLength: 16
         name:
           type: string
-          maxLength: 128
           title: Nom
+          maxLength: 128
         description:
           type: string
           maxLength: 512
