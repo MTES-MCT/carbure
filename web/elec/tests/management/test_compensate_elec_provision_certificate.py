@@ -26,7 +26,7 @@ def run_command(enr_ratio, apply=False, log=False, year=COMPENSATION_YEAR):
 
 class CompensateElecProvisionCertificateCommandTest(TestCase):
     def setUp(self):
-        self.cpo1 = EntityFactory.create(entity_type=Entity.CPO)
+        self.cpo1 = EntityFactory.create(entity_type=Entity.CPO, name="Premier CPO")
         self.last_year = COMPENSATION_YEAR
 
     def create_certificate(
@@ -226,7 +226,7 @@ class CompensateElecProvisionCertificateCommandTest(TestCase):
         )
 
     def test_calculates_compensation_independently_for_each_cpo(self):
-        cpo2 = EntityFactory.create(entity_type=Entity.CPO)
+        cpo2 = EntityFactory.create(entity_type=Entity.CPO, name="Deuxième CPO")
         self.create_certificate(
             source=ElecProvisionCertificate.MANUAL, quarter=1, energy_amount=1.0, enr_ratio=0.25, cpo=self.cpo1
         )
