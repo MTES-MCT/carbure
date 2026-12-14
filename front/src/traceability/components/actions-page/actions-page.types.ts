@@ -30,6 +30,8 @@ export type ActionsPageProps = {
   tabs?: ActionTab[]
   mainAction?: MainAction
   renderDetailActions?: (action: Action) => ReactNode
+  // Selection bar. A tab topActions replaces it.
+  topActions?: (selected: number[]) => ReactNode[]
   excelImport?: ExcelImportConfig
   filters: ActionFilterDisplay[]
   columns: ActionColumn[]

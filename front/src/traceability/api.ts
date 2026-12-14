@@ -56,6 +56,18 @@ export function updateActionStatus(
   })
 }
 
+export function updateActionsStatus(
+  entity_id: number,
+  industry: ActionIndustry,
+  status: ActionStatus,
+  ids: number[]
+) {
+  return api.POST("/traceability/actions/status/", {
+    params: { query: { entity_id, industry } },
+    body: { status, ids },
+  })
+}
+
 export function deleteAction(
   entity_id: number,
   id: number,

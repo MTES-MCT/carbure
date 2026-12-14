@@ -6,6 +6,7 @@ import HashRoute from "common/components/hash-route"
 import { ActionBar, Content, Main } from "common/components/scaffold"
 import { Table } from "common/components/table2"
 import { useQuery } from "common/hooks/async"
+import { HttpError } from "common/services/api-fetch"
 import useEntity from "common/hooks/entity"
 import { usePrivateNavigation } from "common/layouts/navigation"
 import { Tabs } from "common/components/tabs2"
@@ -37,6 +38,7 @@ export const ActionsPage = ({
   tabs,
   mainAction,
   renderDetailActions,
+  topActions,
   excelImport,
   filters,
   columns,
@@ -91,7 +93,27 @@ export const ActionsPage = ({
     params: [industry, combinedQuery],
     // Only execute the query if there is an active tab to avoid fetching data for nothing.
     executeOnMount: !actionTabs.hasTabs || Boolean(actionTabs.activeTab),
+    // A new response replaces the previous page, so the previous ids no longer apply.
+    onSuccess: (_result, { isCurrent }) => {
+      if (isCurrent()) actions.setSelection([])
+    },
+    // An out-of-range page is a 404, which never reaches onSuccess.
+    onError: (error, { isCurrent }) => {
+      if (!isCurrent()) return
+      actions.setSelection([])
+      if (
+        query.page > 1 &&
+        error instanceof HttpError &&
+        error.status === 404
+      ) {
+        actions.setPage(1)
+      }
+    },
   })
+
+  const count = result?.data?.count ?? 0
+  const rows = result?.data?.results ?? []
+  const renderTopActions = actionTabs.activeTab?.topActions ?? topActions
 
   const getFilterOptions = useCallback(
     (filter: ActionFilter) => getActionFilters(filter, industry, combinedQuery),
@@ -100,7 +122,6 @@ export const ActionsPage = ({
 
   if (actionTabs.redirect) return actionTabs.redirect
 
-  const count = result?.data?.count ?? 0
   const narrowed = Boolean(state.search) || !isEmpty(state.filters)
   const listEmptyLabel = actionTabs.activeTab?.emptyLabel ?? emptyLabel
   const showNoResult = !loading && count === 0 && narrowed
@@ -185,9 +206,14 @@ export const ActionsPage = ({
             <Table
               loading={loading}
               columns={visibleColumns}
-              rows={result?.data?.results ?? []}
+              rows={rows}
               order={state.order}
               onOrder={actions.setOrder}
+              hasSelectionColumn={Boolean(renderTopActions)}
+              identify={(action) => action.id}
+              selected={state.selection}
+              onSelect={actions.setSelection}
+              topActions={renderTopActions?.(state.selection)}
               rowLink={(action) => ({
                 pathname: location.pathname,
                 search: location.search,

@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next"
 
 import useEntity, { EntityManager } from "common/hooks/entity"
 import { RejectedCertificatesNotice } from "h2/components/rejected-certificates-notice"
-import { DeleteStatusButton } from "traceability/components/action-status-button"
+import {
+  BulkStatusButtonProps,
+  DeleteStatusButton,
+} from "traceability/components/action-status-button"
 import { ActionColumn } from "traceability/hooks/action-columns"
 import { useActionStatusActions } from "traceability/hooks/use-action-status-actions"
 import { Action, ActionStatus, ActionType } from "traceability/types"
@@ -64,5 +67,24 @@ export function useConfirmRefusal() {
   const notice = (count: number) =>
     entity.canWrite() ? <RejectedCertificatesNotice count={count} /> : null
 
-  return { column, renderDetailActions, notice }
+  const confirmRefusals: Omit<
+    BulkStatusButtonProps,
+    "selectedIds" | "industry"
+  > = {
+    kind: "deleted",
+    confirm: true,
+    label: t("Confirmer le refus"),
+    confirmTitle: (total) => t("Confirmer les refus", { count: total }),
+    confirmDescription: (total) =>
+      t(
+        "Voulez-vous confirmer le refus de {{count}} certificats ? Leur quantité vous sera recréditée.",
+        { count: total }
+      ),
+    successMessage: (total) =>
+      t("{{count}} refus sont confirmés, la quantité a été recréditée.", {
+        count: total,
+      }),
+  }
+
+  return { column, renderDetailActions, notice, confirmRefusals }
 }

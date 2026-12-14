@@ -20,6 +20,8 @@ export type ActionTab = {
   notice?: (count: number) => ReactNode
   // Replaces the page detail actions while this tab is open.
   renderDetailActions?: (action: Action) => ReactNode
+  // Replaces the page selection actions while this tab is open.
+  topActions?: (selected: number[]) => ReactNode[]
 }
 
 const EMPTY_QUERY: Partial<ActionQuery> = {}

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 
+import useEntity from "common/hooks/entity"
 import { useRoutes } from "common/hooks/routes"
 import { compact } from "common/utils/collection"
 import { TransferCertificateButton } from "h2/components/transfer-certificate-dialog"
@@ -7,6 +8,7 @@ import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
 import { useCancelTransfer } from "h2/hooks/use-cancel-transfer"
 import { useConfirmRefusal } from "h2/hooks/use-confirm-refusal"
 import { useH2Permissions } from "h2/hooks/use-h2-permissions"
+import { BulkStatusButton } from "traceability/components/action-status-button"
 import { ActionsPage } from "traceability/components/actions-page"
 import {
   Action,
@@ -17,6 +19,7 @@ import {
 
 const CertificatesPage = () => {
   const { t } = useTranslation()
+  const entity = useEntity()
   const routes = useRoutes()
   const { columns, filters, pageProps } = useCertificateOverrides()
   const { canValidateCertificates } = useH2Permissions()
@@ -123,6 +126,15 @@ const CertificatesPage = () => {
           },
           notice: confirmRefusal.notice,
           renderDetailActions: confirmRefusal.renderDetailActions,
+          topActions: entity.canWrite()
+            ? (selected) => [
+                <BulkStatusButton
+                  {...confirmRefusal.confirmRefusals}
+                  selectedIds={selected}
+                  industry={pageProps.industry}
+                />,
+              ]
+            : undefined,
           emptyLabel: t("Aucune cession refusée."),
           filters: [
             filters.year,

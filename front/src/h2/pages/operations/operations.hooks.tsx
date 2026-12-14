@@ -96,6 +96,7 @@ export function useOperationsActions() {
     renderSentDetail: cancelTransfer.renderDetailActions,
     rejectedColumn: confirmRefusal.column,
     renderRejectedDetail: confirmRefusal.renderDetailActions,
+    confirmRefusals: confirmRefusal.confirmRefusals,
     notice: confirmRefusal.notice,
   }
 }

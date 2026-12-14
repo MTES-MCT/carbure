@@ -1,12 +1,15 @@
 import { useTranslation } from "react-i18next"
 
+import useEntity from "common/hooks/entity"
 import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
 import { useOperationsActions } from "h2/pages/operations/operations.hooks"
+import { BulkStatusButton } from "traceability/components/action-status-button"
 import { ActionsPage } from "traceability/components/actions-page"
 import { ActionSide, ActionStatus, ActionType } from "traceability/types"
 
 const OperationsPage = () => {
   const { t } = useTranslation()
+  const entity = useEntity()
   const { columns, filters, pageProps } = useCertificateOverrides()
   const {
     decisionColumn,
@@ -15,6 +18,7 @@ const OperationsPage = () => {
     renderSentDetail,
     rejectedColumn,
     renderRejectedDetail,
+    confirmRefusals,
     notice,
   } = useOperationsActions()
 
@@ -112,6 +116,15 @@ const OperationsPage = () => {
           },
           notice: notice,
           renderDetailActions: renderRejectedDetail,
+          topActions: entity.canWrite()
+            ? (selected) => [
+                <BulkStatusButton
+                  {...confirmRefusals}
+                  selectedIds={selected}
+                  industry={pageProps.industry}
+                />,
+              ]
+            : undefined,
           emptyLabel: t("Aucune cession refusée."),
           filters: [
             filters.year,

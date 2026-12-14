@@ -13,7 +13,7 @@ import {
 } from "traceability/hooks/use-action-status-actions"
 import { Action, ActionStatus } from "traceability/types"
 
-const STATUS_BUTTON = {
+export const STATUS_BUTTON = {
   accept: {
     status: ActionStatus.ACCEPTED,
     icon: "ri-check-line",
@@ -31,7 +31,7 @@ const STATUS_BUTTON = {
   },
 } as const
 
-type StatusButtonKind = keyof typeof STATUS_BUTTON
+export type StatusButtonKind = keyof typeof STATUS_BUTTON
 
 // The shared gate is the write right. A module passes canAssign for its own rule.
 export function canAssignActionStatus(_action: Action, entity: EntityManager) {

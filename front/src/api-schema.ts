@@ -3569,6 +3569,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/traceability/actions/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Change the status of several actions. One refusal writes nothing. */
+        post: operations["traceability_actions_bulk_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/traceability/actions/years/": {
         parameters: {
             query?: never;
@@ -4964,6 +4981,14 @@ export interface components {
         BiomethaneUploadExcelRequest: {
             /** Format: binary */
             file: File;
+        };
+        BulkActionStatusRequest: {
+            status: components["schemas"]["ActionStatusEnum"];
+            ids: number[];
+        };
+        BulkActionStatusResponse: {
+            status: components["schemas"]["ActionStatusEnum"];
+            count: number;
         };
         BulkTransferQualichargeRequest: {
             operating_unit: string[];
@@ -16867,6 +16892,53 @@ export interface operations {
                 content: {
                     "application/json": File;
                 };
+            };
+        };
+    };
+    traceability_actions_bulk_status_create: {
+        parameters: {
+            query: {
+                /** @description Authorised entity ID. */
+                entity_id: number;
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
+                industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkActionStatusRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkActionStatusRequest"];
+                "multipart/form-data": components["schemas"]["BulkActionStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionStatusResponse"];
+                };
+            };
+            /** @description No response body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
