@@ -5,6 +5,7 @@ import {
   ActionFilter,
   ActionIndustry,
   ActionQuery,
+  ActionStatus,
 } from "traceability/types"
 
 export function getActionFilters(
@@ -37,6 +38,21 @@ export function createAction(
       query: { entity_id, industry },
     },
     body: action,
+  })
+}
+
+export function updateActionStatus(
+  entity_id: number,
+  id: number,
+  industry: ActionIndustry,
+  status: ActionStatus
+) {
+  return api.POST("/traceability/actions/{id}/status/", {
+    params: {
+      path: { id },
+      query: { entity_id, industry },
+    },
+    body: { status },
   })
 }
 
