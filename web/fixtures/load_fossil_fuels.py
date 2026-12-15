@@ -12,9 +12,10 @@ filename = "%s/web/fixtures/csv/fossil_fuels.csv" % (os.environ["CARBURE_HOME"])
 
 with open(filename, newline="", encoding="utf-8-sig") as csvfile:
     reader = csv.DictReader(csvfile)
+    fuel_categories = FossilFuelCategory.objects.in_bulk()
     for row in reader:
         nomenclature = row["nomenclature"]
-        fuel_category = FossilFuelCategory.objects.get(pk=row["fuel_category"])
+        fuel_category = fuel_categories[int(row["fuel_category"])]
         obj, created = FossilFuel.objects.update_or_create(
             nomenclature=nomenclature,
             defaults={
