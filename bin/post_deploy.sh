@@ -1,5 +1,10 @@
 #! /usr/bin/env bash
 
+set -euo pipefail
+
+# Set the database default before migrations create new tables.
+python3 ./web/manage.py ensure_database_collation
+
 # apply new migrations
 python3 ./web/manage.py migrate --noinput
 
