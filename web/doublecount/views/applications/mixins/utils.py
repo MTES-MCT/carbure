@@ -126,6 +126,9 @@ def application_to_json(application, dechets_industriels="-"):
             biofuel = name_to_dc_decision_name.get(biofuel)[0]
         reformatted_biofuels_article_2.add(biofuel)
     reformatted_biofuels_article_2 = list(reformatted_biofuels_article_2)
+    biofuels_article_2 = format_biofuels_to_text(reformatted_biofuels_article_2)
+    for acronym in ("EMHU", "EMAG"):
+        biofuels_article_2 = biofuels_article_2.replace(f"({acronym.lower()})", f"({acronym})")
 
     reformatted_biofuels_article_3 = set()
     for biofuel in filtered_biofuels:
@@ -149,7 +152,7 @@ def application_to_json(application, dechets_industriels="-"):
         "year_n_1": str(application.period_start.year + 1),
         "has_dechets_industriels": has_dechets_industriels,
         "dechets_industriels": dechets_industriels,
-        "biofuels_article_2": format_biofuels_to_text(reformatted_biofuels_article_2),
+        "biofuels_article_2": biofuels_article_2,
         "biofuels_article_3": format_biofuels_to_text(reformatted_biofuels_article_3),
     }
 
