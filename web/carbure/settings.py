@@ -193,6 +193,13 @@ DATABASES = {"default": env.db()}
 DATABASES["default"]["OPTIONS"] = {
     **DATABASES["default"].get("OPTIONS", {}),
     "charset": "utf8mb4",
+    "collation": "utf8mb4_0900_ai_ci",
+}
+
+DATABASES["default"]["TEST"] = {
+    **DATABASES["default"].get("TEST", {}),
+    "CHARSET": "utf8mb4",
+    "COLLATION": "utf8mb4_0900_ai_ci",
 }
 
 if env("TEST") == 1:
