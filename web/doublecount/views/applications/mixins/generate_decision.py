@@ -150,8 +150,8 @@ class GenerateDecisionActionMixin:
         table = doc.tables[1]
         # ... header
         cell = table.rows[0].cells
-        cell[2].text = to_word.get(WordKey.YEAR_N)
-        cell[3].text = to_word.get(WordKey.YEAR_N_1)
+        cell[2].text = f"Quotas approuvés en {to_word[WordKey.YEAR_N]} (tonnes)"
+        cell[3].text = f"Quotas approuvés en {to_word[WordKey.YEAR_N_1]} (tonnes)"
 
         for cell in table.rows[0].cells:
             set_font(cell.paragraphs[0])
