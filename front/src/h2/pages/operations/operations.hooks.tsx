@@ -112,7 +112,15 @@ export function useOperationsActions() {
     return cancelTransfer.renderDetailActions(action)
   }
 
+  const renderAllDetail = (action: Action) => (
+    <>
+      {renderReceivedDetail(action)}
+      {renderSentDetail(action)}
+    </>
+  )
+
   return {
+    renderAllDetail,
     decisionColumn,
     renderReceivedDetail,
     sentColumn,

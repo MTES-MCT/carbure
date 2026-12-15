@@ -17548,6 +17548,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryIndustry {
 export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinuscarbure_id = "-carbure_id",
     ValueMinusholder = "-holder",
+    ValueMinuslatest_status = "-latest_status",
     ValueMinusmaterial = "-material",
     ValueMinuspos_id = "-pos_id",
     ValueMinusquantity = "-quantity",
@@ -17557,6 +17558,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinusworking_date = "-working_date",
     carbure_id = "carbure_id",
     holder = "holder",
+    latest_status = "latest_status",
     material = "material",
     pos_id = "pos_id",
     quantity = "quantity",

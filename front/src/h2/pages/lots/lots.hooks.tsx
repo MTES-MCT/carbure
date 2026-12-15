@@ -11,11 +11,21 @@ import {
   useActionFields,
 } from "traceability/hooks/action-fields"
 import { DeleteActionButton } from "traceability/components/delete-action-button"
-import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
+import {
+  ActionIndustry,
+  ActionOrderBy,
+  ActionQuery,
+  ActionType,
+} from "traceability/types"
 import { ActionsPageProps } from "traceability/components/actions-page"
 
 const H2_LOT_QUERY: Partial<ActionQuery> = {
   type: [ActionType.CONSUME],
+  // Month of consumption first, then the lot whose status changed last.
+  order_by: [
+    ActionOrderBy.ValueMinusworking_date,
+    ActionOrderBy.ValueMinuslatest_status,
+  ],
 }
 
 const H2_SITE_FIELD_OPTIONS: ActionSiteFieldOptions = {

@@ -14,6 +14,7 @@ const OperationsPage = () => {
   const { columns, filters, pageProps } = useCertificateOverrides()
   const quantity = useSignedQuantityColumn()
   const {
+    renderAllDetail,
     decisionColumn,
     renderReceivedDetail,
     sentColumn,
@@ -47,6 +48,7 @@ const OperationsPage = () => {
           query: {
             type: [ActionType.VALORIZE, ActionType.TRANSFER],
           },
+          renderDetailActions: renderAllDetail,
           emptyLabel: t("Aucune opération."),
           filters: [
             ...sharedFilters,

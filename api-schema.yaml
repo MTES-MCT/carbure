@@ -13764,6 +13764,7 @@ paths:
               enum:
                 - -carbure_id
                 - -holder
+                - -latest_status
                 - -material
                 - -pos_id
                 - -quantity
@@ -13773,6 +13774,7 @@ paths:
                 - -working_date
                 - carbure_id
                 - holder
+                - latest_status
                 - material
                 - pos_id
                 - quantity
@@ -13801,6 +13803,8 @@ paths:
             * `-status` - Status (décroissant)
             * `working_date` - Working date
             * `-working_date` - Working date (décroissant)
+            * `latest_status` - Latest status
+            * `-latest_status` - Latest status (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14204,6 +14208,7 @@ paths:
               enum:
                 - -carbure_id
                 - -holder
+                - -latest_status
                 - -material
                 - -pos_id
                 - -quantity
@@ -14213,6 +14218,7 @@ paths:
                 - -working_date
                 - carbure_id
                 - holder
+                - latest_status
                 - material
                 - pos_id
                 - quantity
@@ -14241,6 +14247,8 @@ paths:
             * `-status` - Status (décroissant)
             * `working_date` - Working date
             * `-working_date` - Working date (décroissant)
+            * `latest_status` - Latest status
+            * `-latest_status` - Latest status (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14579,6 +14587,7 @@ paths:
               enum:
                 - -carbure_id
                 - -holder
+                - -latest_status
                 - -material
                 - -pos_id
                 - -quantity
@@ -14588,6 +14597,7 @@ paths:
                 - -working_date
                 - carbure_id
                 - holder
+                - latest_status
                 - material
                 - pos_id
                 - quantity
@@ -14616,6 +14626,8 @@ paths:
             * `-status` - Status (décroissant)
             * `working_date` - Working date
             * `-working_date` - Working date (décroissant)
+            * `latest_status` - Latest status
+            * `-latest_status` - Latest status (décroissant)
           explode: false
           style: form
         - name: ordering
