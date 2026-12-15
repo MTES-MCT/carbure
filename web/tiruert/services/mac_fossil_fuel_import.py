@@ -41,13 +41,12 @@ class MacImportResult:
     year: int
     macs: list[MacFossilFuel]
     excluded_negative_rows: int
-    duplicate_sirens: list[str]
 
 
 class MacFossilFuelImportService:
     COLUMNS = ("Date de début", "Date de fin", "SIREN", "Nomenclature", "CANA", "Volume", "Unité", "Flux ETS2")
 
-    def prepare(self, filepath: str | Path | BinaryIO) -> MacImportResult:
+    def prepare(self, filepath: str | Path | BinaryIO, *, force: bool = False) -> MacImportResult:
         workbook = load_workbook(filepath, read_only=True, data_only=True)
         try:
             rows = workbook.worksheets[0].iter_rows(values_only=True)
@@ -111,16 +110,23 @@ class MacFossilFuelImportService:
 
         if not years:
             raise ValueError("Le fichier ne contient aucune année.")
+        year = next(iter(years))
+        macs = self._resolve(list(aggregates.values()))
+        existing_count = MacFossilFuel.all_objects.filter(year=year).count()
+        if not force and len(macs) < existing_count:
+            raise ValueError(
+                f"Import refusé pour {year} : {len(macs)} MAC après agrégation contre {existing_count} en base. "
+                "Utilisez --force pour autoriser cette diminution."
+            )
         return MacImportResult(
-            year=next(iter(years)),
-            macs=self._resolve(list(aggregates.values())),
+            year=year,
+            macs=macs,
             excluded_negative_rows=excluded_negative_rows,
-            duplicate_sirens=self._duplicate_sirens,
         )
 
-    def import_file(self, filepath: str | Path | BinaryIO) -> MacImportResult:
-        result = self.prepare(filepath)
+    def import_file(self, filepath: str | Path | BinaryIO, *, force: bool = False) -> MacImportResult:
         with transaction.atomic():
+            result = self.prepare(filepath, force=force)
             MacFossilFuel.all_objects.filter(year=result.year).delete()
             MacFossilFuel.all_objects.bulk_create(result.macs, batch_size=1000)
         return result
@@ -186,18 +192,20 @@ class MacFossilFuelImportService:
         sirens = {aggregate.siren for aggregate in aggregates}
         entities: dict[str, int] = {}
         duplicate_sirens = set()
-        for siren, entity_id in Entity.objects.filter(registration_id__in=sirens, entity_type=Entity.OPERATOR).values_list(
-            "registration_id", "pk"
-        ):
+        for siren, entity_id in Entity.objects.filter(
+            registration_id__in=sirens, entity_type=Entity.OPERATOR, is_tiruert_liable=True
+        ).values_list("registration_id", "pk"):
             if siren in entities:
                 duplicate_sirens.add(siren)
             entities[siren] = entity_id
-        self._duplicate_sirens = sorted(duplicate_sirens)
+        if duplicate_sirens:
+            raise ValueError(
+                "SIREN ambigus associés à plusieurs opérateurs assujettis à la TIRUERT : "
+                f"{', '.join(sorted(duplicate_sirens))}."
+            )
 
         macs = []
         for aggregate in aggregates:
-            if aggregate.siren in duplicate_sirens:
-                continue
             volume = round(float(aggregate.volume), 2)
             operator_id = entities.get(aggregate.siren)
             macs.append(

@@ -20,7 +20,7 @@ class MacFossilFuelImportTest(TestCase):
 
     def setUp(self):
         self.operator = Entity.objects.create(
-            name="MAC operator", registration_id="012345678", entity_type=Entity.OPERATOR, is_tiruert_liable=False
+            name="MAC operator", registration_id="012345678", entity_type=Entity.OPERATOR, is_tiruert_liable=True
         )
         self.fuel = FossilFuel.objects.create(label="Gazole carburant", nomenclature="Gazole carburant")
         self.service = MacFossilFuelImportService()
@@ -116,7 +116,7 @@ class MacFossilFuelImportTest(TestCase):
         )
         self.assertTrue(all(mac.operator_id == self.operator.pk and mac.unknown_siren == "" for mac in macs))
         self.operator.refresh_from_db()
-        self.assertFalse(self.operator.is_tiruert_liable)
+        self.assertTrue(self.operator.is_tiruert_liable)
 
     def test_quarter_is_assigned_to_end_month_and_negative_rows_are_excluded(self):
         """Use the end month and exclude negative corrections rather than subtracting them."""
@@ -223,7 +223,7 @@ class MacFossilFuelImportTest(TestCase):
             end_date=date(2026, 2, 28),
         )
         for volume in [2, 3]:
-            self.service.import_file(self.workbook([self.row(Volume=volume)]))
+            self.service.import_file(self.workbook([self.row(Volume=volume)]), force=volume == 2)
             self.assertEqual(MacFossilFuel.all_objects.filter(year=2026).count(), 1)
             self.assertEqual(MacFossilFuel.all_objects.get(year=2026).volume, volume * 100)
         self.assertFalse(MacFossilFuel.all_objects.filter(pk=old.pk).exists())
@@ -265,33 +265,56 @@ class MacFossilFuelImportTest(TestCase):
                     self.service.import_file(self.workbook(rows, headers))
         self.assertEqual(MacFossilFuel.all_objects.count(), 1)
 
-    def test_duplicate_operator_sirens_are_reported_and_skipped(self):
-        """Report all ambiguous SIRENs and skip their rows instead of assigning them arbitrarily."""
+    def test_duplicate_operator_sirens_prevent_replacement_even_with_force(self):
+        """Report every ambiguous liable SIREN and preserve existing MACs, even with force."""
         rows = [self.row(), self.row(SIREN="098765432")]
         for index, siren in enumerate([self.operator.registration_id, "098765432", "098765432"]):
-            Entity.objects.create(name=f"Duplicate {index}", registration_id=siren, entity_type=Entity.OPERATOR)
+            Entity.objects.create(
+                name=f"Duplicate {index}", registration_id=siren, entity_type=Entity.OPERATOR, is_tiruert_liable=True
+            )
         existing = self.existing_mac()
-        result = self.service.import_file(self.workbook(rows))
-        self.assertEqual(result.duplicate_sirens, ["012345678", "098765432"])
-        self.assertFalse(MacFossilFuel.all_objects.exists())
-        self.assertFalse(MacFossilFuel.all_objects.filter(pk=existing.pk).exists())
-        Entity.objects.filter(name__startswith="Duplicate ").delete()
+        for force in [False, True]:
+            with self.subTest(force=force):
+                with self.assertRaisesRegex(ValueError, "012345678, 098765432"):
+                    self.service.import_file(self.workbook(rows), force=force)
+                self.assertEqual(MacFossilFuel.all_objects.get(pk=existing.pk).volume, 500)
+                self.assertEqual(MacFossilFuel.all_objects.count(), 1)
+
+    def test_duplicate_fuel_labels_are_rejected(self):
+        """Reject ambiguous fuel labels before writing."""
         FossilFuel.objects.create(label=self.fuel.label, nomenclature="duplicate")
         with self.assertRaisesRegex(ValueError, "carburant"):
             self.service.prepare(self.workbook([self.row()]))
 
-    def test_import_continues_for_sirens_without_duplicates(self):
-        """Import other MACs in the file while skipping rows for an ambiguous operator SIREN."""
-        for index in range(2):
-            Entity.objects.create(name=f"Duplicate {index}", registration_id="098765432", entity_type=Entity.OPERATOR)
-        result = self.service.import_file(
-            self.workbook([self.row(), self.row(SIREN="098765432"), self.row(SIREN="098765431")])
-        )
-        self.assertEqual(result.duplicate_sirens, ["098765432"])
-        self.assertCountEqual(
-            MacFossilFuel.all_objects.values_list("unknown_siren", flat=True),
-            ["", "098765431"],
-        )
+    def test_only_liable_operators_are_matched_by_siren(self):
+        """Non-liable operators neither make a SIREN ambiguous nor receive MACs."""
+        for index, siren in enumerate([self.operator.registration_id, "098765432", "098765432"]):
+            Entity.objects.create(
+                name=f"Non-liable {index}", registration_id=siren, entity_type=Entity.OPERATOR, is_tiruert_liable=False
+            )
+        self.service.import_file(self.workbook([self.row(), self.row(SIREN="098765432")]))
+        self.assertEqual(MacFossilFuel.all_objects.get(operator=self.operator).volume, 125)
+        self.assertEqual(MacFossilFuel.all_objects.get(operator__isnull=True).unknown_siren, "098765432")
+
+    def test_smaller_aggregated_import_is_rejected_before_deletion(self):
+        """Count aggregated MACs, including non-IRICC MACs, rather than Excel rows or other years."""
+        self.existing_mac(year=2025)
+        self.service.import_file(self.workbook([self.row(), self.row(SIREN="098765432")]))
+        before = list(MacFossilFuel.all_objects.order_by("pk").values())
+        for rows in [[self.row(), self.row(), self.row()], [self.row(Volume=-1)]]:
+            for prepare in [self.service.prepare, self.service.import_file]:
+                with self.subTest(rows=rows, method=prepare.__name__):
+                    with self.assertRaisesRegex(ValueError, "2026.*MAC.*2.*--force"):
+                        prepare(self.workbook(rows))
+                    self.assertEqual(list(MacFossilFuel.all_objects.order_by("pk").values()), before)
+
+    def test_force_allows_replacing_year_with_no_remaining_macs(self):
+        """Only force may clear a populated year when all input volumes are negative."""
+        previous = self.existing_mac(year=2025)
+        self.existing_mac()
+        self.service.import_file(self.workbook([self.row(Volume=-1)]), force=True)
+        self.assertFalse(MacFossilFuel.all_objects.filter(year=2026).exists())
+        self.assertTrue(MacFossilFuel.all_objects.filter(pk=previous.pk).exists())
 
     def test_only_operators_are_matched_by_siren(self):
         """Other entity types neither make an operator ambiguous nor receive MACs."""
@@ -337,3 +360,41 @@ class MacFossilFuelImportTest(TestCase):
             self.assertEqual(warning.getvalue(), "")
             with self.assertRaises(CommandError):
                 call_command("import_fossil_fuel_mac", str(path.with_name("missing.xlsx")))
+
+    def test_command_count_guard_and_force_apply_to_dry_run(self):
+        """Dry-run and import enforce the same count guard; force only bypasses that guard."""
+        self.service.import_file(self.workbook([self.row(), self.row(SIREN="098765432")]))
+        before = list(MacFossilFuel.all_objects.order_by("pk").values())
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "mac.xlsx"
+            path.write_bytes(self.workbook([self.row()]).getvalue())
+            for dry_run in [True, False]:
+                with self.subTest(dry_run=dry_run):
+                    with self.assertRaisesRegex(CommandError, "--force"):
+                        call_command("import_fossil_fuel_mac", str(path), dry_run=dry_run, stdout=StringIO())
+                    self.assertEqual(list(MacFossilFuel.all_objects.order_by("pk").values()), before)
+            call_command("import_fossil_fuel_mac", str(path), dry_run=True, force=True, stdout=StringIO())
+            self.assertEqual(list(MacFossilFuel.all_objects.order_by("pk").values()), before)
+            call_command("import_fossil_fuel_mac", str(path), force=True, stdout=StringIO())
+            self.assertEqual(MacFossilFuel.all_objects.filter(year=2026).count(), 1)
+
+    def test_command_rejects_ambiguous_sirens_in_dry_run_and_import(self):
+        """Force never bypasses ambiguous SIRENs, including during dry-run."""
+        existing = self.existing_mac()
+        Entity.objects.create(
+            name="Duplicate",
+            registration_id=self.operator.registration_id,
+            entity_type=Entity.OPERATOR,
+            is_tiruert_liable=True,
+        )
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "mac.xlsx"
+            path.write_bytes(self.workbook([self.row()]).getvalue())
+            for dry_run in [True, False]:
+                for force in [True, False]:
+                    with self.subTest(dry_run=dry_run, force=force):
+                        with self.assertRaisesRegex(CommandError, self.operator.registration_id):
+                            call_command(
+                                "import_fossil_fuel_mac", str(path), dry_run=dry_run, force=force, stdout=StringIO()
+                            )
+                        self.assertEqual(MacFossilFuel.all_objects.get(pk=existing.pk).volume, 500)
