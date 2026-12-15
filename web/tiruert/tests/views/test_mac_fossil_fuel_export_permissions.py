@@ -9,7 +9,7 @@ from rest_framework.exceptions import ValidationError
 from core.models import Entity, UserRights
 from core.tests_utils import PermissionTestMixin, setup_current_user
 from tiruert.models import FossilFuel, FossilFuelCategory, MacFossilFuel
-from tiruert.permissions import HasTiruertRightsObjectives, HasTiruertWriteRights
+from tiruert.permissions import HasTiruertRightsObjectives
 from tiruert.services.mac_fossil_fuel import validate_density
 from tiruert.views import MacFossilFuelViewSet
 
@@ -120,7 +120,7 @@ class MacFossilFuelExportEndpointSecurityTest(TestCase):
         self.assertEqual(results, [{"fuel": "SP95", "volume": 100.0, "period": 1, "year": 2023}])
 
     @patch("tiruert.views.mac_fossil_fuel.mixins.replace.DeclarationPeriodService.get_current_declaration_year")
-    def test_authenticated_user_can_replace_own_entity_macs(self, get_current_declaration_year):
+    def test_replace_endpoint_is_disabled(self, get_current_declaration_year):
         get_current_declaration_year.return_value = 2023
 
         response = self.client.put(
@@ -133,59 +133,8 @@ class MacFossilFuelExportEndpointSecurityTest(TestCase):
             QUERY_STRING=f"entity_id={self.allowed_entity.id}&year=2023",
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            set(response.json()[0]),
-            {"id", "fuel", "operator", "volume", "period", "year", "depot", "start_date", "end_date"},
-        )
-        self.assertEqual(MacFossilFuel.objects.filter(operator=self.allowed_entity, year=2023).count(), 2)
-        self.assertTrue(MacFossilFuel.objects.filter(operator=self.other_entity, year=2023, volume=200.0).exists())
-        self.assertEqual(
-            list(
-                MacFossilFuel.objects.filter(operator=self.allowed_entity, year=2023)
-                .order_by("period")
-                .values_list("period", "volume")
-            ),
-            [(202301, 300.0), (202302, 400.0)],
-        )
-
-    @patch("tiruert.views.mac_fossil_fuel.mixins.replace.DeclarationPeriodService.get_current_declaration_year")
-    def test_authenticated_user_cannot_replace_macs_for_years_before_current_declaration_year(
-        self, get_current_declaration_year
-    ):
-        get_current_declaration_year.return_value = 2024
-
-        response = self.client.put(
-            "/api/tiruert/mac-fossil-fuel/replace/",
-            data=[
-                {"fuel": "SP95", "month": 1, "volume": 300.0},
-            ],
-            content_type="application/json",
-            QUERY_STRING=f"entity_id={self.allowed_entity.id}&year=2023",
-        )
-
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(
-            response.json(),
-            {"year": "MACs can only be modified for the currently active declaration year onward"},
-        )
-        self.assertTrue(MacFossilFuel.objects.filter(operator=self.allowed_entity, year=2023, volume=100.0).exists())
-
-    @patch("tiruert.views.mac_fossil_fuel.mixins.replace.DeclarationPeriodService.get_current_declaration_year")
-    def test_replace_eligible_kg_mac_preserves_existing_replace_behavior(self, get_current_declaration_year):
-        """Replacing eligible kg records still rewrites them as litres."""
-        get_current_declaration_year.return_value = 2023
-        MacFossilFuel.objects.filter(operator=self.allowed_entity).update(unit="kg")
-
-        response = self.client.put(
-            "/api/tiruert/mac-fossil-fuel/replace/",
-            data=[{"fuel": "SP95", "month": 1, "volume": 300}],
-            content_type="application/json",
-            QUERY_STRING=f"entity_id={self.allowed_entity.id}&year=2023",
-        )
-        self.assertEqual(response.status_code, 200)
-        mac = MacFossilFuel.objects.get(operator=self.allowed_entity, year=2023)
-        self.assertEqual((mac.volume, mac.unit), (300, "L"))
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(MacFossilFuel.objects.filter(operator=self.allowed_entity, year=2023).count(), 1)
 
     def test_list_and_export_convert_and_aggregate_kg(self):
         """Aggregate litres and converted kilograms without mixing periods, fuels or entities."""
@@ -334,22 +283,20 @@ class MacFossilFuelExportEndpointSecurityTest(TestCase):
         sheet = openpyxl.load_workbook(BytesIO(response.content)).active
         self.assertEqual((sheet.max_row, sheet.cell(row=2, column=4).value), (2, 100))
 
-        for fuel, expected_status in [("SP95", 200), ("EXCLUDED", 400)]:
-            response = self.client.put(
-                "/api/tiruert/mac-fossil-fuel/replace/",
-                data=[{"fuel": fuel, "month": 1, "volume": 300}],
-                content_type="application/json",
-                QUERY_STRING=f"entity_id={self.allowed_entity.id}&year=2023",
-            )
-            self.assertEqual(response.status_code, expected_status)
-            for mac in excluded:
-                mac.refresh_from_db()
-                self.assertEqual(mac.volume, 50)
-            self.assertEqual(
-                set(MacFossilFuel.all_objects.filter(pk__in=[mac.pk for mac in excluded]).values_list("unit", flat=True)),
-                {"L", "kg"},
-            )
-        self.assertEqual(MacFossilFuel.objects.get(operator=self.allowed_entity, fuel=self.fuel, year=2023).volume, 300)
+        response = self.client.put(
+            "/api/tiruert/mac-fossil-fuel/replace/",
+            data=[{"fuel": "SP95", "month": 1, "volume": 300}],
+            content_type="application/json",
+            QUERY_STRING=f"entity_id={self.allowed_entity.id}&year=2023",
+        )
+        self.assertEqual(response.status_code, 404)
+        for mac in excluded:
+            mac.refresh_from_db()
+            self.assertEqual(mac.volume, 50)
+        self.assertEqual(
+            set(MacFossilFuel.all_objects.filter(pk__in=[mac.pk for mac in excluded]).values_list("unit", flat=True)),
+            {"L", "kg"},
+        )
 
 
 class MacFossilFuelExportViewSetPermissionsTest(TestCase, PermissionTestMixin):
@@ -360,10 +307,6 @@ class MacFossilFuelExportViewSetPermissionsTest(TestCase, PermissionTestMixin):
                 (
                     ["export_macfossilfuel_to_excel", "list"],
                     [HasTiruertRightsObjectives()],
-                ),
-                (
-                    ["replace"],
-                    [HasTiruertWriteRights()],
                 ),
             ],
         )
