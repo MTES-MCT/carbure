@@ -49,6 +49,16 @@ class ActionStatus(models.Model):
         ]
 
 
+def _latest_status_row():
+    """The current status row: newest timestamp, then highest id."""
+    return ActionStatus.objects.filter(action=OuterRef("id")).order_by("-created_at", "-id")
+
+
 def latest_status():
-    """Subquery for an action's current status: newest row, then highest id."""
-    return Subquery(ActionStatus.objects.filter(action=OuterRef("id")).order_by("-created_at", "-id").values("status")[:1])
+    """Subquery for an action's current status code."""
+    return Subquery(_latest_status_row().values("status")[:1])
+
+
+def latest_status_at():
+    """When that status was recorded. Lists sort on this date, not on the status code."""
+    return Subquery(_latest_status_row().values("created_at")[:1])
