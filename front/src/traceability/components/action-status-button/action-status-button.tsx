@@ -1,3 +1,5 @@
+import { ReactNode } from "react"
+
 import { Button, ButtonProps } from "common/components/button2"
 import { Confirm } from "common/components/dialog2"
 import { IconName } from "common/components/icon"
@@ -38,7 +40,12 @@ export function canAssignActionStatus(_action: Action, entity: EntityManager) {
   return entity.canWrite()
 }
 
-export type ActionStatusButtonProps = Partial<ActionStatusActionTexts> & {
+export type ActionStatusButtonProps = Omit<
+  Partial<ActionStatusActionTexts>,
+  "successMessage"
+> & {
+  // A string, or a message built from the certificate that was just updated.
+  successMessage?: ReactNode | ((action: Action) => ReactNode)
   action: Action
   // Ask for confirmation before changing the status.
   confirm?: boolean
@@ -85,7 +92,12 @@ const ActionStatusButton = ({
 
   const decide = () =>
     mutation.execute(entity.id, action.id, action.industry, status).then(() => {
-      notify(copy.successMessage, { variant: "success" })
+      notify(
+        typeof copy.successMessage === "function"
+          ? copy.successMessage(action)
+          : copy.successMessage,
+        { variant: "success" }
+      )
       onSuccess?.()
     })
 

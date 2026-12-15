@@ -1,3 +1,5 @@
+import { ReactNode } from "react"
+
 import { ButtonProps } from "common/components/button2"
 import { TopActionsButton } from "common/components/table2"
 import { Confirm } from "common/components/dialog2"
@@ -23,7 +25,7 @@ export type BulkStatusButtonProps = {
   label: string
   confirmTitle: (count: number) => string
   confirmDescription: (count: number) => string
-  successMessage: (count: number) => string
+  successMessage: (count: number) => ReactNode
   confirm?: boolean
   icon?: IconName
   priority?: ButtonProps["priority"]

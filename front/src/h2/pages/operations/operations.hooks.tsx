@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Row } from "common/components/scaffold"
 import useEntity, { EntityManager } from "common/hooks/entity"
+import { useCertificateNotices } from "h2/components/certificate-notice"
 import { useCancelTransfer } from "h2/hooks/use-cancel-transfer"
 import {
   canConfirmRefusal,
@@ -30,6 +31,7 @@ export function useOperationsActions() {
   const navigate = useNavigate()
   const location = useLocation()
   const entity = useEntity()
+  const notices = useCertificateNotices()
   const actions = useActionStatusActions()
   const confirmRefusal = useConfirmRefusal()
   const cancelTransfer = useCancelTransfer()
@@ -40,7 +42,8 @@ export function useOperationsActions() {
     ...actions.accept,
     confirmTitle: t("Accepter le certificat"),
     confirmDescription: t("Voulez-vous accepter ce certificat ?"),
-    successMessage: t("Le certificat a bien été accepté."),
+    successMessage: (action: Action) =>
+      notices.accepted(action.id, action.carbure_id),
   }
   const reject = {
     ...actions.reject,

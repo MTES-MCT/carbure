@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
 
 import useEntity, { EntityManager } from "common/hooks/entity"
+import { useCertificateNotices } from "h2/components/certificate-notice"
 import { RejectedCertificatesNotice } from "h2/components/rejected-certificates-notice"
 import {
   BulkStatusButtonProps,
@@ -25,6 +26,7 @@ export function useConfirmRefusal() {
   const navigate = useNavigate()
   const location = useLocation()
   const entity = useEntity()
+  const notices = useCertificateNotices()
   const actions = useActionStatusActions()
 
   const closeDetail = () => navigate({ search: location.search, hash: "#" })
@@ -36,7 +38,8 @@ export function useConfirmRefusal() {
     confirmDescription: t(
       "Voulez-vous confirmer le refus de ce certificat ? Sa quantité vous sera recréditée."
     ),
-    successMessage: t("Le refus est confirmé, la quantité a été recréditée."),
+    successMessage: (action: Action) =>
+      notices.refusalConfirmed(action.carbure_id),
   }
 
   const column = {
@@ -80,10 +83,7 @@ export function useConfirmRefusal() {
         "Voulez-vous confirmer le refus de {{count}} certificats ? Leur quantité vous sera recréditée.",
         { count: total }
       ),
-    successMessage: (total) =>
-      t("{{count}} refus sont confirmés, la quantité a été recréditée.", {
-        count: total,
-      }),
+    successMessage: (total) => notices.refusalsConfirmed(total),
   }
 
   return { column, renderDetailActions, notice, confirmRefusals }

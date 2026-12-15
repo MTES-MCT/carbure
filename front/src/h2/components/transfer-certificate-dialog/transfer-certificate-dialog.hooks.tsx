@@ -1,9 +1,8 @@
-import { useTranslation } from "react-i18next"
-
 import { useForm } from "common/components/form2"
 import { useNotify, useNotifyError } from "common/components/notifications"
 import { useMutation } from "common/hooks/async"
 import useEntity from "common/hooks/entity"
+import { useCertificateNotices } from "h2/components/certificate-notice"
 import { EntityPreview } from "common/types"
 import { createAction } from "traceability/api"
 import { QUERY_KEY } from "traceability/components/actions-page"
@@ -18,18 +17,21 @@ export function useTransferCertificateDialog(
   action: Action,
   onClose: () => void
 ) {
-  const { t } = useTranslation()
   const entity = useEntity()
+  const notices = useCertificateNotices()
   const notify = useNotify()
   const notifyError = useNotifyError()
   const form = useForm<TransferCertificateForm>({ quantity: "" })
 
   const emission = useMutation(createAction, {
     invalidates: [QUERY_KEY],
-    onSuccess: () => {
-      notify(t("Le certificat de cession a bien été envoyé."), {
-        variant: "success",
-      })
+    onSuccess: (res) => {
+      const created = res.data
+      if (created) {
+        notify(notices.sent(created.id, created.carbure_id), {
+          variant: "success",
+        })
+      }
       onClose()
     },
     onError: (err) => notifyError(err),

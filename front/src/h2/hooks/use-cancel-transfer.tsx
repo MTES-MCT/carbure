@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
 
 import useEntity, { EntityManager } from "common/hooks/entity"
+import { useCertificateNotices } from "h2/components/certificate-notice"
 import { DeleteStatusButton } from "traceability/components/action-status-button"
 import { ActionColumn } from "traceability/hooks/action-columns"
 import { useActionStatusActions } from "traceability/hooks/use-action-status-actions"
@@ -22,6 +23,7 @@ export function useCancelTransfer() {
   const navigate = useNavigate()
   const location = useLocation()
   const entity = useEntity()
+  const notices = useCertificateNotices()
   const actions = useActionStatusActions()
 
   const closeDetail = () => navigate({ search: location.search, hash: "#" })
@@ -33,7 +35,7 @@ export function useCancelTransfer() {
     confirmDescription: t(
       "Voulez-vous annuler l'envoi de ce certificat ? Sa quantité vous sera rendue."
     ),
-    successMessage: t("L'envoi est annulé, la quantité a été rendue."),
+    successMessage: (action: Action) => notices.cancelled(action.carbure_id),
     icon: "ri-close-line" as const,
   }
 

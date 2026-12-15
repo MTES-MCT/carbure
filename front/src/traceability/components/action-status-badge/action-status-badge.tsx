@@ -4,7 +4,7 @@ import { ActionStatus } from "traceability/types"
 import { getActionStatusLabel } from "traceability/utils/formatters"
 
 const severityMapping: Record<ActionStatus, BadgeProps["severity"]> = {
-  [ActionStatus.CREATED]: "info",
+  [ActionStatus.CREATED]: "success",
   [ActionStatus.PENDING]: "info",
   [ActionStatus.ACCEPTED]: "success",
   [ActionStatus.REJECTED]: "error",
