@@ -1,5 +1,5 @@
 # ruff: noqa: INP001
-"""Convert existing MySQL tables and the database default to utf8mb4_0900_ai_ci.
+"""Convert existing MySQL tables and text columns to utf8mb4_0900_ai_ci.
 
 Usage (with the application's environment):
     uv run --env-file .env python scripts/convert_collation.py --dry-run
@@ -7,6 +7,7 @@ Usage (with the application's environment):
 
 Only explicit, different db_collation declarations on third-party Django models
 protect a table. Carbure models and tables without such declarations are converted.
+The database default is managed separately by ensure_database_collation.
 Run with application writes stopped: MySQL schema changes are not transactional.
 """
 
@@ -79,7 +80,6 @@ class ConversionPlan:
     database: str
     tables: tuple[str, ...]
     skipped: tuple[str, ...]
-    change_database_default: bool
     foreign_keys: tuple[ForeignKey, ...]
 
     @property
@@ -88,10 +88,6 @@ class ConversionPlan:
             f"ALTER TABLE {quote_identifier(table)} CONVERT TO CHARACTER SET utf8mb4 COLLATE {COLLATION};"
             for table in self.tables
         )
-
-    @property
-    def database_statement(self):
-        return f"ALTER DATABASE {quote_identifier(self.database)} CHARACTER SET utf8mb4 COLLATE {COLLATION};"
 
 
 def affected_foreign_keys(cursor, database, tables):
@@ -163,13 +159,10 @@ def build_plan(connection, protected_tables):
         cursor.execute("SELECT 1 FROM information_schema.COLLATIONS WHERE COLLATION_NAME = %s", [COLLATION])
         if cursor.fetchone() is None:
             raise ValueError(f"This server does not support {COLLATION}.")
-        cursor.execute(
-            "SELECT SCHEMA_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = DATABASE()"
-        )
-        row = cursor.fetchone()
-        if row is None:
+        cursor.execute("SELECT DATABASE()")
+        database = cursor.fetchone()[0]
+        if database is None:
             raise ValueError("Connect to the database to convert using DATABASE_URL.")
-        database, default_collation = row
         cursor.execute(
             """
             SELECT t.TABLE_NAME FROM information_schema.TABLES t
@@ -190,7 +183,7 @@ def build_plan(connection, protected_tables):
         # Changed Unicode equality can invalidate references even when both
         # columns receive the same collation. Check this before any schema change.
         validate_foreign_keys(cursor, foreign_keys)
-        return ConversionPlan(database, tables, skipped, default_collation != COLLATION, foreign_keys)
+        return ConversionPlan(database, tables, skipped, foreign_keys)
 
 
 def apply_plan(connection, plan):
@@ -209,9 +202,6 @@ def apply_plan(connection, plan):
         finally:
             if original_checks is not None:
                 cursor.execute("SET SESSION foreign_key_checks = %s", [original_checks])
-        if plan.change_database_default:
-            print(f"> Setting database default to {COLLATION}...", flush=True)
-            cursor.execute(plan.database_statement)
 
 
 def convert_collation(connection, protected_tables, dry_run=False):
@@ -222,8 +212,6 @@ def convert_collation(connection, protected_tables, dry_run=False):
     if dry_run:
         for statement in plan.table_statements:
             print(statement)
-        if plan.change_database_default:
-            print(plan.database_statement)
     else:
         apply_plan(connection, plan)
     print(f"> {'Planned' if dry_run else 'Converted'} {len(plan.tables)} tables.")
