@@ -101,10 +101,10 @@ class ActionStatusTest(SimpleTestCase, PermissionTestMixin):
         create_status.assert_not_called()
 
     def test_requires_write_permission(self):
-        self.assertPermissionsEqual(
-            H2ActionHandler.get_permissions("status"),
-            [(HasHRSWriteRights | HasTiruertLiableWriteRights)()],
-        )
+        expected = [(HasHRSWriteRights | HasTiruertLiableWriteRights)()]
+        for action in ("status", "bulk_status"):
+            with self.subTest(action=action):
+                self.assertPermissionsEqual(H2ActionHandler.get_permissions(action), expected)
 
 
 class ActionStatusIntegrationTest(TestCase):
@@ -188,3 +188,111 @@ class ActionStatusIntegrationTest(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(self.action.action_statuses.count(), 1)
+
+
+class BulkActionStatusTest(TestCase):
+    fixtures = ["json/countries.json"]
+
+    def setUp(self):
+        self.holder = Entity.objects.create(name="HRS", entity_type=Entity.HRS)
+        self.admin = Entity.objects.create(name="H2 admin", entity_type=Entity.EXTERNAL_ADMIN)
+        ExternalAdminRights.objects.create(entity=self.admin, right=ExternalAdminRights.H2)
+        setup_current_user(self, "admin@carbure.local", "Admin", "password", [(self.admin, "RW")])
+        self.pending = self.make_action()
+        self.other = self.make_action()
+        self.url = reverse("traceability-action-bulk-status")
+
+    def make_action(self, **kwargs):
+        params = {
+            "holder": self.holder,
+            "industry": Industry.H2,
+            "type": Action.CONSUME,
+            "status": ActionStatus.PENDING,
+            "material": None,
+            "site": None,
+        }
+        params.update(kwargs)
+        return ActionFactory.create(**params)
+
+    def post(self, data, entity=None):
+        return self.client.post(
+            self.url,
+            data,
+            content_type="application/json",
+            query_params={"entity_id": (entity or self.admin).pk, "industry": Industry.H2},
+        )
+
+    def statuses(self, action):
+        return list(action.action_statuses.values_list("status", flat=True))
+
+    @patch.object(
+        H2ActionHandler,
+        "get_permissions",
+        staticmethod(lambda action: [(HasHRSWriteRights | HasH2AdminRights)()]),
+    )
+    def test_accepts_several_actions_and_reports_the_count(self):
+        response = self.post({"status": ActionStatus.ACCEPTED, "ids": [self.pending.pk, self.other.pk]})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, {"status": ActionStatus.ACCEPTED, "count": 2})
+        self.assertEqual(self.statuses(self.pending), [ActionStatus.PENDING, ActionStatus.ACCEPTED])
+        self.assertEqual(self.statuses(self.other), [ActionStatus.PENDING, ActionStatus.ACCEPTED])
+
+    @patch.object(
+        H2ActionHandler,
+        "get_permissions",
+        staticmethod(lambda action: [(HasHRSWriteRights | HasH2AdminRights)()]),
+    )
+    def test_repeated_id_writes_one_status(self):
+        response = self.post({"status": ActionStatus.ACCEPTED, "ids": [self.pending.pk, self.pending.pk]})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(self.statuses(self.pending), [ActionStatus.PENDING, ActionStatus.ACCEPTED])
+        self.assertEqual(self.statuses(self.other), [ActionStatus.PENDING])
+
+    @patch.object(
+        H2ActionHandler,
+        "get_permissions",
+        staticmethod(lambda action: [(HasHRSWriteRights | HasH2AdminRights)()]),
+    )
+    def test_one_forbidden_transition_writes_nothing(self):
+        self.other.action_statuses.create(status=ActionStatus.ACCEPTED)
+
+        response = self.post({"status": ActionStatus.REJECTED, "ids": [self.pending.pk, self.other.pk]})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.statuses(self.pending), [ActionStatus.PENDING])
+        self.assertEqual(self.statuses(self.other), [ActionStatus.PENDING, ActionStatus.ACCEPTED])
+
+    @patch.object(
+        H2ActionHandler,
+        "get_permissions",
+        staticmethod(lambda action: [(HasHRSWriteRights | HasH2AdminRights)()]),
+    )
+    def test_unknown_id_writes_nothing(self):
+        response = self.post({"status": ActionStatus.ACCEPTED, "ids": [self.pending.pk, self.other.pk + 1000]})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("ids", response.data)
+        self.assertEqual(self.statuses(self.pending), [ActionStatus.PENDING])
+        self.assertEqual(self.statuses(self.other), [ActionStatus.PENDING])
+
+    @patch.object(
+        H2ActionHandler,
+        "get_permissions",
+        staticmethod(lambda action: [(HasHRSWriteRights | HasH2AdminRights)()]),
+    )
+    def test_refuses_an_empty_id_list(self):
+        response = self.post({"status": ActionStatus.ACCEPTED, "ids": []})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.statuses(self.pending), [ActionStatus.PENDING])
+
+    def test_read_only_holder_cannot_change_status(self):
+        setup_current_user(self, "reader@carbure.local", "Reader", "password", [(self.holder, "RO")])
+
+        response = self.post({"status": ActionStatus.ACCEPTED, "ids": [self.pending.pk]}, entity=self.holder)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.statuses(self.pending), [ActionStatus.PENDING])

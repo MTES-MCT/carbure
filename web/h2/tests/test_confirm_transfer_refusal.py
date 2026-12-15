@@ -125,6 +125,58 @@ class ConfirmTransferRefusalTest(TestCase):
         self.assertEqual(Action.objects.get(pk=pending.pk).status, ActionStatus.DELETED)
         self.assertEqual(Action.objects.get(pk=self.certificate.pk).quantity_available, Decimal("60.000"))
 
+    def test_emitter_confirms_several_refusals_and_releases_the_quantity(self):
+        second = ActionFactory.create(
+            holder=self.recipient,
+            industry=Industry.H2,
+            type=Action.TRANSFER,
+            status=ActionStatus.REJECTED,
+            parent=self.certificate,
+            quantity=Decimal("25.000"),
+            material=None,
+            site=None,
+        )
+        setup_current_user(self, "station-bulk@carbure.local", "Station", "password", [(self.station, "RW")])
+
+        self.assertEqual(Action.objects.get(pk=self.certificate.pk).quantity_available, Decimal("35.000"))
+
+        response = self.client.post(
+            reverse("traceability-action-bulk-status"),
+            {"status": ActionStatus.DELETED, "ids": [self.transfer.pk, second.pk]},
+            content_type="application/json",
+            query_params={"entity_id": self.station.pk, "industry": Industry.H2},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, {"status": ActionStatus.DELETED, "count": 2})
+        self.assertEqual(Action.objects.get(pk=self.transfer.pk).status, ActionStatus.DELETED)
+        self.assertEqual(Action.objects.get(pk=second.pk).status, ActionStatus.DELETED)
+        self.assertEqual(Action.objects.get(pk=self.certificate.pk).quantity_available, Decimal("100.000"))
+
+    def test_an_id_from_another_entity_writes_nothing(self):
+        outsider = ActionFactory.create(
+            holder=self.recipient,
+            industry=Industry.H2,
+            type=Action.TRANSFER,
+            status=ActionStatus.REJECTED,
+            quantity=Decimal("10.000"),
+            material=None,
+            site=None,
+        )
+        setup_current_user(self, "station-scope@carbure.local", "Station", "password", [(self.station, "RW")])
+
+        response = self.client.post(
+            reverse("traceability-action-bulk-status"),
+            {"status": ActionStatus.DELETED, "ids": [self.transfer.pk, outsider.pk]},
+            content_type="application/json",
+            query_params={"entity_id": self.station.pk, "industry": Industry.H2},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Action.objects.get(pk=self.transfer.pk).status, ActionStatus.REJECTED)
+        self.assertEqual(Action.objects.get(pk=outsider.pk).status, ActionStatus.REJECTED)
+        self.assertEqual(Action.objects.get(pk=self.certificate.pk).quantity_available, Decimal("60.000"))
+
     def test_read_only_emitter_cannot_confirm(self):
         setup_current_user(self, "reader@carbure.local", "Reader", "password", [(self.station, "RO")])
 

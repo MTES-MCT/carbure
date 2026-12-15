@@ -21,7 +21,11 @@ from traceability.handlers.action import ActionIndustryHandler
 from traceability.middlewares import ActionHandlerMiddleware
 from traceability.models import Action, ActionStatus
 from traceability.serializers.action import ActionQuerySerializer, ActionSerializer
-from traceability.serializers.action_status import ActionStatusAuthorizationSerializer
+from traceability.serializers.action_status import (
+    ActionStatusAuthorizationSerializer,
+    BulkActionStatusResponseSerializer,
+    BulkActionStatusSerializer,
+)
 from traceability.serializers.creation import ActionCreateRequestSerializer
 from traceability.serializers.creation.authorization import ActionAuthorizationSerializer
 from traceability.services.delete import delete_action
@@ -166,6 +170,34 @@ class ActionViewset(
             ActionStatus.objects.create(action=action, status=serializer.validated_data["status"])
 
         return Response(serializer.validated_data)
+
+    @extend_schema(
+        operation_id="traceability_actions_bulk_status_create",
+        request=BulkActionStatusSerializer,
+        responses={200: BulkActionStatusResponseSerializer, 400: None, 403: None},
+        description="Change the status of several actions. One refusal writes nothing.",
+    )
+    @action(detail=False, methods=["post"], url_path="status", url_name="bulk-status")
+    def bulk_status(self, request, *args, **kwargs):
+        body = BulkActionStatusSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        target = body.validated_data["status"]
+        ids = body.validated_data["ids"]
+
+        with transaction.atomic():
+            # Model equality is the primary key, so a join that repeats a row collapses here.
+            ordered = list(dict.fromkeys(self.get_queryset().filter(pk__in=ids).select_for_update().order_by("pk")))
+            if {action.pk for action in ordered} != set(ids):
+                raise ValidationError({"ids": _("Certaines actions sont introuvables.")})
+
+            context = self.get_serializer_context()
+            for action in ordered:
+                serializer = ActionStatusAuthorizationSerializer(action, data={"status": target}, context=context)
+                serializer.is_valid(raise_exception=True)
+
+            ActionStatus.objects.bulk_create([ActionStatus(action=action, status=target) for action in ordered])
+
+        return Response({"status": target, "count": len(ordered)})
 
     def perform_destroy(self, instance):
         try:
