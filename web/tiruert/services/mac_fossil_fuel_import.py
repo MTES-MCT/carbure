@@ -180,11 +180,11 @@ class MacFossilFuelImportService:
 
     def _resolve(self, aggregates: list[MacAggregate]) -> list[MacFossilFuel]:
         labels = {aggregate.fuel_label for aggregate in aggregates}
-        fuels: dict[str, int] = {}
-        for label, fuel_id in FossilFuel.objects.filter(label__in=labels).values_list("label", "pk"):
-            if label in fuels:
-                raise ValueError(f"Plusieurs carburants correspondent au libellé {label!r}.")
-            fuels[label] = fuel_id
+        fuels: dict[str, FossilFuel] = {}
+        for fuel in FossilFuel.objects.filter(label__in=labels):
+            if fuel.label in fuels:
+                raise ValueError(f"Plusieurs carburants correspondent au libellé {fuel.label!r}.")
+            fuels[fuel.label] = fuel
         missing = labels - fuels.keys()
         if missing:
             raise ValueError(f"Libellés de carburant inconnus : {', '.join(sorted(missing))}")
@@ -212,7 +212,7 @@ class MacFossilFuelImportService:
                 MacFossilFuel(
                     operator_id=operator_id,
                     unknown_siren=aggregate.siren if operator_id is None else "",
-                    fuel_id=fuels[aggregate.fuel_label],
+                    fuel=fuels[aggregate.fuel_label],
                     volume=volume,
                     unit=aggregate.unit,
                     period=aggregate.period,
