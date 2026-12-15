@@ -41,7 +41,21 @@ export const useHydrogen = () => {
     {
       title: t("Hydrogène"),
       condition: isHRS,
-      children: [baseMenu.lot, baseMenu.certificate],
+      children: [
+        baseMenu.lot,
+        {
+          path: h2Routes.BALANCE,
+          title: t("Certificats"),
+          icon: "ri-safe-2-line",
+          iconActive: "ri-safe-2-fill",
+        },
+        {
+          path: h2Routes.OPERATIONS,
+          title: t("Opérations"),
+          icon: "ri-arrow-left-right-line",
+          iconActive: "ri-arrow-left-right-fill",
+        },
+      ],
     },
     {
       title: t("Hydrogène"),
@@ -49,13 +63,13 @@ export const useHydrogen = () => {
       children: [
         {
           path: h2Routes.BALANCE,
-          title: t("Solde H2"),
+          title: t("Certificats"),
           icon: "ri-safe-2-line",
           iconActive: "ri-safe-2-fill",
         },
         {
           path: h2Routes.OPERATIONS,
-          title: t("Opérations H2"),
+          title: t("Opérations"),
           icon: "ri-arrow-left-right-line",
           iconActive: "ri-arrow-left-right-fill",
         },

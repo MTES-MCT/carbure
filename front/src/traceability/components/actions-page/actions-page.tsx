@@ -115,9 +115,19 @@ export const ActionsPage = ({
   const rows = result?.data?.results ?? []
   const renderTopActions = actionTabs.activeTab?.topActions ?? topActions
 
+  const tabStatus = actionTabs.query.status
+
   const getFilterOptions = useCallback(
-    (filter: ActionFilter) => getActionFilters(filter, industry, combinedQuery),
-    [industry, combinedQuery]
+    (filter: ActionFilter) =>
+      getActionFilters(filter, industry, combinedQuery).then((options) => {
+        // Status options come from the queryset. A tab that already fixes the
+        // status keeps the list inside that set: the filters endpoint drops
+        // the status param before reading distinct values.
+        if (filter !== ActionFilter.status || !tabStatus?.length) return options
+        const allowed = new Set<string>(tabStatus)
+        return options.filter((option) => allowed.has(String(option)))
+      }),
+    [industry, combinedQuery, tabStatus]
   )
 
   if (actionTabs.redirect) return actionTabs.redirect

@@ -33,6 +33,10 @@ export function useCertificateOverrides() {
       header: t("Statut"),
       cell: () => <Badge severity="success">{t("Disponible")}</Badge>,
     } satisfies ActionColumn,
+    emptiedStatus: {
+      header: t("Statut"),
+      cell: () => <Badge>{t("Vidé")}</Badge>,
+    } satisfies ActionColumn,
     transfer: {
       header: t("Actions"),
       cell: (action) => <TransferCertificateButton action={action} />,

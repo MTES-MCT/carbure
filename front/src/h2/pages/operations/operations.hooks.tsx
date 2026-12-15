@@ -4,7 +4,10 @@ import { useTranslation } from "react-i18next"
 import { Row } from "common/components/scaffold"
 import useEntity, { EntityManager } from "common/hooks/entity"
 import { useCancelTransfer } from "h2/hooks/use-cancel-transfer"
-import { useConfirmRefusal } from "h2/hooks/use-confirm-refusal"
+import {
+  canConfirmRefusal,
+  useConfirmRefusal,
+} from "h2/hooks/use-confirm-refusal"
 import {
   AcceptActionButton,
   RejectActionButton,
@@ -89,14 +92,28 @@ export function useOperationsActions() {
       </>
     ) : null
 
+  const sentColumn = {
+    header: t("Actions"),
+    condition: (current: EntityManager) => current.canWrite(),
+    cell: (action: Action) => {
+      if (canConfirmRefusal(action, entity))
+        return confirmRefusal.column.cell(action)
+      return cancelTransfer.column.cell(action)
+    },
+  } satisfies ActionColumn
+
+  const renderSentDetail = (action: Action) => {
+    if (canConfirmRefusal(action, entity)) {
+      return confirmRefusal.renderDetailActions(action)
+    }
+    return cancelTransfer.renderDetailActions(action)
+  }
+
   return {
     decisionColumn,
     renderReceivedDetail,
-    sentColumn: cancelTransfer.column,
-    renderSentDetail: cancelTransfer.renderDetailActions,
-    rejectedColumn: confirmRefusal.column,
-    renderRejectedDetail: confirmRefusal.renderDetailActions,
+    sentColumn,
+    renderSentDetail,
     confirmRefusals: confirmRefusal.confirmRefusals,
-    notice: confirmRefusal.notice,
   }
 }

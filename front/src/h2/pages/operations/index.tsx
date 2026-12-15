@@ -5,53 +5,59 @@ import { useCertificateOverrides } from "h2/hooks/use-certificate-overrides"
 import { useOperationsActions } from "h2/pages/operations/operations.hooks"
 import { BulkStatusButton } from "traceability/components/action-status-button"
 import { ActionsPage } from "traceability/components/actions-page"
+import { useSignedQuantityColumn } from "traceability/components/signed-quantity/signed-quantity"
 import { ActionSide, ActionStatus, ActionType } from "traceability/types"
 
 const OperationsPage = () => {
   const { t } = useTranslation()
   const entity = useEntity()
   const { columns, filters, pageProps } = useCertificateOverrides()
+  const quantity = useSignedQuantityColumn()
   const {
     decisionColumn,
     renderReceivedDetail,
     sentColumn,
     renderSentDetail,
-    rejectedColumn,
-    renderRejectedDetail,
     confirmRefusals,
-    notice,
   } = useOperationsActions()
+  const { renderQuantityTotal: _total, ...operationsPageProps } = pageProps
+
+  const sharedFilters = [
+    filters.year,
+    filters.period,
+    filters.origin_material,
+    filters.status,
+  ]
+  const sharedColumns = [
+    columns.status,
+    columns.carbure_id,
+    columns.previous_material,
+    columns.period,
+    columns.total_emissions,
+  ]
 
   return (
     <ActionsPage
-      {...pageProps}
-      listTitle={t("Opérations H2")}
+      {...operationsPageProps}
+      listTitle={t("Opérations")}
       tabs={[
         {
-          key: "received",
-          label: t("Reçus"),
+          key: "all",
+          label: t("Tous"),
           query: {
-            type: [ActionType.TRANSFER],
-            status: [ActionStatus.PENDING],
-            side: ActionSide.recipient,
+            type: [ActionType.VALORIZE, ActionType.TRANSFER],
           },
-          renderDetailActions: renderReceivedDetail,
-          emptyLabel: t("Aucune cession reçue."),
+          emptyLabel: t("Aucune opération."),
           filters: [
-            filters.year,
-            filters.sender,
-            filters.period,
-            filters.origin_material,
+            ...sharedFilters,
+            ...(!entity.isHRS ? [filters.sender] : []),
+            filters.recipient,
           ],
           columns: [
-            columns.status,
-            columns.carbure_id,
-            columns.previous_material,
-            columns.period,
-            columns.total_emissions,
-            columns.quantity,
-            columns.sender,
-            decisionColumn,
+            ...sharedColumns,
+            ...(!entity.isHRS ? [columns.sender] : []),
+            columns.recipient,
+            quantity,
           ],
         },
         {
@@ -59,63 +65,12 @@ const OperationsPage = () => {
           label: t("Envoyés"),
           query: {
             type: [ActionType.TRANSFER],
-            status: [ActionStatus.PENDING],
+            status: [ActionStatus.PENDING, ActionStatus.REJECTED],
             side: ActionSide.sender,
           },
           renderDetailActions: renderSentDetail,
           emptyLabel: t("Aucune cession envoyée."),
-          filters: [
-            filters.year,
-            filters.liableHolder,
-            filters.period,
-            filters.origin_material,
-          ],
-          columns: [
-            columns.status,
-            columns.carbure_id,
-            columns.previous_material,
-            columns.period,
-            columns.total_emissions,
-            columns.quantity,
-            columns.liableHolder,
-            sentColumn,
-          ],
-        },
-        {
-          key: "accepted",
-          label: t("Acceptés"),
-          query: {
-            type: [ActionType.TRANSFER],
-            status: [ActionStatus.ACCEPTED],
-            side: ActionSide.sender,
-          },
-          emptyLabel: t("Aucune cession acceptée."),
-          filters: [
-            filters.year,
-            filters.liableHolder,
-            filters.period,
-            filters.origin_material,
-          ],
-          columns: [
-            columns.status,
-            columns.carbure_id,
-            columns.previous_material,
-            columns.period,
-            columns.total_emissions,
-            columns.quantity,
-            columns.liableHolder,
-          ],
-        },
-        {
-          key: "rejected",
-          label: t("Refusés"),
-          query: {
-            type: [ActionType.TRANSFER],
-            status: [ActionStatus.REJECTED],
-            side: ActionSide.sender,
-          },
-          notice: notice,
-          renderDetailActions: renderRejectedDetail,
+          filters: [...sharedFilters, filters.recipient],
           topActions: entity.canWrite()
             ? (selected) => [
                 <BulkStatusButton
@@ -125,24 +80,30 @@ const OperationsPage = () => {
                 />,
               ]
             : undefined,
-          emptyLabel: t("Aucune cession refusée."),
-          filters: [
-            filters.year,
-            filters.liableHolder,
-            filters.period,
-            filters.origin_material,
-          ],
-          columns: [
-            columns.status,
-            columns.carbure_id,
-            columns.previous_material,
-            columns.period,
-            columns.total_emissions,
-            columns.quantity,
-            columns.liableHolder,
-            rejectedColumn,
-          ],
+          columns: [...sharedColumns, columns.recipient, quantity, sentColumn],
         },
+        ...(!entity.isHRS
+          ? [
+              {
+                key: "received",
+                label: t("Reçus"),
+                query: {
+                  type: [ActionType.TRANSFER],
+                  status: [ActionStatus.PENDING],
+                  side: ActionSide.recipient,
+                },
+                renderDetailActions: renderReceivedDetail,
+                emptyLabel: t("Aucune cession reçue."),
+                filters: [...sharedFilters, filters.sender],
+                columns: [
+                  ...sharedColumns,
+                  columns.sender,
+                  quantity,
+                  decisionColumn,
+                ],
+              },
+            ]
+          : []),
       ]}
     />
   )
