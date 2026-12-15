@@ -7,7 +7,6 @@ Usage (with the application's environment):
 
 Only explicit, different db_collation declarations on third-party Django models
 protect a table. Carbure models and tables without such declarations are converted.
-The database default is managed separately by ensure_database_collation.
 Run with application writes stopped: MySQL schema changes are not transactional.
 """
 
