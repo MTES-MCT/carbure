@@ -243,7 +243,7 @@ class AutomaticEntityAccessTest(TestCase):
     @patch("user.views.request_access.send_mail")
     def test_external_admin_rights_are_combined_across_entities(self, send_mail):
         """Combine mapped rights held through multiple external administration entities."""
-        other_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        other_admin = EntityFactory.create(name="Other external administration", entity_type=Entity.EXTERNAL_ADMIN)
         UserRights.objects.create(user=self.user, entity=other_admin, role=UserRights.RW)
         ExternalAdminRights.objects.create(entity=other_admin, right=ExternalAdminRights.H2)
         EntityAutoJoinPermission.objects.create(external_admin_right=ExternalAdminRights.H2, entity_type=Entity.PRODUCER)
