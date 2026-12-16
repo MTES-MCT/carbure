@@ -14,20 +14,25 @@ export type TransferCertificateForm = {
   holder?: EntityPreview
 }
 
+// Intensité en gCO₂eq/MJ, quantité en kg. Le PCI (MJ/kg) fait le passage.
 function co2Quantity(
   quantity: string | undefined,
-  emissions: string | null | undefined
+  emissions: string | null | undefined,
+  lhv: string | null | undefined
 ) {
   const quantityValue = Number(quantity)
   const emissionsValue = Number(emissions)
+  const lhvValue = Number(lhv)
   if (
     !quantity ||
+    !lhv ||
     !Number.isFinite(quantityValue) ||
-    !Number.isFinite(emissionsValue)
+    !Number.isFinite(emissionsValue) ||
+    !Number.isFinite(lhvValue)
   ) {
     return ""
   }
-  return (quantityValue * emissionsValue).toFixed(3)
+  return (quantityValue * lhvValue * emissionsValue).toFixed(3)
 }
 
 export function useTransferCertificateDialog(
@@ -72,7 +77,11 @@ export function useTransferCertificateDialog(
     parent,
     previousMaterial,
     unit: previousMaterial?.unit,
-    co2: co2Quantity(form.value.quantity, action.total_emissions?.total),
+    co2: co2Quantity(
+      form.value.quantity,
+      action.total_emissions?.total,
+      previousMaterial?.lhv
+    ),
     setMaxQuantity: () => form.setField("quantity", action.quantity_available),
   }
 }

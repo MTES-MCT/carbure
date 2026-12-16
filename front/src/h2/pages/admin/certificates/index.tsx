@@ -1,32 +1,18 @@
-import { useTranslation } from "react-i18next"
-
-import { Unit } from "common/types"
-import { useH2CertificateOverrides } from "h2/hooks/use-h2-certificate-overrides"
+import { useH2CertificatesPage } from "h2/pages/certificates/use-h2-certificates-page"
 import { CertificatesPage } from "traceability/certificates"
-import { ActionIndustry, ActionStatus, ActionType } from "traceability/types"
-import { formatUnitActionDecimal } from "traceability/utils/formatters"
+import { ActionStatus, ActionType } from "traceability/types"
 
 const AdminCertificatesPage = () => {
-  const { t } = useTranslation()
-  const overrides = useH2CertificateOverrides()
+  const page = useH2CertificatesPage()
 
   return (
     <CertificatesPage
-      industry={ActionIndustry.H2}
-      listTitle={t("Certificats")}
-      detailTitle={t("Certificat d'hydrogène n˚")}
+      {...page}
       // Pas encore de requête pour les certificats disponibles de tout le monde.
       fixedQuery={{
         type: [ActionType.VALORIZE],
         status: [ActionStatus.CREATED],
       }}
-      overrides={overrides}
-      renderQuantityTotal={(count, total) =>
-        t("{{count}} certificats pour un total de {{total}}", {
-          count,
-          total: formatUnitActionDecimal(total ?? 0, Unit.kg),
-        })
-      }
     />
   )
 }
