@@ -4,7 +4,6 @@ import { useForm } from "common/components/form2"
 import { useNotify, useNotifyError } from "common/components/notifications"
 import { useMutation } from "common/hooks/async"
 import useEntity from "common/hooks/entity"
-import { useRoutes } from "common/hooks/routes"
 import { EntityPreview } from "common/types"
 import { createAction } from "traceability/api"
 import { QUERY_KEY } from "traceability/components/actions-page"
@@ -14,8 +13,6 @@ export type TransferCertificateForm = {
   quantity?: string
   holder?: EntityPreview
 }
-
-const CURRENT_YEAR = new Date().getFullYear()
 
 function co2Quantity(
   quantity: string | undefined,
@@ -38,16 +35,12 @@ export function useTransferCertificateDialog(
   onClose: () => void
 ) {
   const { t } = useTranslation()
-  const routes = useRoutes()
   const entity = useEntity()
   const notify = useNotify()
   const notifyError = useNotifyError()
   const form = useForm<TransferCertificateForm>({ quantity: "" })
   const parent = action.parent
   const previousMaterial = action.inherited_fields.previous_material
-  const year = parent?.working_date
-    ? new Date(parent.working_date).getFullYear()
-    : CURRENT_YEAR
 
   const emission = useMutation(createAction, {
     invalidates: [QUERY_KEY],
@@ -79,7 +72,6 @@ export function useTransferCertificateDialog(
     parent,
     previousMaterial,
     unit: previousMaterial?.unit,
-    lotPath: parent ? routes.HYDROGEN(year).LOT(parent.id) : undefined,
     co2: co2Quantity(form.value.quantity, action.total_emissions?.total),
     setMaxQuantity: () => form.setField("quantity", action.quantity_available),
   }
