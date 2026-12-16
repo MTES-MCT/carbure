@@ -1,14 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect, fn, userEvent, waitFor, within } from "storybook/test"
+import GLOBAL_MOCKS from "@storybook/mocks"
 
 import { EntityContext, EntityManager } from "common/hooks/entity"
-import {
-  AcceptCertificateButton,
-  RejectCertificateButton,
-  useCertificateStatusButtons,
-} from "traceability/hooks/use-certificate-status-buttons"
 import { Action, ActionIndustry } from "traceability/types"
 
 import { AcceptActionButton, RejectActionButton } from "./action-status-button"
+import {
+  failedUpdateActionStatus,
+  okUpdateActionStatus,
+} from "./action-status-button.stories.utils"
 
 const action = { id: 3, industry: ActionIndustry.H2 } as Action
 
@@ -17,92 +18,108 @@ const writableEntity = {
   canWrite: () => true,
 } as EntityManager
 
-const meta: Meta = {
+const meta: Meta<typeof AcceptActionButton> = {
+  component: AcceptActionButton,
   title: "modules/traceability/components/ActionStatusButton",
+  args: {
+    action,
+    label: "Accepter",
+    confirmTitle: "Accepter",
+    confirmDescription: "Voulez-vous accepter ?",
+    successMessage: "L'action a bien été acceptée.",
+    onSuccess: fn(),
+  },
   decorators: [
     (Story) => (
       <EntityContext.Provider value={writableEntity}>
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-          <Story />
-        </div>
+        <Story />
       </EntityContext.Provider>
     ),
   ],
 }
 
 export default meta
-type Story = StoryObj
+type Story = StoryObj<typeof AcceptActionButton>
 
-const lotTexts = {
-  confirmTitle: "Accepter le lot",
-  confirmDescription: "Voulez-vous accepter ce lot ?",
-  successMessage: "Le lot a bien été accepté.",
+const statusHandlers = {
+  msw: {
+    handlers: [...GLOBAL_MOCKS, okUpdateActionStatus],
+  },
 }
 
-export const Generic: Story = {
-  render: () => (
-    <>
-      <AcceptActionButton
-        action={action}
-        label="Accepter le lot"
-        {...lotTexts}
-      />
-      <RejectActionButton
-        action={action}
-        label="Refuser le lot"
-        priority="secondary"
-        confirmTitle="Refuser le lot"
-        confirmDescription="Voulez-vous refuser ce lot ?"
-        successMessage="Le lot a bien été refusé."
-      />
-    </>
-  ),
+export const Accept: Story = {}
+
+export const Reject: Story = {
+  args: {
+    label: "Refuser",
+    confirmTitle: "Refuser",
+    confirmDescription: "Voulez-vous refuser ?",
+    successMessage: "L'action a bien été refusée.",
+  },
+  render: (args) => <RejectActionButton {...args} />,
 }
 
-export const IconOnly: Story = {
-  render: () => (
-    <>
-      <AcceptActionButton
-        action={action}
-        iconOnly
-        label="Accepter le lot"
-        {...lotTexts}
-      />
-      <RejectActionButton
-        action={action}
-        iconOnly
-        priority="secondary"
-        label="Refuser le lot"
-        confirmTitle="Refuser le lot"
-        confirmDescription="Voulez-vous refuser ce lot ?"
-        successMessage="Le lot a bien été refusé."
-      />
-    </>
-  ),
+export const Secondary: Story = {
+  args: { priority: "secondary" },
 }
 
-function CertificateButtons() {
-  const { AcceptCertificateButton: Accept, RejectCertificateButton: Reject } =
-    useCertificateStatusButtons()
-
-  return (
-    <>
-      <Accept action={action} />
-      <Reject action={action} priority="secondary" />
-    </>
-  )
+export const CustomIcon: Story = {
+  args: { iconId: "ri-arrow-go-back-line" },
 }
 
-export const Certificate: Story = {
-  render: () => <CertificateButtons />,
+export const Confirm: Story = {
+  args: { confirm: true },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Accepter" })
+    )
+
+    await waitFor(async () => {
+      await expect(
+        within(document.body).getByText("Voulez-vous accepter ?")
+      ).toBeTruthy()
+    })
+  },
 }
 
-export const CertificateConfirmation: Story = {
-  render: () => <AcceptCertificateButton action={action} confirm />,
+export const Success: Story = {
+  args: {
+    onSuccess: fn(),
+    successMessage: (current) => `Action ${current.id} acceptée.`,
+  },
+  parameters: statusHandlers,
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Accepter" })
+    )
+
+    await waitFor(async () => {
+      await expect(
+        within(document.body).getByText("Action 3 acceptée.")
+      ).toBeTruthy()
+    })
+    await expect(args.onSuccess).toHaveBeenCalled()
+  },
 }
 
-export const ReplacedLabel: Story = {
-  render: () => (
-    <RejectCertificateButton action={action} label="Valider le refus" />
-  ),
+export const HttpError: Story = {
+  args: { onSuccess: fn() },
+  parameters: {
+    msw: {
+      handlers: [...GLOBAL_MOCKS, failedUpdateActionStatus],
+    },
+    test: { dangerouslyIgnoreUnhandledErrors: true },
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Accepter" })
+    )
+
+    await waitFor(async () => {
+      await expect(
+        within(document.body).getByText("Opération non autorisée.")
+      ).toBeTruthy()
+    })
+    await expect(args.onSuccess).not.toHaveBeenCalled()
+  },
 }

@@ -2,7 +2,6 @@ import { ReactNode } from "react"
 
 import { Button, ButtonProps } from "common/components/button2"
 import { Confirm } from "common/components/dialog2"
-import { IconName } from "common/components/icon"
 import { useNotify, useNotifyError } from "common/components/notifications"
 import { usePortal } from "common/components/portal"
 import { useMutation } from "common/hooks/async"
@@ -18,22 +17,20 @@ export type StatusTexts = {
   successMessage: ReactNode | ((action: Action) => ReactNode)
 }
 
-export type ActionStatusButtonProps = StatusTexts & {
-  action: Action
-  status: ActionStatus
-  confirm?: boolean
-  iconOnly?: boolean
-  icon: IconName
-  priority?: ButtonProps["priority"]
-  onSuccess?: () => void
-}
+type ButtonFields = Pick<
+  ButtonProps,
+  "iconId" | "priority" | "title" | "children"
+>
 
-export type StatusVariantProps = Omit<
-  ActionStatusButtonProps,
-  "status" | "icon"
-> & {
-  icon?: IconName
-}
+export type ActionStatusButtonProps = StatusTexts &
+  ButtonFields & {
+    action: Action
+    status: ActionStatus
+    confirm?: boolean
+    onSuccess?: () => void
+  }
+
+export type StatusVariantProps = Omit<ActionStatusButtonProps, "status">
 
 export const ActionStatusButton = ({
   action,
@@ -43,10 +40,8 @@ export const ActionStatusButton = ({
   confirmDescription,
   successMessage,
   confirm = false,
-  iconOnly = false,
-  icon,
-  priority,
   onSuccess,
+  ...buttonProps
 }: ActionStatusButtonProps) => {
   const entity = useEntity()
   const portal = usePortal()
@@ -71,16 +66,16 @@ export const ActionStatusButton = ({
       onSuccess?.()
     })
 
-  const onClick = () => {
+  const onClick = async () => {
     if (!confirm) return decide()
 
-    portal((close) => (
+    await portal((close) => (
       <Confirm
         title={confirmTitle}
         description={confirmDescription}
         confirm={label}
-        icon={icon}
-        variant={priority}
+        icon={buttonProps.iconId}
+        variant={buttonProps.priority}
         onConfirm={decide}
         onClose={close}
         hideCancel
@@ -88,53 +83,40 @@ export const ActionStatusButton = ({
     ))
   }
 
-  if (iconOnly) {
-    return (
-      <Button
-        captive
-        size="small"
-        title={label}
-        iconId={icon}
-        priority={priority}
-        loading={mutation.loading}
-        onClick={onClick}
-      />
-    )
-  }
-
   return (
     <Button
-      iconId={icon}
-      priority={priority}
-      loading={mutation.loading}
-      onClick={onClick}
+      {...({
+        ...buttonProps,
+        loading: mutation.loading,
+        onClick,
+      } as ButtonProps)}
     >
-      {label}
+      {buttonProps.children ?? label}
     </Button>
   )
 }
 
 export const AcceptActionButton = ({
-  icon = "ri-check-line",
+  iconId = "ri-check-line",
   priority = "primary",
   ...props
 }: StatusVariantProps) => (
   <ActionStatusButton
     status={ActionStatus.ACCEPTED}
-    icon={icon}
+    iconId={iconId}
     priority={priority}
     {...props}
   />
 )
 
 export const RejectActionButton = ({
-  icon = "ri-close-line",
+  iconId = "ri-close-line",
   priority = "primary",
   ...props
 }: StatusVariantProps) => (
   <ActionStatusButton
     status={ActionStatus.REJECTED}
-    icon={icon}
+    iconId={iconId}
     priority={priority}
     {...props}
   />
