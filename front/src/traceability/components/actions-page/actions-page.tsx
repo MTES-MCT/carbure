@@ -26,6 +26,7 @@ import { useActionTabs } from "traceability/hooks/use-action-tabs"
 import { ActionModal } from "traceability/components/action-modal"
 import { ActionExcelImportDialog } from "traceability/components/action-excel-import-dialog"
 
+import { useColumnCommands } from "./actions-page.hooks"
 import { ActionsPageProps } from "./actions-page.types"
 
 export const QUERY_KEY = "traceability-actions"
@@ -35,6 +36,7 @@ export const ActionsPage = ({
   detailTitle,
   fixedQuery: _fixedQuery,
   tabs,
+  commands,
   mainAction,
   renderDetailActions,
   excelImport,
@@ -54,10 +56,15 @@ export const ActionsPage = ({
   const navigate = useNavigate()
   const actionTabs = useActionTabs(tabs)
   const fixedQuery = useStableQuery(_fixedQuery)
+  const commandColumn = useColumnCommands(
+    actionTabs.activeTab?.commands,
+    commands
+  )
 
   const visibleColumns = [
     ...columns,
     ...(actionTabs.activeTab?.columns ?? []),
+    ...(commandColumn ? [commandColumn] : []),
   ].filter((column) => column.condition?.(entity) ?? true)
 
   const visibleFilters = (actionTabs.activeTab?.filters ?? filters).filter(
