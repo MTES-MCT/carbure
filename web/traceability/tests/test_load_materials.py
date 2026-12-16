@@ -1,6 +1,8 @@
 import os
 import runpy
+from contextlib import redirect_stdout
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -39,7 +41,7 @@ class LoadMaterialsTest(TestCase):
 
     def test_loads_repository_fixtures(self):
         fixtures = Path(__file__).resolve().parents[1] / "fixtures"
-        with patch.dict(os.environ, {"CARBURE_HOME": str(fixtures.parents[2])}):
+        with patch.dict(os.environ, {"CARBURE_HOME": str(fixtures.parents[2])}), redirect_stdout(StringIO()):
             runpy.run_path(str(fixtures / "load_materials.py"), run_name="__main__")
 
         red_material_ids = MaterialGhgDefault.objects.values("red_material_id")

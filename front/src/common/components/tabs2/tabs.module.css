@@ -1,6 +1,19 @@
 .tabs {
   display: flex;
+  width: 100%;
   gap: var(--spacing-1w);
+  position: relative;
+}
+
+.tabs::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: calc(-1 * var(--spacing-3w));
+  right: calc(-1 * var(--spacing-3w));
+  height: 1px;
+  background-color: var(--border-default-grey);
+  pointer-events: none;
 }
 
 .tab {
@@ -24,6 +37,11 @@
     inset 0 2px 0 0 var(--border-active-blue-france),
     inset 1px 0 0 0 var(--border-default-grey),
     inset -1px 0 0 0 var(--border-default-grey);
+}
+
+.active {
+  position: relative;
+  z-index: 1;
 }
 
 .sticky {

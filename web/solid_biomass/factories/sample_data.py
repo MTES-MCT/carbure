@@ -1,10 +1,15 @@
 from datetime import date
+from decimal import Decimal
 
 from core.factories.sample_data import set_user_access, setup_admin_user, setup_france, setup_regular_user
 from core.models import Entity
 from entity.factories.entity import EntityFactory
+from feedstocks.models import Classification
 from solid_biomass.factories import EnergyInstallationFactory
 from solid_biomass.models import EnergyInstallation
+from traceability.factories import ActionFactory
+from traceability.models import Action, Industry, Material, MaterialTag
+from traceability.models.material_tag import Tag
 
 
 def setup_producer() -> Entity:
@@ -33,6 +38,51 @@ def setup_energy_installation(producer: Entity) -> EnergyInstallation:
     )
 
 
+def setup_materials() -> tuple[Material, Material, Material]:
+    materials = []
+    for code, name, category in (
+        ("PLQ-REMANENTS", "Plaquettes forestières issues de rémanents", "Plaquettes forestières"),
+        ("ECORCES", "Écorces", "Produits connexes des industries de transformation du bois"),
+        ("GRAN-AGRICOLE", "Granulés d'origine agricole", "Granulés"),
+    ):
+        classification, _ = Classification.objects.get_or_create(group="", category=category, subcategory="")
+        material, _ = Material.objects.get_or_create(
+            code=code, defaults={"name": name, "unit": Material.KG, "classification": classification}
+        )
+        if material.classification_id is None:
+            material.classification = classification
+            material.save(update_fields=["classification"])
+        MaterialTag.objects.get_or_create(material=material, type=Tag.INDUSTRY, value=Industry.SOLID_BIOMASS)
+        materials.append(material)
+    return tuple(materials)
+
+
+def setup_lots(producer: Entity, installation: EnergyInstallation) -> None:
+    materials = setup_materials()
+    year = date.today().year
+    for number, material, quantity, distance, working_date in (
+        (1, materials[0], "125000.000", 45, date(year, 1, 15)),
+        (2, materials[1], "84000.000", 120, date(year, 2, 20)),
+        (3, materials[2], "210000.000", 320, date(year, 3, 10)),
+        (4, materials[0], "67000.000", 75, date(year, 4, 5)),
+        (5, materials[1], "95000.000", 180, date(year - 1, 11, 12)),
+    ):
+        ActionFactory(
+            pos_id=f"SB-DEMO-LOT-{number:03d}",
+            holder=producer,
+            industry=Industry.SOLID_BIOMASS,
+            type=Action.CONSUME,
+            material=material,
+            quantity=Decimal(quantity),
+            site=installation,
+            shipping_date=working_date,
+            shipping_distance=distance,
+            shipping_method=Action.ROAD,
+            working_date=working_date,
+        )
+
+
 def create_sample_data():
     producer = setup_producer()
-    setup_energy_installation(producer)
+    installation = setup_energy_installation(producer)
+    setup_lots(producer, installation)

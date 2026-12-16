@@ -6,15 +6,9 @@ from traceability.models import Action, ActionStatus
 
 
 class ActionFilter(RecursiveFilterSet):
-    # MultipleChoiceFilter defaults to distinct=True to collapse rows duplicated by
-    # relation joins. These fields are plain Action columns, so the filter never
-    # duplicates rows: DISTINCT only forced the pagination COUNT to deduplicate
-    # every selected column, for the same total.
-    year = MultiValueInFilter(
-        field_name="working_date__year",
-        help_text="Filter actions by working date year.",
-    )
+    year = MultiValueInFilter(field_name="working_date__year")
     period = MultiValueInFilter(field_name="period")
+    # Type and status cannot create duplicate rows.
     type = MultipleChoiceFilter(field_name="type", choices=Action.TYPES, distinct=False)
     status = MultipleChoiceFilter(field_name="status", choices=ActionStatus.STATUSES, distinct=False)
     sender = MultiValueInFilter(field_name="parent__holder__name")
@@ -29,6 +23,7 @@ class ActionFilter(RecursiveFilterSet):
         method="filter_side",
     )
     material = MultiValueInFilter(field_name="material__code")
+    category = MultiValueInFilter(field_name="material__classification__category")
     site = MultiValueInFilter(field_name="site__name")
     shipping_method = MultipleChoiceFilter(field_name="shipping_method", choices=Action.SHIPPING_METHODS, distinct=False)
     origin_material = OriginMaterialFilter()

@@ -44,6 +44,7 @@ export const ActionsPage = ({
   industry,
   emptyState,
   emptyLabel,
+  createAction,
   renderQuantityTotal,
 }: ActionsPageProps) => {
   usePrivateNavigation(listTitle)
@@ -89,8 +90,6 @@ export const ActionsPage = ({
   const { result, loading } = useQuery(getActions, {
     key: QUERY_KEY,
     params: [industry, combinedQuery],
-    // Only execute the query if there is an active tab to avoid fetching data for nothing.
-    executeOnMount: !actionTabs.hasTabs || Boolean(actionTabs.activeTab),
   })
 
   const getFilterOptions = useCallback(
@@ -121,7 +120,7 @@ export const ActionsPage = ({
             <Button
               asideX
               size="large"
-              iconId={mainAction.icon}
+              iconId={mainAction.icon ?? "fr-icon-arrow-right-line"}
               onClick={mainAction.onAction}
             >
               {mainAction.label}
@@ -139,15 +138,25 @@ export const ActionsPage = ({
         />
       )}
 
-      <Content marginTop={!actionTabs.hasTabs}>
+      <Content marginTop={Boolean(mainAction) && !actionTabs.hasTabs}>
         <ActionBar>
           <ActionBar.Grow>
             <SearchInput value={state.search} onChange={actions.setSearch} />
           </ActionBar.Grow>
 
+          {createAction && (
+            <Button
+              priority="secondary"
+              iconId={createAction.icon ?? "fr-icon-add-line"}
+              disabled={!entity.canWrite()}
+              onClick={createAction.onAction}
+            >
+              {createAction.label}
+            </Button>
+          )}
           {excelImport && (
             <Button
-              iconId="fr-icon-add-line"
+              iconId="fr-icon-upload-line"
               disabled={!entity.canWrite()}
               onClick={() =>
                 navigate({ search: location.search, hash: "import" })
@@ -186,11 +195,15 @@ export const ActionsPage = ({
               rows={result?.data?.results ?? []}
               order={state.order}
               onOrder={actions.setOrder}
-              rowLink={(action) => ({
-                pathname: location.pathname,
-                search: location.search,
-                hash: `action/${action.id}`,
-              })}
+              rowLink={
+                fieldsets
+                  ? (action) => ({
+                      pathname: location.pathname,
+                      search: location.search,
+                      hash: `action/${action.id}`,
+                    })
+                  : undefined
+              }
             />
             <Pagination
               defaultPage={query.page}
