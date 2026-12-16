@@ -4,6 +4,7 @@ import { Alert } from "common/components/alert2"
 import { Button } from "common/components/button2"
 import { Dialog } from "common/components/dialog2"
 import { Form } from "common/components/form2"
+import { usePortal } from "common/components/portal"
 import { formatUnitOnly } from "common/utils/formatters"
 import { TiruertLiableAutocomplete } from "common/molecules/tiruert-liable-autocomplete"
 import { ActionDecimalInput } from "traceability/components/action-decimal-input"
@@ -16,11 +17,14 @@ const FORM_ID = "transfer-certificate-form"
 export type TransferCertificateDialogProps = {
   action: Action
   onClose: () => void
+  // Renseigné par une page qui peut ouvrir le lot parent. Absent pour un redevable.
+  lotPath?: string
 }
 
 export const TransferCertificateDialog = ({
   action,
   onClose,
+  lotPath,
 }: TransferCertificateDialogProps) => {
   const { t } = useTranslation()
   const dialog = useTransferCertificateDialog(action, onClose)
@@ -43,10 +47,10 @@ export const TransferCertificateDialog = ({
       size="medium"
     >
       <Form id={FORM_ID} form={dialog.form} onSubmit={dialog.transfer}>
-        {dialog.parent && dialog.lotPath && (
+        {dialog.parent && lotPath && (
           <Button
             customPriority="link"
-            linkProps={{ to: dialog.lotPath, target: "_blank" }}
+            linkProps={{ to: lotPath, target: "_blank" }}
           >
             {t("Certificat lié au lot n°{{id}}", { id: dialog.parent.id })}
           </Button>
@@ -105,5 +109,35 @@ export const TransferCertificateDialog = ({
         />
       </Form>
     </Dialog>
+  )
+}
+
+export function TransferCertificateButton({
+  action,
+  lotPath,
+}: {
+  action: Action
+  lotPath?: string
+}) {
+  const { t } = useTranslation()
+  const portal = usePortal()
+
+  return (
+    <Button
+      captive
+      title={t("Céder")}
+      priority="secondary"
+      iconId="ri-send-plane-line"
+      size="small"
+      onClick={() =>
+        portal((close) => (
+          <TransferCertificateDialog
+            action={action}
+            onClose={close}
+            lotPath={lotPath}
+          />
+        ))
+      }
+    />
   )
 }

@@ -12,12 +12,16 @@ export const useH2Permissions = () => {
 
   const canWriteStations = entity.canWrite() && !canAccessAdmin
 
-  const canValidateCertificates = entity.canWrite() && !canAccessAdmin
+  // Une station émet la première cession. Un redevable cède un certificat qu'il détient.
+  const canTransferCertificates =
+    entity.canWrite() &&
+    !canAccessAdmin &&
+    (entity.isHRS || entity.is_tiruert_liable)
 
   return {
     canAccessModule,
     canAccessAdmin,
     canWriteStations,
-    canValidateCertificates,
+    canTransferCertificates,
   }
 }
