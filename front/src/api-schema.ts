@@ -3569,6 +3569,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/traceability/actions/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Change the status of several actions. One refusal writes nothing. */
+        post: operations["traceability_actions_bulk_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/traceability/actions/years/": {
         parameters: {
             query?: never;
@@ -4965,6 +4982,14 @@ export interface components {
             /** Format: binary */
             file: File;
         };
+        BulkActionStatusRequest: {
+            status: components["schemas"]["ActionStatusEnum"];
+            ids: number[];
+        };
+        BulkActionStatusResponse: {
+            status: components["schemas"]["ActionStatusEnum"];
+            count: number;
+        };
         BulkTransferQualichargeRequest: {
             operating_unit: string[];
             target_cpo_id: number;
@@ -5092,6 +5117,7 @@ export interface components {
          *     * `2BS` - 2BS
          *     * `KZR_INIG` - KZR_INIG
          *     * `CERTIFHY` - CERTIFHY
+         *     * `BONSUCRO` - BONSUCRO
          * @enum {string}
          */
         CertificateTypeEnum: CertificateTypeEnum;
@@ -16486,6 +16512,8 @@ export interface operations {
                  *     * `-status` - Status (décroissant)
                  *     * `working_date` - Working date
                  *     * `-working_date` - Working date (décroissant)
+                 *     * `latest_status` - Latest status
+                 *     * `-latest_status` - Latest status (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -16744,6 +16772,8 @@ export interface operations {
                  *     * `-status` - Status (décroissant)
                  *     * `working_date` - Working date
                  *     * `-working_date` - Working date (décroissant)
+                 *     * `latest_status` - Latest status
+                 *     * `-latest_status` - Latest status (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -16870,6 +16900,53 @@ export interface operations {
             };
         };
     };
+    traceability_actions_bulk_status_create: {
+        parameters: {
+            query: {
+                /** @description Authorised entity ID. */
+                entity_id: number;
+                /**
+                 * @description * `H2` - Hydrogène
+                 *     * `SB` - Biomasse solide
+                 */
+                industry: PathsApiTraceabilityActionsGetParametersQueryIndustry;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkActionStatusRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkActionStatusRequest"];
+                "multipart/form-data": components["schemas"]["BulkActionStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionStatusResponse"];
+                };
+            };
+            /** @description No response body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     traceability_actions_years_retrieve: {
         parameters: {
             query: {
@@ -16902,6 +16979,8 @@ export interface operations {
                  *     * `-status` - Status (décroissant)
                  *     * `working_date` - Working date
                  *     * `-working_date` - Working date (décroissant)
+                 *     * `latest_status` - Latest status
+                 *     * `-latest_status` - Latest status (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -17476,6 +17555,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryIndustry {
 export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinuscarbure_id = "-carbure_id",
     ValueMinusholder = "-holder",
+    ValueMinuslatest_status = "-latest_status",
     ValueMinusmaterial = "-material",
     ValueMinuspos_id = "-pos_id",
     ValueMinusquantity = "-quantity",
@@ -17485,6 +17565,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinusworking_date = "-working_date",
     carbure_id = "carbure_id",
     holder = "holder",
+    latest_status = "latest_status",
     material = "material",
     pos_id = "pos_id",
     quantity = "quantity",
@@ -17565,7 +17646,8 @@ export enum CertificateTypeEnum {
     REDCERT = "REDCERT",
     Value2BS = "2BS",
     KZR_INIG = "KZR_INIG",
-    CERTIFHY = "CERTIFHY"
+    CERTIFHY = "CERTIFHY",
+    BONSUCRO = "BONSUCRO"
 }
 export enum CollectionTypeEnum {
     PRIVATE = "PRIVATE",

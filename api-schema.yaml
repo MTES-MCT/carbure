@@ -13764,6 +13764,7 @@ paths:
               enum:
                 - -carbure_id
                 - -holder
+                - -latest_status
                 - -material
                 - -pos_id
                 - -quantity
@@ -13773,6 +13774,7 @@ paths:
                 - -working_date
                 - carbure_id
                 - holder
+                - latest_status
                 - material
                 - pos_id
                 - quantity
@@ -13801,6 +13803,8 @@ paths:
             * `-status` - Status (décroissant)
             * `working_date` - Working date
             * `-working_date` - Working date (décroissant)
+            * `latest_status` - Latest status
+            * `-latest_status` - Latest status (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14204,6 +14208,7 @@ paths:
               enum:
                 - -carbure_id
                 - -holder
+                - -latest_status
                 - -material
                 - -pos_id
                 - -quantity
@@ -14213,6 +14218,7 @@ paths:
                 - -working_date
                 - carbure_id
                 - holder
+                - latest_status
                 - material
                 - pos_id
                 - quantity
@@ -14241,6 +14247,8 @@ paths:
             * `-status` - Status (décroissant)
             * `working_date` - Working date
             * `-working_date` - Working date (décroissant)
+            * `latest_status` - Latest status
+            * `-latest_status` - Latest status (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14488,6 +14496,57 @@ paths:
                 type: string
                 format: binary
           description: Generated Excel file
+  /api/traceability/actions/status/:
+    post:
+      operationId: traceability_actions_bulk_status_create
+      description: Change the status of several actions. One refusal writes nothing.
+      parameters:
+        - in: query
+          name: entity_id
+          schema:
+            type: integer
+          description: Authorised entity ID.
+          required: true
+        - in: query
+          name: industry
+          schema:
+            enum:
+              - H2
+              - SB
+            type: string
+            minLength: 1
+          description: |-
+            * `H2` - Hydrogène
+            * `SB` - Biomasse solide
+          required: true
+      tags:
+        - traceability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkActionStatusRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/BulkActionStatusRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/BulkActionStatusRequest"
+        required: true
+      security:
+        - cookieAuth: []
+        - basicAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkActionStatusResponse"
+          description: ""
+        "400":
+          description: No response body
+        "403":
+          description: No response body
   /api/traceability/actions/years/:
     get:
       operationId: traceability_actions_years_retrieve
@@ -14528,6 +14587,7 @@ paths:
               enum:
                 - -carbure_id
                 - -holder
+                - -latest_status
                 - -material
                 - -pos_id
                 - -quantity
@@ -14537,6 +14597,7 @@ paths:
                 - -working_date
                 - carbure_id
                 - holder
+                - latest_status
                 - material
                 - pos_id
                 - quantity
@@ -14565,6 +14626,8 @@ paths:
             * `-status` - Status (décroissant)
             * `working_date` - Working date
             * `-working_date` - Working date (décroissant)
+            * `latest_status` - Latest status
+            * `-latest_status` - Latest status (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -17452,6 +17515,29 @@ components:
           format: binary
       required:
         - file
+    BulkActionStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/ActionStatusEnum"
+        ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+      required:
+        - ids
+        - status
+    BulkActionStatusResponse:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/ActionStatusEnum"
+        count:
+          type: integer
+      required:
+        - count
+        - status
     BulkTransferQualichargeRequest:
       type: object
       properties:
@@ -17771,6 +17857,7 @@ components:
         - 2BS
         - KZR_INIG
         - CERTIFHY
+        - BONSUCRO
       type: string
       description: |-
         * `SYSTEME_NATIONAL` - SYSTEME_NATIONAL
@@ -17779,6 +17866,7 @@ components:
         * `2BS` - 2BS
         * `KZR_INIG` - KZR_INIG
         * `CERTIFHY` - CERTIFHY
+        * `BONSUCRO` - BONSUCRO
     ChangePasswordError:
       type: object
       properties:
@@ -21030,8 +21118,8 @@ components:
           maxLength: 16
         name:
           type: string
-          maxLength: 128
           title: Nom
+          maxLength: 128
         description:
           type: string
           maxLength: 512
