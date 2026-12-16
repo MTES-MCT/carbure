@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next"
 
 import { Normalizer } from "common/utils/normalize"
+import {
+  applyCatalogOverrides,
+  CatalogOverrides,
+} from "traceability/hooks/catalog-overrides"
 import { EntityManager } from "common/hooks/entity"
 import { ActionFilter, ActionStatus } from "traceability/types"
 import { getActionStatusLabel } from "traceability/utils/formatters"
@@ -13,7 +17,7 @@ export type ActionFilterDisplay = {
   condition?: (entity: EntityManager) => boolean
 }
 
-export function useActionFilters() {
+function useActionFilterCatalog() {
   const { t } = useTranslation()
 
   const filters = {
@@ -97,4 +101,10 @@ export function useActionFilters() {
       label: t("Société"),
     },
   }
+}
+
+export type ActionFilters = ReturnType<typeof useActionFilterCatalog>
+
+export function useActionFilters(overrides?: CatalogOverrides<ActionFilters>) {
+  return applyCatalogOverrides(useActionFilterCatalog(), overrides)
 }

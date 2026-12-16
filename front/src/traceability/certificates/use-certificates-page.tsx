@@ -3,20 +3,32 @@ import { useTranslation } from "react-i18next"
 
 import {
   ActionColumn,
+  ActionColumns,
   useActionColumns,
 } from "traceability/hooks/action-columns"
 import {
+  ActionFields,
   ActionFieldset,
   useActionFields,
 } from "traceability/hooks/action-fields"
+import { CatalogOverrides } from "traceability/hooks/catalog-overrides"
 import { ActionTab } from "traceability/hooks/use-action-tabs"
-import { useActionFilters } from "traceability/hooks/use-action-filters"
+import {
+  ActionFilters,
+  useActionFilters,
+} from "traceability/hooks/use-action-filters"
 
-export function useCertificatesPage() {
+export type CertificatesOverrides = {
+  columns?: CatalogOverrides<ActionColumns>
+  filters?: CatalogOverrides<ActionFilters>
+  fields?: CatalogOverrides<ActionFields>
+}
+
+export function useCertificatesPage(overrides?: CertificatesOverrides) {
   const { t } = useTranslation()
-  const actionColumns = useActionColumns()
-  const filters = useActionFilters()
-  const fields = useActionFields()
+  const actionColumns = useActionColumns(overrides?.columns)
+  const filters = useActionFilters(overrides?.filters)
+  const fields = useActionFields(overrides?.fields)
 
   const columns = {
     ...actionColumns,

@@ -1,1 +1,5 @@
-export { useActionColumns, type ActionColumn } from "./use-action-columns"
+export {
+  useActionColumns,
+  type ActionColumn,
+  type ActionColumns,
+} from "./use-action-columns"

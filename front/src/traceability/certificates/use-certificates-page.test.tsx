@@ -46,4 +46,26 @@ describe("useCertificatesPage", () => {
     ])
     expect(result.current.filters.status.key).toBe(ActionFilter.status)
   })
+
+  it("merges a label override into the columns, filters and fields", () => {
+    const { result } = renderHook(() =>
+      useCertificatesPage({
+        columns: { previous_material: { header: "Nature d'H2" } },
+        filters: { origin_material: { label: "Nature d'H2" } },
+        fields: { working_date: { label: "Date de création" } },
+      })
+    )
+
+    const previousMaterial = result.current.columns.previous_material
+    expect(previousMaterial.header).toBe("Nature d'H2")
+    expect(previousMaterial.cell).toEqual(expect.any(Function))
+    expect(result.current.tabs.available.columns).toContain(previousMaterial)
+    expect(result.current.filters.origin_material.label).toBe("Nature d'H2")
+    expect(result.current.filters.year.label).toBe("Année")
+    expect(
+      result.current.fieldsets[0]?.fields.find(
+        (field) => field.key === "working_date"
+      )?.label
+    ).toBe("Date de création")
+  })
 })
