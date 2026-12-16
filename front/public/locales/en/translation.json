@@ -2521,5 +2521,13 @@
   "Adresse (Numéro et rue)": "Address (street number and name)",
   "Puissance thermique nominale totale (MW)": "Total rated thermal power (MW)",
   "Émetteur": "Sender",
-  "Renvoi en boite de réception": "Return to inbox"
+  "Renvoi en boite de réception": "Return to inbox",
+  "Biomasse": "Biomass",
+  "Énergéticien (bioliquide)": "Energy producer (bioliquid)",
+  "Énergéticien (biomasse solide)": "Energy producer (solid biomass)",
+  "Lot de biomasse solide n˚": "Solid biomass batch no.",
+  "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous.": "To import multiple batches at once, upload your Excel file below.",
+  "Combustible": "Fuel",
+  "Durabilité": "Sustainability",
+  "Distance de transport": "Transport distance"
 }

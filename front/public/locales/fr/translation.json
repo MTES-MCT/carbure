@@ -2607,5 +2607,13 @@
   "L'installation a bien été sauvegardée.": "L'installation a bien été sauvegardée.",
   "Impossible de charger l'installation.": "Impossible de charger l'installation.",
   "Émetteur": "Émetteur",
-  "Renvoi en boite de réception": "Renvoi en boite de réception"
+  "Renvoi en boite de réception": "Renvoi en boite de réception",
+  "Biomasse": "Biomasse",
+  "Énergéticien (bioliquide)": "Énergéticien (bioliquide)",
+  "Énergéticien (biomasse solide)": "Énergéticien (biomasse solide)",
+  "Lot de biomasse solide n˚": "Lot de biomasse solide n˚",
+  "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous.": "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous.",
+  "Combustible": "Combustible",
+  "Durabilité": "Durabilité",
+  "Distance de transport": "Distance de transport"
 }
