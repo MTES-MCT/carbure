@@ -82,26 +82,28 @@ export const OperationsExcelImportDialog = ({
 
       <Box>
         <p>
-          <Trans>
-            <Text fontWeight="bold">{t("1ère étape :")}</Text>
-            Vous devez d'abord télécharger le template contenant vos volumes
-            disponibles, en cliquant{" "}
-            <Button
-              linkProps={{ to: templatePath, target: "_blank" }}
-              customPriority="link"
-            >
-              sur ce lien
-            </Button>
-            .
-          </Trans>
+          <Trans
+            i18nKey="<Step>{{step}}</Step>Vous devez d'abord télécharger le template contenant vos volumes disponibles, en cliquant <TemplateLink>sur ce lien</TemplateLink>."
+            values={{ step: t("1ère étape :") }}
+            components={{
+              Step: <Text fontWeight="bold" children="" />,
+              TemplateLink: (
+                <Button
+                  linkProps={{ to: templatePath, target: "_blank" }}
+                  customPriority="link"
+                  children=""
+                />
+              ),
+            }}
+          />
         </p>
 
         <p>
-          <Trans>
-            <Text fontWeight="bold">{t("2e étape :")}</Text>
-            Une fois le fichier complété, vous pouvez l'uploader ci-dessous pour
-            le valider.
-          </Trans>
+          <Trans
+            i18nKey="<Step>{{step}}</Step>Une fois le fichier complété, vous pouvez l'uploader ci-dessous pour le valider."
+            values={{ step: t("2e étape :") }}
+            components={{ Step: <Text fontWeight="bold" children="" /> }}
+          />
         </p>
         <Form id="operations-import-form" onSubmit={handleSubmit}>
           <FileInput
