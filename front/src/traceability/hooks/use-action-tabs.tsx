@@ -1,9 +1,12 @@
+import { ReactNode } from "react"
 import { Navigate, useLocation, useParams } from "react-router"
 
 import { type ActionColumn } from "traceability/hooks/action-columns"
 import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
 import { useStableQuery } from "traceability/hooks/use-stable-query"
-import { ActionQuery } from "traceability/types"
+import { Action, ActionQuery } from "traceability/types"
+
+export type ActionCommands = (action: Action) => ReactNode
 
 export type ActionTab = {
   key: string
@@ -13,6 +16,8 @@ export type ActionTab = {
   columns?: ActionColumn[]
   // Replaces the page filters on this tab only.
   filters?: ActionFilterDisplay[]
+  // Last column of this tab. Replaces the page commands.
+  commands?: ActionCommands
   // Shown instead of the table when this tab has no row and no search or filter.
   emptyLabel?: string
 }

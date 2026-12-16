@@ -4,10 +4,10 @@ import { ReactNode } from "react"
 import { ActionColumn } from "traceability/hooks/action-columns"
 import { ActionFieldset } from "traceability/hooks/action-fields"
 import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
-import { ActionTab } from "traceability/hooks/use-action-tabs"
+import { ActionCommands, ActionTab } from "traceability/hooks/use-action-tabs"
 import { Action, ActionIndustry, ActionQuery } from "traceability/types"
 
-export type { ActionTab }
+export type { ActionCommands, ActionTab }
 
 export type ActionButton = {
   icon?: FrIconClassName
@@ -28,6 +28,8 @@ export type ActionsPageProps = {
   detailTitle: string
   fixedQuery: Partial<ActionQuery>
   tabs?: ActionTab[]
+  // Last column of every tab. A tab's commands replaces it.
+  commands?: ActionCommands
   mainAction?: ActionButton
   renderDetailActions?: (action: Action) => ReactNode
   excelImport?: ExcelImportConfig
