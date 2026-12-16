@@ -20,9 +20,9 @@ describe("useCertificatesPage", () => {
       query: { quantity_available: true },
       emptyLabel: "Aucun certificat disponible.",
     })
-    expect(result.current.tabs.emptied).toMatchObject({
-      key: "emptied",
-      label: "Vidés",
+    expect(result.current.tabs.history).toMatchObject({
+      key: "history",
+      label: "Historique",
       query: { quantity_available: false },
       emptyLabel: "Aucun certificat vidé.",
     })
@@ -30,7 +30,7 @@ describe("useCertificatesPage", () => {
       result.current.columns.availableStatus,
       ...result.current.defaultColumns,
     ])
-    expect(result.current.tabs.emptied.columns?.[0]).toBe(
+    expect(result.current.tabs.history.columns?.[0]).toBe(
       result.current.columns.emptiedStatus
     )
   })

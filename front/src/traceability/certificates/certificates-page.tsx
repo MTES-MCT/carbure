@@ -31,7 +31,7 @@ export function CertificatesPage({
       {...pageProps}
       listTitle={listTitle ?? t("Certificats")}
       detailTitle={detailTitle ?? t("Certificat n˚")}
-      tabs={tabs ?? [defaults.tabs.available, defaults.tabs.emptied]}
+      tabs={tabs ?? [defaults.tabs.available, defaults.tabs.history]}
       // Each tab carries its columns. An empty list keeps them from being repeated.
       columns={[]}
       filters={filters ?? defaults.defaultFilters}
