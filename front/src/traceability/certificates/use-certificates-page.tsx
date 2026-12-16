@@ -47,9 +47,9 @@ export function useCertificatesPage() {
       emptyLabel: t("Aucun certificat disponible."),
       columns: [columns.availableStatus, ...defaultColumns],
     },
-    emptied: {
-      key: "emptied",
-      label: t("Vidés"),
+    history: {
+      key: "history",
+      label: t("Historique"),
       query: { quantity_available: false },
       emptyLabel: t("Aucun certificat vidé."),
       columns: [columns.emptiedStatus, ...defaultColumns],
