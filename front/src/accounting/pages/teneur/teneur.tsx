@@ -84,7 +84,7 @@ const Teneur = () => {
                 <Trans
                   t={t}
                   components={{ strong: <strong /> }}
-                  defaults="Toutes vos déclarations enregistrées ne sont pas validées, <strong>pensez à valider votre teneur </strong> pour que vos déclarations soient prises en comptes."
+                  i18nKey="Toutes vos déclarations enregistrées ne sont pas validées, <strong>pensez à valider votre teneur </strong> pour que vos déclarations soient prises en comptes."
                 />
               </p>
             </Col>

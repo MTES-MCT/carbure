@@ -88,7 +88,7 @@ export const MeterReadingsApplicationAcceptDialog = ({
                 year: application.year,
               }}
               count={application.charge_point_count}
-              defaults="Valider les relevés trimestriels de <b>{{count}} points de recharge</b> pour <b>T{{quarter}} {{year}}</b> et verser le certificat de fourniture correspondants ?</b>"
+              i18nKey="Valider les relevés trimestriels de <b>{{count}} points de recharge</b> pour <b>T{{quarter}} {{year}}</b> et verser le certificat de fourniture correspondants ?</b>"
             />
           </p>
         </section>
@@ -96,7 +96,7 @@ export const MeterReadingsApplicationAcceptDialog = ({
         <section>
           <Alert variant="info" icon={InfoCircle} multiline>
             <Trans
-              defaults="<b>{{energyTotal}} kWh</b> seront ajoutés à l'énergie disponible de l'aménageur <b>{{cpoName}}</b> sous forme de certificat de fourniture."
+              i18nKey="<b>{{energyTotal}} kWh</b> seront ajoutés à l'énergie disponible de l'aménageur <b>{{cpoName}}</b> sous forme de certificat de fourniture."
               values={{
                 energyTotal,
                 cpoName,

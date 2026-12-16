@@ -133,7 +133,7 @@ const UpdateManyConfirmationDialog = ({
               <span style={{ whiteSpace: "normal" }}>
                 <Trans
                   count={requestedUpdatesCount}
-                  defaults="Un total de <b>{{count}} maillons</b> des chaînes de traçabilité dont font partie ces lots seront impactés par ces changements."
+                  i18nKey="Un total de <b>{{count}} maillons</b> des chaînes de traçabilité dont font partie ces lots seront impactés par ces changements."
                 />
               </span>
             </Alert>
@@ -169,7 +169,7 @@ const UpdateManyConfirmationDialog = ({
                 <span>
                   <Trans
                     count={errorCount}
-                    defaults="Ces modifications ne peuvent pas être appliquées car elle causeraient au moins <b>{{count}} erreurs.</b>"
+                    i18nKey="Ces modifications ne peuvent pas être appliquées car elle causeraient au moins <b>{{count}} erreurs.</b>"
                   />{" "}
                   <Button variant="link" action={showErrors}>
                     Voir les erreurs

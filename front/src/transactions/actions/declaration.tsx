@@ -224,7 +224,7 @@ export const DeclarationDialog = () => {
               <p>
                 <Trans
                   count={declaration.pending}
-                  defaults="Encore <b>{{count}} lots</b> en attente de validation"
+                  i18nKey="Encore <b>{{count}} lots</b> en attente de validation"
                 />
               </p>
             </Alert>

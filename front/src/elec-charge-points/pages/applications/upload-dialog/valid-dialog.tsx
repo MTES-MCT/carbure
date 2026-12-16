@@ -69,13 +69,13 @@ export const ValidDetailsDialog = ({
               values={{
                 fileName: fileData.file_name,
               }}
-              defaults="Votre fichier <b>{{fileName}}</b> ne comporte aucune erreur."
+              i18nKey="Votre fichier <b>{{fileName}}</b> ne comporte aucune erreur."
             />
           </p>
           <p>
             <Trans
               count={fileData.charge_point_count}
-              defaults="Les <b>{{count}} points de recharge</b> peuvent être inscrits à votre espace CarbuRe."
+              i18nKey="Les <b>{{count}} points de recharge</b> peuvent être inscrits à votre espace CarbuRe."
             />
           </p>
           <p>

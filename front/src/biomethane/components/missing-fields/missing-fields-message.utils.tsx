@@ -15,7 +15,7 @@ export const generateNoObjectMessage = (
   return (
     <span key={page}>
       <Trans
-        defaults={message}
+        i18nKey={message}
         components={{
           CustomLink: (
             // @ts-ignore children is propagated to the button by i18next
@@ -43,7 +43,7 @@ export const generateTranslatedMessage = (
   return (
     <span key={page}>
       <Trans
-        defaults={message}
+        i18nKey={message}
         values={{ count, page }}
         components={{
           strong: <strong />,

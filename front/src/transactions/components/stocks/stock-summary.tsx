@@ -61,7 +61,7 @@ export const StockSummaryBar = ({
     <Alert loading={summary.loading} icon={Filter} variant="info">
       <p>
         <Trans
-          defaults="<b>{{amount}} stocks</b> pour un total de <b>{{volume}} restants</b>"
+          i18nKey="<b>{{amount}} stocks</b> pour un total de <b>{{volume}} restants</b>"
           count={summaryData.count}
           values={{
             amount: formatNumber(summaryData.count),

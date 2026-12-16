@@ -130,7 +130,7 @@ export const TransferCertificates = ({
               text={
                 <>
                   <Trans
-                    defaults="{{count}} certificats de cession pour <b>un total de {{total}}</b>"
+                    i18nKey="{{count}} certificats de cession pour <b>un total de {{total}}</b>"
                     components={{ b: <b /> }}
                     values={{
                       count: data.count,
@@ -139,7 +139,7 @@ export const TransferCertificates = ({
                   />
                   {!isElecLiable && (
                     <Trans
-                      defaults=" et <b>{{balance}} disponibles pour cession</b>"
+                      i18nKey=" et <b>{{balance}} disponibles pour cession</b>"
                       components={{ b: <b /> }}
                       values={{ balance: formattedBalance }}
                     />

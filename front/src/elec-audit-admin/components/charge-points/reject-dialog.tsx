@@ -81,7 +81,7 @@ export const ChargePointsApplicationRejectDialog = ({
                 applicationDate: formatDate(application.application_date),
               }}
               count={application.charge_point_count}
-              defaults="Refuser les <b>{{count}}</b> points de recharge importés le {{applicationDate}} ?"
+              i18nKey="Refuser les <b>{{count}}</b> points de recharge importés le {{applicationDate}} ?"
             />
           </p>
           <p>

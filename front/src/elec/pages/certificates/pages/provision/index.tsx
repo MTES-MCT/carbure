@@ -121,7 +121,7 @@ export const ProvisionCertificates = ({
             <RecapQuantity
               text={
                 <Trans
-                  defaults="{{count}} certificats de fourniture pour <b>un total de {{total}}</b>, et <b>{{available}} disponibles pour cession</b>"
+                  i18nKey="{{count}} certificats de fourniture pour <b>un total de {{total}}</b>, et <b>{{available}} disponibles pour cession</b>"
                   components={{ b: <b /> }}
                   values={{
                     count: data.count,

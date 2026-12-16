@@ -56,7 +56,7 @@ export const EnergyEquivalentNotice = ({
                 fractionDigits: FRACTION_DIGITS_GJ,
               }),
             }}
-            defaults="<strong>{{liters}} L</strong> → <strong>{{energy}} GJ</strong>"
+            i18nKey="<strong>{{liters}} L</strong> → <strong>{{energy}} GJ</strong>"
           />
         </span>
       </Notice>

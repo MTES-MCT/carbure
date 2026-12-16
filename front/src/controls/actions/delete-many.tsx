@@ -125,14 +125,14 @@ const DeleteManyConfirmationDialog = ({
                 <span style={{ whiteSpace: "normal" }}>
                   <Trans
                     count={requestedDeletionsCount}
-                    defaults="Un total de <b>{{count}} maillons</b> des chaînes de traçabilité dont font partie ces lots seront également supprimés."
+                    i18nKey="Un total de <b>{{count}} maillons</b> des chaînes de traçabilité dont font partie ces lots seront également supprimés."
                   />
                   {requestedUpdatesCount && (
                     <>
                       {" "}
                       <Trans
                         count={requestedUpdatesCount}
-                        defaults="Un total de <b>{{count}} maillons</b> vont être mis à jour."
+                        i18nKey="Un total de <b>{{count}} maillons</b> vont être mis à jour."
                       />
                     </>
                   )}
