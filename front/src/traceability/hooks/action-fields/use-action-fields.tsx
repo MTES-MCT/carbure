@@ -19,6 +19,10 @@ import {
 import { normalizeActionSite } from "traceability/normalizers"
 import { ActionDecimalInput } from "traceability/components/action-decimal-input"
 import { useGhgEmissionTitles } from "traceability/hooks/use-ghg-emission-titles"
+import {
+  applyCatalogOverrides,
+  CatalogOverrides,
+} from "traceability/hooks/catalog-overrides"
 import { materialField } from "./material-field"
 import {
   ACTION_EMISSIONS_UNIT,
@@ -48,7 +52,7 @@ export type ActionSiteFieldOptions = {
   siteTypes?: SiteTypeEnum[]
 }
 
-export function useActionFields() {
+function useActionFieldCatalog() {
   const { t } = useTranslation()
   const emissionTitles = useGhgEmissionTitles()
 
@@ -269,4 +273,10 @@ export function useActionFields() {
       ),
     },
   } satisfies Record<string, ActionField>
+}
+
+export type ActionFields = ReturnType<typeof useActionFieldCatalog>
+
+export function useActionFields(overrides?: CatalogOverrides<ActionFields>) {
+  return applyCatalogOverrides(useActionFieldCatalog(), overrides)
 }

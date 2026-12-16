@@ -17,17 +17,19 @@ import { formatUnitActionDecimal } from "traceability/utils/formatters"
 
 export function useCertificateOverrides() {
   const { t } = useTranslation()
-  const actionColumns = useActionColumns()
-  const actionFilters = useActionFilters()
-  const fields = useActionFields()
+  const actionColumns = useActionColumns({
+    previous_material: { header: t("Nature d'H2") },
+  })
+  const actionFilters = useActionFilters({
+    origin_material: { label: t("Nature d'H2") },
+  })
+  const fields = useActionFields({
+    working_date: { label: t("Date de création") },
+  })
   const portal = usePortal()
 
   const columns = {
     ...actionColumns,
-    previous_material: {
-      ...actionColumns.previous_material,
-      header: t("Nature d'H2"),
-    },
     liableHolder: {
       ...actionColumns.holder,
       header: t("Redevable"),
@@ -57,10 +59,6 @@ export function useCertificateOverrides() {
 
   const filters = {
     ...actionFilters,
-    origin_material: {
-      ...actionFilters.origin_material,
-      label: t("Nature d'H2"),
-    },
     liableHolder: {
       ...actionFilters.holder,
       label: t("Redevable"),
@@ -93,9 +91,9 @@ export function useCertificateOverrides() {
         legend: t("Certificat"),
         fields: [
           fields.carbure_id,
-          { ...fields.holder, label: t("Société") },
-          { ...fields.quantity, label: t("Quantité") },
-          { ...fields.working_date, label: t("Date de création") },
+          fields.holder,
+          fields.quantity,
+          fields.working_date,
         ],
       },
       {

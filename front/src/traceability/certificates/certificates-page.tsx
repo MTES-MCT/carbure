@@ -5,7 +5,10 @@ import {
   ActionsPageProps,
 } from "traceability/components/actions-page"
 
-import { useCertificatesPage } from "./use-certificates-page"
+import {
+  CertificatesOverrides,
+  useCertificatesPage,
+} from "./use-certificates-page"
 
 type CertificatesPageDefault = "listTitle" | "detailTitle" | "filters"
 
@@ -13,7 +16,9 @@ export type CertificatesPageProps = Omit<
   ActionsPageProps,
   CertificatesPageDefault | "columns"
 > &
-  Partial<Pick<ActionsPageProps, CertificatesPageDefault>>
+  Partial<Pick<ActionsPageProps, CertificatesPageDefault>> & {
+    overrides?: CertificatesOverrides
+  }
 
 export function CertificatesPage({
   listTitle,
@@ -21,10 +26,11 @@ export function CertificatesPage({
   tabs,
   filters,
   fieldsets,
+  overrides,
   ...pageProps
 }: CertificatesPageProps) {
   const { t } = useTranslation()
-  const defaults = useCertificatesPage()
+  const defaults = useCertificatesPage(overrides)
 
   return (
     <ActionsPage

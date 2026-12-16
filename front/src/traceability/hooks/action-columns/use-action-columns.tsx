@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next"
 
 import { Cell, Column } from "common/components/table2"
+import {
+  applyCatalogOverrides,
+  CatalogOverrides,
+} from "traceability/hooks/catalog-overrides"
 import { EntityManager } from "common/hooks/entity"
 import { formatDate, formatUnitOnly } from "common/utils/formatters"
 import { ActionStatusBadge } from "traceability/components/action-status-badge"
@@ -34,7 +38,7 @@ function renderMaterial(material: Action["material"] | undefined) {
   )
 }
 
-export function useActionColumns() {
+function useActionColumnCatalog() {
   const { t } = useTranslation()
 
   const recipientColumn: ActionColumn = {
@@ -181,4 +185,10 @@ export function useActionColumns() {
       ),
     },
   } satisfies Record<string, ActionColumn>
+}
+
+export type ActionColumns = ReturnType<typeof useActionColumnCatalog>
+
+export function useActionColumns(overrides?: CatalogOverrides<ActionColumns>) {
+  return applyCatalogOverrides(useActionColumnCatalog(), overrides)
 }
