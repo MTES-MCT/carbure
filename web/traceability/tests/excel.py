@@ -6,7 +6,7 @@ from openpyxl import load_workbook
 
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.models import Action, ActionStatus, Industry
-from traceability.serializers.excel import ActionExcelImportListSerializer, ActionExcelImportSerializer
+from traceability.serializers.excel import ActionExcelImportSerializer
 
 
 class GenericActionImportSerializer(ActionExcelImportSerializer):
@@ -17,11 +17,9 @@ class GenericActionImportSerializer(ActionExcelImportSerializer):
         attrs["type"] = Action.CONSUME
         return attrs
 
-    class Meta:
-        model = Action
+    class Meta(ActionExcelImportSerializer.Meta):
         template_title = "Import actions H2"
         initial_status = ActionStatus.PENDING
-        list_serializer_class = ActionExcelImportListSerializer
         fields = [
             "pos_id",
             "material",

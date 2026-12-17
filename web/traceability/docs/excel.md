@@ -11,7 +11,6 @@ et lui transmettent le contexte, en renseignant automatiquement `handler`, puis 
 from datetime import date
 
 from traceability.handlers.action import ActionIndustryHandler
-from traceability.models import Action
 from traceability.serializers.excel import (
     ActionExcelImportSerializer,
     DeliveryYearField,
@@ -28,8 +27,7 @@ class SolidBiomassImportSerializer(ActionExcelImportSerializer):
     eec = EmissionField(label="EEC")
     etd = EmissionField(label="ETD", style={"color": "#FCE4D6"})
 
-    class Meta:
-        model = Action
+    class Meta(ActionExcelImportSerializer.Meta):
         fields = ["material", "quantity", "delivery_year", "eec", "etd"]
 
     def validate(self, attrs):
@@ -87,8 +85,9 @@ partagés par défaut. Les champs inclus et leur ordre sont définis dans `Meta.
 Seuls les champs supplémentaires et les surcharges sont déclarés dans le serializer de filière,
 à partir des constructeurs partagés de `serializers/excel.py` (`EiField()`, `ShippingDateField()`, etc.).
 Les libellés, aides, couleurs et règles par défaut vivent sur ces constructeurs ; seules les différences de la filière
-sont surchargées. Définir `Meta.model = Action`, `Meta.list_serializer_class = ActionExcelImportListSerializer`
-et l'ordre des colonnes dans `Meta.fields`, puis référencer la classe dans le handler.
+sont surchargées. Étendre `ActionExcelImportSerializer.Meta`, qui fournit `model = Action`,
+`list_serializer_class = ActionExcelImportListSerializer` et `template_title = "Import"`.
+Définir l'ordre des colonnes dans `Meta.fields`, puis référencer la classe dans le handler.
 Chaque serializer d'import de filière possède un module dédié, par exemple
 `h2/serializers/action_excel_import.py` pour les actions H2. Les nouveaux fields et les extensions des fields
 partagés sont définis à l'extérieur du serializer, dans `h2/serializers/action_excel_import.py`, sous forme de constructeurs

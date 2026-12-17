@@ -7,7 +7,6 @@ from rest_framework import serializers
 from core.serializers import check_fields_required_when
 from traceability.models import Action, ActionStatus
 from traceability.serializers.excel import (
-    ActionExcelImportListSerializer,
     ActionExcelImportSerializer,
     CertificateField,
     EmissionField,
@@ -169,11 +168,9 @@ class H2ActionExcelImportSerializer(ActionExcelImportSerializer):
     etd1 = Etd1Field()
     etd2 = Etd2Field()
 
-    class Meta:
-        model = Action
+    class Meta(ActionExcelImportSerializer.Meta):
         template_title = "Import actions H2"
         initial_status = ActionStatus.PENDING
-        list_serializer_class = ActionExcelImportListSerializer
         fields = [
             "lot_id",
             "pos_id",

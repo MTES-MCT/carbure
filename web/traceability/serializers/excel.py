@@ -195,6 +195,20 @@ EccrField = partial(
 )
 
 
+class ActionExcelImportListSerializer(UniqueInListSerializer):
+    unique_fields = ["pos_id"]
+
+    def create(self, validated_data):
+        return create_actions_from_excel(
+            validated_data,
+            uploaded_file=self.context["import_file"],
+            entity=self.context["entity"],
+            user=self.context["request"].user,
+            industry=self.context["handler"].industry,
+            initial_status=self.child.Meta.initial_status,
+        )
+
+
 class ActionExcelImportSerializer(serializers.ModelSerializer):
     pos_id = PosIdField()
     material = MaterialField()
@@ -215,6 +229,11 @@ class ActionExcelImportSerializer(serializers.ModelSerializer):
     esca = EscaField()
     eccr = EccrField()
 
+    class Meta:
+        model = Action
+        template_title = "Import"
+        list_serializer_class = ActionExcelImportListSerializer
+
     @property
     def excel_fields(self):
         return {name: field for name, field in self.fields.items() if not field.read_only}
@@ -222,17 +241,3 @@ class ActionExcelImportSerializer(serializers.ModelSerializer):
     @property
     def data_start_row(self):
         return get_data_start_row(build_template_columns(self.excel_fields))
-
-
-class ActionExcelImportListSerializer(UniqueInListSerializer):
-    unique_fields = ["pos_id"]
-
-    def create(self, validated_data):
-        return create_actions_from_excel(
-            validated_data,
-            uploaded_file=self.context["import_file"],
-            entity=self.context["entity"],
-            user=self.context["request"].user,
-            industry=self.context["handler"].industry,
-            initial_status=self.child.Meta.initial_status,
-        )
