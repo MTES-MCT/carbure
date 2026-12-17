@@ -2,11 +2,10 @@
 
 Le serializer est la définition unique du template, du parsing, de la validation et de la création.
 Les fonctions de `services/excel_parser.py` prennent en charge la lecture et le contrôle de structure ;
-`services/excel_template.py` génère le classeur. Le mixin de template appelle directement le service de génération ; le handler appelle le service de parsing.
+`services/excel_template.py` génère le classeur. Les mixins des vues appellent directement ces fonctions de service.
 Le handler choisit `excel_import_serializer_class` et fournit les lookups de sa filière.
-Le mixin de template instancie ce serializer avec le contexte de la vue, qui contient `handler`, puis passe ses champs
-et le titre du template au service de génération. La méthode `parse_import_file(file, **context)` du handler
-instancie le serializer avec le contexte et `handler`, puis appelle le service de parsing.
+Les mixins instancient ce serializer avec le contexte de la vue, qui contient `handler`, puis passent ses champs
+et le titre du template aux services.
 
 ```python
 from datetime import date
@@ -42,6 +41,7 @@ class SolidBiomassHandler(ActionIndustryHandler):
 ```
 
 ```python
+from traceability.services.excel_parser import parse_file
 from traceability.services.excel_template import generate_template
 
 handler = SolidBiomassHandler()
@@ -49,7 +49,7 @@ context = {**context, "handler": handler}
 serializer = handler.excel_import_serializer_class(context=context)
 title = getattr(serializer.Meta, "template_title", "Import")
 template = generate_template(serializer.excel_fields, title)
-rows = handler.parse_import_file(file, **context)
+rows = parse_file(file, serializer.excel_fields, title)
 serializer = SolidBiomassImportSerializer(data=rows, many=True, context=context)
 serializer.is_valid(raise_exception=True)
 serializer.save()  # Fournir les autres attributs requis par le modèle pour créer les objets.
@@ -77,7 +77,7 @@ le dictionnaire par défaut. `LookupSlugRelatedField(lookup="material", slug_fie
 `context["handler"].lookups.material(context.get("entity"))`. La résolution des relations est mise en cache dans
 le contexte de validation pour les imports de plusieurs lignes.
 
-`parse_import_file(file)` renvoie une liste de dictionnaires utilisant les noms des champs, sans convertir les cellules ni
+`parse_file(file, fields, title)` renvoie une liste de dictionnaires utilisant les noms des champs, sans convertir les cellules ni
 résoudre les relations. Les dates Excel restent utilisables par `ExcelDateField` et `ExcelMonthYearField`.
 Les colonnes peuvent être réordonnées. Les feuilles absentes, en-têtes manquants, inconnus ou dupliqués et lignes
 d'aide modifiées déclenchent `ExcelParseError`. Les lignes vides finales du template sont retirées ; les lignes vides
