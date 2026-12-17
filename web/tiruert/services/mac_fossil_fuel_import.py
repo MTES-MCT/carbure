@@ -10,6 +10,8 @@ from openpyxl import load_workbook
 from core.models import Entity
 from tiruert.models import FossilFuel, MacFossilFuel
 
+# The following fuels (B100, B30, ...)) are not present by their name in the ISOPE file
+# so we retrieve them using these rules based on 'Nomenclature' and 'CANA' columns.
 CARBURE_RULES = [
     ("38260010", "U191", "B100"),
     ("2710201121", "U118", "B30"),
