@@ -92,7 +92,7 @@ Sans serializer d'import configuré, les endpoints d'import et de template répo
 être obligatoires selon les autres cellules, et `validate()` additionne `etd1` et `etd2` dans `etd`.
 Les champs hors modèle, dont la masse transportée, sont validés puis écartés à la création des actions.
 
-Le serializer de filière ajoute le `type` aux données validées dans `validate()` : H2 fournit `Action.CONSUME`, une autre filière peut le déduire de chaque ligne. Il définit également `Meta.initial_status` (H2 : `ActionStatus.PENDING`). `ActionExcelImportListSerializer.create()` crée les actions en conservant le type des lignes et en passant explicitement ce statut à `Action.bulk_create()` ; le statut fourni s'applique à toutes les actions du fichier. Ces valeurs ne créent pas de colonnes dans le template.
+Le serializer de filière ajoute le `type` aux données validées dans `validate()` : H2 fournit `Action.CONSUME`, une autre filière peut le déduire de chaque ligne. Il définit également `Meta.initial_status` (H2 : `ActionStatus.PENDING`). `ActionExcelImportListSerializer.create()` délègue au service `create_actions_from_excel()` dans `services/action_excel_import.py`, qui enregistre le fichier, crée les actions en conservant le type des lignes et passe explicitement ce statut à `Action.bulk_create()` ; le statut fourni s'applique à toutes les actions du fichier. Le service retire le fichier du stockage si la création échoue. Ces valeurs ne créent pas de colonnes dans le template.
 
 Les émissions sont positives ou nulles et tronquées à 10 décimales (`Decimal(13, 10)`). La quantité est tronquée
 à 3 décimales et doit rester strictement positive après troncature. `pos_id` reste obligatoire et unique dans le fichier.

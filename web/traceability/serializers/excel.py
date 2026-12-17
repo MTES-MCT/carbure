@@ -14,7 +14,7 @@ from traceability.serializers.fields import (
     LookupSlugRelatedField,
     TruncatingDecimalField,
 )
-from traceability.services.action_import_file import store_action_import_file
+from traceability.services.action_excel_import import create_actions_from_excel
 from traceability.services.excel_parser import parse_file
 from traceability.services.excel_template import build_template_columns, generate_template, get_data_start_row
 
@@ -195,8 +195,6 @@ EccrField = partial(
     style={"color": "#E2F0D9"},
 )
 
-ACTION_MODEL_FIELDS = {field.name for field in Action._meta.fields}
-
 
 class ActionExcelImportSerializer(serializers.ModelSerializer):
     pos_id = PosIdField()
@@ -234,32 +232,14 @@ class ActionExcelImportSerializer(serializers.ModelSerializer):
 
 
 class ActionExcelImportListSerializer(UniqueInListSerializer):
-    """Persist validated rows using the initial status declared in the child serializer Meta."""
-
     unique_fields = ["pos_id"]
 
     def create(self, validated_data):
-        holder = self.context["entity"]
-        industry = self.context["handler"].industry
-        initial_status = self.child.Meta.initial_status
-
-        stored_file = store_action_import_file(
-            self.context["import_file"],
-            entity=holder,
+        return create_actions_from_excel(
+            validated_data,
+            uploaded_file=self.context["import_file"],
+            entity=self.context["entity"],
             user=self.context["request"].user,
+            industry=self.context["handler"].industry,
+            initial_status=self.child.Meta.initial_status,
         )
-
-        try:
-            actions = [
-                Action(
-                    **{key: value for key, value in row.items() if key in ACTION_MODEL_FIELDS},
-                    file=stored_file,
-                    holder=holder,
-                    industry=industry,
-                )
-                for row in validated_data
-            ]
-            return Action.bulk_create(actions, default_status=initial_status)
-        except Exception:
-            stored_file.url.delete(save=False)
-            raise
