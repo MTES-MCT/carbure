@@ -8,6 +8,8 @@ from core.permissions import HasEntityReadRights, HasEntityWriteRights
 from traceability.models import Action
 from traceability.serializers.consumption import ConsumptionSerializer
 from traceability.serializers.transfer import TransferSerializer
+from traceability.services.excel_parser import parse_file
+from traceability.services.excel_template import generate_template
 
 ActionFlowEdge = tuple[tuple[str, str] | None, tuple[str, str]]
 
@@ -35,11 +37,11 @@ class ActionIndustryHandler:
 
     def generate_import_template(self, **context):
         serializer = self.excel_import_serializer_class(context={**context, "handler": self})
-        return serializer.generate_template()
+        return generate_template(serializer.excel_fields, getattr(serializer.Meta, "template_title", "Import"))
 
     def parse_import_file(self, file, **context):
         serializer = self.excel_import_serializer_class(context={**context, "handler": self})
-        return serializer.parse(file)
+        return parse_file(file, serializer.excel_fields, getattr(serializer.Meta, "template_title", "Import"))
 
     @classmethod
     def get_action_creation_serializers(cls):
