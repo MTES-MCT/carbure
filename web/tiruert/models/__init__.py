@@ -3,7 +3,7 @@ from .operation_detail import OperationDetail
 from .debt import TiruertDebt
 from .fossil_fuel import FossilFuel
 from .fossil_fuel_category import FossilFuelCategory
-from .fossil_fuel_category_consideration_rate import FossilFuelCategoryConsiderationRate
+from .fossil_fuel_consideration_rate import FossilFuelConsiderationRate
 from .objective import Objective
 from .mac_fossil_fuel import MacFossilFuel
 from .elec_operation import ElecOperation

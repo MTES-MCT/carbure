@@ -11,6 +11,7 @@ python3 ./web/traceability/fixtures/load_materials.py
 python3 ./web/fixtures/load_airports.py
 python3 ./web/fixtures/load_fossil_fuel_categories.py
 python3 ./web/fixtures/load_fossil_fuels.py
+python3 ./web/fixtures/load_fossil_fuel_consideration_rates.py
 python3 ./web/fixtures/load_regions.py
 python3 ./web/fixtures/load_departments.py
 python3 ./web/fixtures/load_doublecounted_units.py
