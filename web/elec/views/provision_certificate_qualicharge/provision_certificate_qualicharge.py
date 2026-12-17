@@ -12,7 +12,7 @@ from core.models import Entity
 from core.pagination import MetadataPageNumberPagination
 from elec.filters import ProvisionCertificateQualichargeFilter
 from elec.models import ElecProvisionCertificateQualicharge
-from elec.permissions import HasCpoRights, HasElecAdminRights
+from elec.permissions import HasCpoRights, HasCpoWriteRights, HasElecAdminRights
 from elec.serializers.elec_provision_certificate_qualicharge import (
     ElecProvisionCertificateQualichargeGroupedSerializer,
     ElecProvisionCertificateQualichargeSerializer,
@@ -84,6 +84,11 @@ class ElecProvisionCertificateQualichargeViewSet(
             self.permission_classes = [HasCpoRights | HasElecAdminRights]
 
         return super().initialize_request(request, *args, **kwargs)
+
+    def get_permissions(self):
+        if self.action == "bulk_update":
+            return [(HasCpoWriteRights | HasElecAdminRights)()]
+        return super().get_permissions()
 
     def get_queryset(self):
         queryset = super().get_queryset()

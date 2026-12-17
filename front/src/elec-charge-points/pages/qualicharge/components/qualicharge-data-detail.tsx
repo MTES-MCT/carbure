@@ -54,6 +54,7 @@ export const QualichargeDataDetail = () => {
   }
 
   const isValidateButtonDisabled =
+    !validateVolumes.canValidate ||
     (result?.data?.validated_by === QualichargeValidatedBy.CPO &&
       entity.isCPO) ||
     (result?.data?.validated_by === QualichargeValidatedBy.DGEC &&

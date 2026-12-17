@@ -88,6 +88,7 @@ export const ValidateAllDataDialog = ({
           iconId="ri-check-line"
           onClick={handleValidateAllData}
           loading={validateAllData.loading}
+          disabled={!validateAllData.canValidate}
         >
           {t("Valider")}
         </Button>

@@ -3,7 +3,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.urls import reverse
 
-from core.models import Entity, ExternalAdminRights
+from core.models import Entity, ExternalAdminRights, UserRights
 from core.tests_utils import setup_current_user
 from elec.factories import ElecProvisionCertificateQualichargeFactory
 from elec.models import ElecProvisionCertificate, ElecProvisionCertificateQualicharge
@@ -82,6 +82,38 @@ class BulkUpdateMixinTest(TestCase):
 
         # No provision certificate should be created
         self.assertEqual(ElecProvisionCertificate.objects.count(), 0)
+
+    def test_read_only_cpo_cannot_validate_but_can_list(self):
+        """A write role on another entity must not permit validation for a read-only CPO."""
+        UserRights.objects.filter(user=self.user_cpo, entity=self.cpo).update(role=UserRights.RO)
+        other_cpo = EntityFactory.create(entity_type=Entity.CPO, has_elec=True)
+        UserRights.objects.create(user=self.user_cpo, entity=other_cpo, role=UserRights.RW)
+        self.cert2.validated_by = ElecProvisionCertificateQualicharge.DGEC
+        self.cert2.save(update_fields=["validated_by"])
+
+        response = self.client.post(**self.post_params, data=self.data)
+
+        self.assertEqual(response.status_code, 403)
+        self.cert1.refresh_from_db()
+        self.cert2.refresh_from_db()
+        self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.NO_ONE)
+        self.assertEqual(self.cert2.validated_by, ElecProvisionCertificateQualicharge.DGEC)
+        self.assertFalse(ElecProvisionCertificate.objects.exists())
+
+        response = self.client.get(
+            reverse("elec-provision-certificate-qualicharge-list"), query_params={"entity_id": self.cpo.id}
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_cpo_admin_can_validate(self):
+        """Test that a CPO admin can validate a certificate."""
+        UserRights.objects.filter(user=self.user_cpo, entity=self.cpo).update(role=UserRights.ADMIN)
+
+        response = self.client.post(**self.post_params, data=self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.cert1.refresh_from_db()
+        self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.CPO)
 
     def test_bulk_update_no_one_to_dgec(self):
         """Test updating from NO_ONE to DGEC"""

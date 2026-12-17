@@ -213,6 +213,7 @@ export const Qualicharge = () => {
                       <Button
                         priority="secondary"
                         onClick={openValidateAllDataModal}
+                        disabled={!validateVolumes.canValidate}
                       >
                         {t("Valider toutes les données")}
                       </Button>
@@ -266,6 +267,7 @@ export const Qualicharge = () => {
                         onClick={openValidateDataModal}
                         colorVariant="success"
                         disabled={
+                          !validateVolumes.canValidate ||
                           state.selection.length === 0 ||
                           validateVolumes.loading
                         }

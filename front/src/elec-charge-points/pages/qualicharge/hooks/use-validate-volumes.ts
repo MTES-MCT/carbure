@@ -35,6 +35,7 @@ export const useValidateVolumes = ({ onSuccess }: UseValidateVolumesProps) => {
   }
 
   return {
+    canValidate: entity.canWrite(),
     loading: validateVolumes.loading,
     handleValidateVolumes,
   }
