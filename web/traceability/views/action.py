@@ -33,23 +33,26 @@ from traceability.views.mixins import ExcelImportActionMixin, ExcelTemplateActio
 
 
 class ActionPagination(MetadataPageNumberPagination):
-    """Sum of stored quantities over the filtered queryset, before the page slice.
+    """Sums over the filtered queryset, before the page slice.
 
-    Units are ignored: ``quantity`` values are added as stored.
+    ``total_quantity`` adds the stored quantities. ``total_quantity_available``
+    adds what remains after children. Units are ignored.
     """
 
     aggregate_fields = {
         "total_quantity": Coalesce(Sum("quantity"), Decimal("0")),
+        "total_quantity_available": Coalesce(Sum("quantity_available"), Decimal("0")),
     }
 
     def get_paginated_response_schema(self, schema):
         response_schema = super().get_paginated_response_schema(schema)
         # The parent types every aggregate as a number. This sum is a Decimal,
         # and DRF serializes decimals as strings.
-        response_schema["properties"]["total_quantity"] = {
-            "type": "string",
-            "format": "decimal",
-        }
+        for key in ("total_quantity", "total_quantity_available"):
+            response_schema["properties"][key] = {
+                "type": "string",
+                "format": "decimal",
+            }
         return response_schema
 
 

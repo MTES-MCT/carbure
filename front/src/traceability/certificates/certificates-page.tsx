@@ -34,7 +34,7 @@ export function CertificatesPage({
   return (
     <ActionsPage
       {...pageProps}
-      listTitle={listTitle ?? t("Certificats")}
+      listTitle={listTitle ?? t("Certificats disponibles")}
       detailTitle={detailTitle ?? t("Certificat n˚")}
       tabs={tabs ?? [defaultTabs.available, defaultTabs.history]}
       // Columns live on the tabs. An empty list keeps them from being repeated.

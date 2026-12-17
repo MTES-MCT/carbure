@@ -39,7 +39,6 @@ export function useH2CertificatesPage() {
     />
   )
 
-  // Une station liste ses valorisations. Un redevable liste les cessions qu'il détient.
   const fixedQuery = entity.isHRS
     ? {
         type: [ActionType.VALORIZE],
@@ -82,7 +81,6 @@ export function useH2CertificatesPage() {
 
   const page: CertificatesPageProps = {
     industry: ActionIndustry.H2,
-    listTitle: t("Certificats disponibles"),
     detailTitle: t("Certificat d'hydrogène n˚"),
     fixedQuery,
     filters: [...baseFilters, ...partyFilters],
@@ -108,11 +106,15 @@ export function useH2CertificatesPage() {
         ],
       },
     ],
-    renderQuantityTotal: (count, total) =>
-      t("{{count}} certificats pour un total de {{total}}", {
-        count,
-        total: formatUnitActionDecimal(total ?? 0, Unit.kg),
-      }),
+    renderQuantityTotal: (count, total, available) =>
+      t(
+        "{{count}} certificats, {{available}} restants pour un total de {{total}}",
+        {
+          count,
+          available: formatUnitActionDecimal(available ?? 0, Unit.kg),
+          total: formatUnitActionDecimal(total ?? 0, Unit.kg),
+        }
+      ),
     tabs: [tabs.available, tabs.history],
   }
 

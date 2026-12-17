@@ -6814,6 +6814,8 @@ export interface components {
             results: components["schemas"]["Action"][];
             /** Format: decimal */
             total_quantity?: string;
+            /** Format: decimal */
+            total_quantity_available?: string;
         };
         PaginatedAdminUserRowList: {
             /** @example 123 */
