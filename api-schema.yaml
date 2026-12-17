@@ -21895,6 +21895,9 @@ components:
         total_quantity:
           type: string
           format: decimal
+        total_quantity_available:
+          type: string
+          format: decimal
     PaginatedAdminUserRowList:
       type: object
       required:

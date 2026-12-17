@@ -42,5 +42,9 @@ export type ActionsPageProps = {
   // Shown instead of the table when the list has no row and no search or filter.
   // A tab emptyLabel takes precedence. emptyState still replaces the whole page.
   emptyLabel?: string
-  renderQuantityTotal?: (count: number, total?: string) => ReactNode
+  renderQuantityTotal?: (
+    count: number,
+    total?: string,
+    totalAvailable?: string
+  ) => ReactNode
 }

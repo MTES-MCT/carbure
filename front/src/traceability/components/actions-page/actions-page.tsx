@@ -184,7 +184,11 @@ export const ActionsPage = ({
 
         {renderQuantityTotal && count ? (
           <RecapQuantity
-            text={renderQuantityTotal(count, result?.data?.total_quantity)}
+            text={renderQuantityTotal(
+              count,
+              result?.data?.total_quantity,
+              result?.data?.total_quantity_available
+            )}
           />
         ) : null}
 

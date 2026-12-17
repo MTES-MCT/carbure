@@ -69,6 +69,11 @@ class ActionViewsetQuerysetTest(TestCase):
         self.assertEqual(Decimal(filtered.data["total_quantity"]), self.own_action.quantity)
         self.assertEqual(empty.status_code, status.HTTP_200_OK)
         self.assertEqual(Decimal(empty.data["total_quantity"]), Decimal("0"))
+        self.assertEqual(Decimal(empty.data["total_quantity_available"]), Decimal("0"))
+        self.assertEqual(
+            Decimal(page.data["total_quantity_available"]),
+            self.own_action.quantity,
+        )
         self.assertEqual(empty.data["results"], [])
 
     def test_list_orders_by_latest_status_then_id(self):
