@@ -24,6 +24,23 @@ describe("useCombinedQuery", () => {
     })
   })
 
+  it("keeps a base value when a later query clears the filter", () => {
+    const { result } = renderHook(() =>
+      useCombinedQuery(
+        {
+          type: [ActionType.TRANSFER],
+          status: [ActionStatus.PENDING, ActionStatus.REJECTED],
+        },
+        { status: [] }
+      )
+    )
+
+    expect(result.current).toEqual({
+      type: [ActionType.TRANSFER],
+      status: [ActionStatus.PENDING, ActionStatus.REJECTED],
+    })
+  })
+
   it("replaces a base value when a later query defines the same key", () => {
     const { result } = renderHook(() =>
       useCombinedQuery(
