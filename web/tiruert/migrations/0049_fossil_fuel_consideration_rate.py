@@ -4,12 +4,18 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
+def purge_category_consideration_rates(apps, schema_editor):
+    rate = apps.get_model("tiruert", "FossilFuelCategoryConsiderationRate")
+    rate.objects.using(schema_editor.connection.alias).all().delete()
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("tiruert", "0048_remove_macfossilfuel_unique_mac_fossil_fuel_operator_fuel_period_and_more"),
     ]
 
     operations = [
+        migrations.RunPython(purge_category_consideration_rates),
         migrations.RenameModel(
             old_name="FossilFuelCategoryConsiderationRate",
             new_name="FossilFuelConsiderationRate",
