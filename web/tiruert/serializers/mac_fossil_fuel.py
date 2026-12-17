@@ -23,7 +23,14 @@ class MacFossilFuelSerializer(serializers.ModelSerializer):
         ]
 
 
+class AggregatedMacFossilFuelSerializer(serializers.Serializer):
+    fuel = serializers.CharField(source="fuel__nomenclature")
+    volume = serializers.FloatField(source="total_volume")
+    period = serializers.IntegerField()
+    year = serializers.IntegerField()
+
+
 class MacFossilFuelInputSerializer(serializers.Serializer):
-    fuel = serializers.SlugRelatedField(slug_field="nomenclature", queryset=FossilFuel.objects.all())
+    fuel = serializers.SlugRelatedField(slug_field="nomenclature", queryset=FossilFuel.objects.filter(iricc_liable=True))
     month = serializers.IntegerField(min_value=1, max_value=12)
     volume = serializers.FloatField(min_value=0)

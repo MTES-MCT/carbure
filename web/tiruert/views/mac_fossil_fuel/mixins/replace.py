@@ -3,7 +3,6 @@ from datetime import date
 
 from django.db import transaction
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
@@ -34,7 +33,8 @@ class ReplaceActionMixin:
         request=MacFossilFuelInputSerializer(many=True),
         responses=MacFossilFuelSerializer(many=True),
     )
-    @action(detail=False, methods=["put"], url_path="replace")
+    # The route is temporarily disabled; keep this implementation available for re-enabling.
+    # @action(detail=False, methods=["put"], url_path="replace")
     def replace(self, request, *args, **kwargs):
         serializer = MacFossilFuelInputSerializer(data=request.data, many=True)
         serializer.is_valid(raise_exception=True)
@@ -52,7 +52,8 @@ class ReplaceActionMixin:
         macs = serializer.validated_data
 
         with transaction.atomic():
-            MacFossilFuel.objects.filter(operator=request.entity, year=year).delete()
+            queryset = MacFossilFuel.objects.filter(operator=request.entity, year=year)
+            queryset.delete()
             MacFossilFuel.objects.bulk_create(
                 [
                     MacFossilFuel(

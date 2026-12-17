@@ -972,10 +972,20 @@ class ObjectiveServiceCalculateEnergyBasisTest(TestCase):
 
         # Create fossil fuels
         self.fuel_essence = FossilFuel.objects.create(
-            label="Essence SP95", nomenclature="ES95", fuel_category=self.category_essence, pci_litre=32.0
+            label="Essence SP95",
+            nomenclature="ES95",
+            fuel_category=self.category_essence,
+            pci_litre=32.0,
+            pci_kg=43.0,
+            iricc_liable=True,
         )
         self.fuel_gazole = FossilFuel.objects.create(
-            label="Gazole B7", nomenclature="GO", fuel_category=self.category_gazole, pci_litre=36.0
+            label="Gazole B7",
+            nomenclature="GO",
+            fuel_category=self.category_gazole,
+            pci_litre=36.0,
+            pci_kg=45.0,
+            iricc_liable=True,
         )
 
         # Create consideration rates for 2025
@@ -1042,6 +1052,7 @@ class ObjectiveServiceCalculateEnergyBasisTest(TestCase):
             nomenclature="FOL_maritime",
             fuel_category=maritime_category,
             pci_litre=36.0,
+            iricc_liable=True,
         )
         MacFossilFuel.objects.create(
             fuel=maritime_fuel,
@@ -1065,3 +1076,50 @@ class ObjectiveServiceCalculateEnergyBasisTest(TestCase):
         result = ObjectiveService.calculate_energy_basis(queryset, year=9999)
 
         self.assertIsNone(result)
+
+    def test_calculate_energy_basis_accepts_kg_with_pci_kg(self):
+        """Accept mass units and apply the correct pci_kg value."""
+        from tiruert.models import MacFossilFuel
+
+        for unit in ["L", "kg"]:
+            MacFossilFuel.objects.create(
+                fuel=self.fuel_essence,
+                operator=self.entity,
+                volume=1000,
+                unit=unit,
+                period=202401,
+                year=2024,
+                start_date="2024-01-01",
+                end_date="2024-01-31",
+            )
+        queryset = MacFossilFuel.objects.filter(year=2024)
+        # 1000 L * 32 MJ/L * 1 (default) = 32000 MJ
+        # 1000 kg * 43 MJ/kg * 1 (default) = 43000 MJ
+        # Total = 75000 MJ
+        self.assertEqual(ObjectiveService.calculate_energy_basis(queryset, year=2024), 75000)
+        # Only liters
+        self.assertEqual(ObjectiveService.calculate_energy_basis(queryset.filter(unit="L"), year=2024), 32000)
+        # Only kilos
+        self.assertEqual(ObjectiveService.calculate_energy_basis(queryset.filter(unit="kg"), year=2024), 43000)
+
+    def test_calculate_energy_basis_excludes_non_iricc_fuels_in_all_units(self):
+        """Non-IRICC MACs are stored but neither counted nor rejected by the unit guard."""
+        from tiruert.models import FossilFuel, MacFossilFuel
+
+        excluded_fuel = FossilFuel.objects.create(
+            label="Excluded fuel", nomenclature="EXCLUDED", iricc_liable=False, pci_litre=1000
+        )
+        for fuel, unit in [(self.fuel_essence, "L"), (excluded_fuel, "L"), (excluded_fuel, "kg")]:
+            MacFossilFuel.objects.create(
+                fuel=fuel,
+                operator=self.entity,
+                volume=1000,
+                unit=unit,
+                period=202401,
+                year=2024,
+                start_date="2024-01-01",
+                end_date="2024-01-31",
+            )
+        queryset = MacFossilFuel.objects.filter(year=2024)
+        self.assertEqual(ObjectiveService.calculate_energy_basis(queryset, year=2024), 32000)
+        self.assertIsNone(ObjectiveService.calculate_energy_basis(queryset.filter(fuel=excluded_fuel), year=2024))

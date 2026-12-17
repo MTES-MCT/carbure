@@ -3,13 +3,16 @@ import { useAnnualDeclarationTiruert } from "accounting/providers/annual-declara
 import useEntity from "common/hooks/entity"
 import { useTranslation } from "react-i18next"
 
+const MAC_EDITING_ENABLED = false
+
 export const MacSectionTeneur = () => {
   const { t } = useTranslation()
   const entity = useEntity()
   const { selectedYear, currentDeclarationYear = 0 } =
     useAnnualDeclarationTiruert()
 
-  const isReadOnly = selectedYear < currentDeclarationYear
+  const isReadOnly =
+    !MAC_EDITING_ENABLED || selectedYear < currentDeclarationYear
 
   return (
     <MacSection

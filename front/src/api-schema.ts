@@ -3917,6 +3917,13 @@ export interface components {
             entity_type: components["schemas"]["EntityTypeEnum"];
             role: components["schemas"]["RoleEnum"];
         };
+        AggregatedMacFossilFuel: {
+            fuel: string;
+            /** Format: double */
+            volume: number;
+            period: number;
+            year: number;
+        };
         AgreementLists: {
             active: components["schemas"]["DoubleCountingRegistration"][];
             incoming: components["schemas"]["DoubleCountingRegistration"][];
@@ -6822,6 +6829,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["AdminUserRow"][];
+        };
+        PaginatedAggregatedMacFossilFuelList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AggregatedMacFossilFuel"][];
         };
         PaginatedBalanceResponseList: {
             /** @example 123 */
@@ -15356,7 +15378,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedMacFossilFuelList"];
+                    "application/json": components["schemas"]["PaginatedAggregatedMacFossilFuelList"];
                 };
             };
         };
