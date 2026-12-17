@@ -51,12 +51,7 @@ export const ActionStatusButton = ({
   const mutation = useMutation(updateActionStatus, {
     invalidates: [QUERY_KEY],
     onError: (err) => notifyError(err),
-  })
-
-  if (!entity.canWrite()) return null
-
-  const decide = () =>
-    mutation.execute(entity.id, action.id, action.industry, status).then(() => {
+    onSuccess: () => {
       notify(
         typeof successMessage === "function"
           ? successMessage(action)
@@ -64,7 +59,13 @@ export const ActionStatusButton = ({
         { variant: "success" }
       )
       onSuccess?.()
-    })
+    },
+  })
+
+  if (!entity.canWrite()) return null
+
+  const decide = () =>
+    mutation.execute(entity.id, action.id, action.industry, status)
 
   const onClick = async () => {
     if (!confirm) return decide()
