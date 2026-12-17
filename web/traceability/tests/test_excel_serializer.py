@@ -9,9 +9,14 @@ from openpyxl import load_workbook
 from rest_framework import serializers
 
 from core.serializer_fields import LabelChoiceField
-from traceability.handlers.excel import DeliveryYearField, EmissionField, MaterialField, QuantityField
 from traceability.models import Action
-from traceability.serializers.excel import ActionExcelImportSerializer
+from traceability.serializers.excel import (
+    ActionExcelImportSerializer,
+    DeliveryYearField,
+    EmissionField,
+    MaterialField,
+    QuantityField,
+)
 from traceability.services.excel_parser import ExcelParseError
 
 
