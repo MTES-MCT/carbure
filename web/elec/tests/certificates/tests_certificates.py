@@ -1,5 +1,6 @@
 import datetime
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
@@ -19,6 +20,50 @@ from elec.permissions import (
 )
 from elec.services.certificate_balance import get_certificate_balance
 from elec.views import ProvisionCertificateViewSet, TransferCertificateViewSet
+from transactions.models import YearConfig
+
+
+class ImportProvisionCertificatesTest(TestCase):
+    def setUp(self):
+        self.admin = Entity.objects.create(name="Admin", entity_type=Entity.ADMIN, has_elec=True)
+        self.cpo = Entity.objects.create(name="CPO", entity_type=Entity.CPO, has_elec=True)
+        setup_current_user(self, "admin@carbure.local", "Admin", "password", [(self.admin, UserRights.ADMIN)], is_staff=True)
+
+    def import_certificates(self, rows):
+        content = "cpo;quarter;year;operating_unit;energy_amount\n" + rows
+        return self.client.post(
+            reverse("provision-certificates-import-certificates"),
+            {
+                "entity_id": self.admin.id,
+                "file": SimpleUploadedFile("certificates.csv", content.encode(), content_type="text/csv"),
+            },
+        )
+
+    def test_import_uses_each_certificate_year_config(self):
+        "Test that importing certificates uses the renewable share from the corresponding year config"
+        YearConfig.objects.create(year=2023, renewable_share=25)
+        YearConfig.objects.create(year=2024, renewable_share=30)
+
+        response = self.import_certificates("CPO;1;2023;FR001;10\nCPO;2;2024;FR002;20\n")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(ElecProvisionCertificate.objects.get(year=2023).enr_ratio, 0.25)
+        self.assertEqual(ElecProvisionCertificate.objects.get(year=2024).enr_ratio, 0.3)
+
+    def test_import_creates_certificates_with_correct_data(self):
+        "Test that importing certificates creates the correct ElecProvisionCertificate instances"
+        YearConfig.objects.create(year=2023, renewable_share=25)
+
+        response = self.import_certificates("CPO;1;2023;FR001;10\n")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        cert = ElecProvisionCertificate.objects.get(year=2023)
+        self.assertEqual(cert.cpo, self.cpo)
+        self.assertEqual(cert.quarter, 1)
+        self.assertEqual(cert.operating_unit, "FR001")
+        self.assertEqual(cert.energy_amount, 10)
+        self.assertEqual(cert.enr_ratio, 0.25)
+        self.assertEqual(cert.source, ElecProvisionCertificate.MANUAL)
 
 
 class TransferCertificatePermissionsTest(TestCase, PermissionTestMixin):

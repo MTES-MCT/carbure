@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from core.models import Entity
 from core.utils import normalize_string
 from elec.models import ElecProvisionCertificate
+from elec.repositories.meter_reading_repository import MeterReadingRepository
 
 
 class ImportActionMixin:
@@ -40,13 +41,18 @@ class ImportActionMixin:
             raise ParseError("MISSING_CPO")
 
         certificate_model_instances = []
+        ratios_by_year = {}
         for record in certificate_df.to_dict("records"):
+            year = record["year"]
+            if year not in ratios_by_year:
+                ratios_by_year[year] = MeterReadingRepository.get_renewable_share(year)
             certif = ElecProvisionCertificate(
                 cpo=cpos_by_name.get(normalize_string(record["cpo"])),
                 quarter=record["quarter"],
                 year=record["year"],
                 operating_unit=record["operating_unit"],
                 energy_amount=record["energy_amount"],
+                enr_ratio=ratios_by_year[year],
                 source=ElecProvisionCertificate.MANUAL,
             )
             certificate_model_instances.append(certif)
