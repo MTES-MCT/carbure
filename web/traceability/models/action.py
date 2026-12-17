@@ -9,7 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from core.db_functions import Conv
 from traceability.services.quantities import quantity_available
 
-from .action_status import ActionStatus, latest_status
+from .action_status import ActionStatus, latest_status, latest_status_at
 
 CARBURE_ID_PREFIX = "C"
 CARBURE_ID_CODE_LENGTH = 8
@@ -57,9 +57,13 @@ class ActionManager(models.Manager):
                 "certificate",
             )
             .annotate(status=latest_status())
+            .annotate(latest_status_at=latest_status_at())
             .annotate(period=period())
             .annotate(carbure_id=carbure_id())
             .annotate(quantity_available=quantity_available())
+            # Most recently changed status first. id keeps a page stable when two
+            # statuses share a timestamp. Lots override this with order_by.
+            .order_by("-latest_status_at", "-id")
         )
 
 
@@ -189,7 +193,9 @@ class Action(models.Model):
         db_table = "action"
         verbose_name = "Action"
         verbose_name_plural = "Actions"
-        ordering = ["-working_date", "id"]
+        # The list order is the manager's, on latest_status_at. Meta.ordering
+        # cannot name that annotation, and a second order would fight it.
+        ordering = []
         indexes = [
             # Years and date ordering always filter by industry and type.
             models.Index(fields=["industry", "type", "working_date"], name="action_industry_type_date"),

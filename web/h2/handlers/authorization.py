@@ -23,5 +23,9 @@ def is_liable_holder(actor: Entity, holder: Entity, parent_holder: Entity | None
     return actor.is_tiruert_liable and holder == actor
 
 
+def is_transfer_emitter(actor: Entity, holder: Entity, parent_holder: Entity | None) -> bool:
+    return parent_holder == actor and holder != actor
+
+
 def is_h2_admin(actor: Entity, holder: Entity, parent_holder: Entity | None) -> bool:
     return actor.entity_type == Entity.ADMIN or actor.has_external_admin_right(ExternalAdminRights.H2)

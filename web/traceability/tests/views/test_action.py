@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -12,7 +12,7 @@ from core.models import Entity, ExternalAdminRights
 from core.tests_utils import setup_current_user
 from feedstocks.models import Classification
 from traceability.factories import ActionFactory, MaterialFactory
-from traceability.models import Action, Industry
+from traceability.models import Action, ActionStatus, Industry
 from traceability.services.parent_chain import annotate_parent_chain
 
 
@@ -71,23 +71,54 @@ class ActionViewsetQuerysetTest(TestCase):
         self.assertEqual(Decimal(empty.data["total_quantity"]), Decimal("0"))
         self.assertEqual(empty.data["results"], [])
 
-    def test_list_orders_by_working_date_then_id(self):
-        self.own_action.working_date = date(2026, 3, 1)
-        self.own_action.save(update_fields=["working_date"])
-        self.child_of_own_action.working_date = date(2024, 1, 1)
-        self.child_of_own_action.save(update_fields=["working_date"])
-        same_day = ActionFactory.create(
-            holder=self.entity,
-            industry=Industry.H2,
-            working_date=date(2024, 1, 1),
-        )
+    def test_list_orders_by_latest_status_then_id(self):
+        same_time = datetime(2024, 1, 1, tzinfo=timezone.utc)
+        ActionStatus.objects.filter(action=self.own_action).update(created_at=same_time)
+        ActionStatus.objects.filter(action=self.child_of_own_action).update(created_at=same_time)
+        touched = ActionFactory.create(holder=self.entity, industry=Industry.H2)
+        ActionStatus.objects.create(action=self.own_action, status=ActionStatus.ACCEPTED)
 
         response = self.client.get(self.list_url, self.base_params)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
             [item["id"] for item in response.data["results"]],
-            [self.own_action.id, self.child_of_own_action.id, same_day.id],
+            [self.own_action.id, touched.id, self.child_of_own_action.id],
+        )
+
+        ActionStatus.objects.filter(action__in=[self.own_action, touched, self.child_of_own_action]).update(
+            created_at=same_time
+        )
+        tied = self.client.get(self.list_url, self.base_params)
+        self.assertEqual(
+            [item["id"] for item in tied.data["results"]],
+            [touched.id, self.child_of_own_action.id, self.own_action.id],
+        )
+
+    def test_list_can_order_by_working_date_then_latest_status(self):
+        self.own_action.working_date = date(2026, 3, 1)
+        self.own_action.save(update_fields=["working_date"])
+        self.child_of_own_action.working_date = date(2024, 1, 1)
+        self.child_of_own_action.save(update_fields=["working_date"])
+        same_month = ActionFactory.create(
+            holder=self.entity,
+            industry=Industry.H2,
+            working_date=date(2024, 1, 1),
+        )
+        ActionStatus.objects.filter(action=self.child_of_own_action).update(
+            created_at=datetime(2026, 2, 1, tzinfo=timezone.utc)
+        )
+        ActionStatus.objects.filter(action=same_month).update(created_at=datetime(2024, 6, 1, tzinfo=timezone.utc))
+
+        response = self.client.get(
+            self.list_url,
+            {**self.base_params, "order_by": "-working_date,-latest_status"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item["id"] for item in response.data["results"]],
+            [self.own_action.id, self.child_of_own_action.id, same_month.id],
         )
 
     def test_list_includes_actions_held_or_whose_parent_is_held(self):

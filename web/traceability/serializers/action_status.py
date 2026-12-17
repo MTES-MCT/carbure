@@ -18,3 +18,16 @@ class ActionStatusAuthorizationSerializer(serializers.Serializer):
             raise serializers.ValidationError(_("Opération non autorisée."))
 
         return attrs
+
+
+class BulkActionStatusSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=ActionStatus.STATUSES)
+    ids = serializers.ListField(child=serializers.IntegerField(min_value=1), allow_empty=False)
+
+    def validate_ids(self, ids):
+        return list(dict.fromkeys(ids))
+
+
+class BulkActionStatusResponseSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=ActionStatus.STATUSES)
+    count = serializers.IntegerField()
