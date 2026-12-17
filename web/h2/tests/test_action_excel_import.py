@@ -8,7 +8,7 @@ from core.models import Entity
 from core.models.certificate import GenericCertificate
 from core.tests_utils import setup_current_user
 from h2.factories.h2_station import H2StationFactory
-from h2.handlers import H2ActionHandler
+from h2.handlers.action import H2ActionHandler
 from h2.serializers.action import H2ActionExcelImportSerializer
 from h2.tests.excel import filled_h2_template
 from traceability.factories import MaterialFactory
