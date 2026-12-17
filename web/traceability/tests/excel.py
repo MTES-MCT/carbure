@@ -4,14 +4,88 @@ from io import BytesIO
 
 from openpyxl import load_workbook
 
-from core.import_export_template import get_data_start_row
 from traceability.handlers.action import ActionIndustryHandler
-from traceability.models import Industry
-from traceability.services.action_excel import build_action_import_template
+from traceability.handlers.excel import (
+    CertificateField,
+    EccrField,
+    EccsField,
+    EecField,
+    EiField,
+    ElField,
+    EpField,
+    EscaField,
+    EtdField,
+    EuField,
+    MaterialField,
+    PosIdField,
+    QuantityField,
+    ShippingDateField,
+    ShippingDistanceField,
+    ShippingMethodField,
+    SiteField,
+    WorkingDateField,
+)
+from traceability.models import Action, ActionStatus, Industry
+from traceability.serializers.excel import ActionExcelImportListSerializer, ActionExcelModelSerializer
+
+
+class GenericActionImportSerializer(ActionExcelModelSerializer):
+    """Exercise the shared fields independently of a production industry schema."""
+
+    pos_id = PosIdField()
+    material = MaterialField()
+    certificate = CertificateField()
+    quantity = QuantityField()
+    site = SiteField()
+    shipping_date = ShippingDateField()
+    shipping_distance = ShippingDistanceField()
+    shipping_method = ShippingMethodField()
+    working_date = WorkingDateField()
+    eec = EecField()
+    el = ElField()
+    ei = EiField()
+    ep = EpField()
+    etd = EtdField()
+    eu = EuField()
+    eccs = EccsField()
+    esca = EscaField()
+    eccr = EccrField()
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        attrs["type"] = Action.CONSUME
+        return attrs
+
+    class Meta:
+        model = Action
+        template_title = "Import actions H2"
+        initial_status = ActionStatus.PENDING
+        list_serializer_class = ActionExcelImportListSerializer
+        fields = [
+            "pos_id",
+            "material",
+            "certificate",
+            "quantity",
+            "site",
+            "shipping_date",
+            "shipping_distance",
+            "shipping_method",
+            "eec",
+            "el",
+            "ei",
+            "ep",
+            "etd",
+            "eu",
+            "eccs",
+            "esca",
+            "eccr",
+            "working_date",
+        ]
 
 
 class GenericExcelHandler(ActionIndustryHandler):
     industry = Industry.H2
+    excel_import_serializer_class = GenericActionImportSerializer
 
 
 GENERIC_ROW = {
@@ -37,17 +111,16 @@ GENERIC_ROW = {
 
 
 def fill_action_template(handler, values_by_key, extra_headers=None):
-    file_handle = build_action_import_template(handler)
+    file_handle = handler.generate_import_template()
     workbook = load_workbook(filename=BytesIO(file_handle.read()))
     file_handle.close()
     sheet = workbook[f"Import actions {handler.industry}"]
-    data_row = get_data_start_row(handler.excel_columns)
-    for column, spec in enumerate(handler.excel_columns, start=1):
-        key = spec.get("key")
-        if key:
-            sheet.cell(row=data_row, column=column, value=values_by_key[key])
+    serializer = handler.excel_import_serializer_class(context={"handler": handler})
+    data_row = serializer.data_start_row
+    for column, key in enumerate(serializer.excel_fields, start=1):
+        sheet.cell(row=data_row, column=column, value=values_by_key.get(key))
     if extra_headers:
-        start = len(handler.excel_columns) + 1
+        start = len(serializer.excel_fields) + 1
         for offset, (header, value) in enumerate(extra_headers):
             sheet.cell(row=1, column=start + offset, value=header)
             sheet.cell(row=data_row, column=start + offset, value=value)

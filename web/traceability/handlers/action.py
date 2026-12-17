@@ -5,9 +5,7 @@ from django.db.models import Q
 import traceability.handlers.lookups as default_lookups
 from core.models import Entity
 from core.permissions import HasEntityReadRights, HasEntityWriteRights
-from traceability.handlers.excel import ACTION_EXCEL_COLUMNS, excel_column
 from traceability.models import Action
-from traceability.serializers.action import ActionExcelImportSerializer
 from traceability.serializers.consumption import ConsumptionSerializer
 from traceability.serializers.transfer import TransferSerializer
 
@@ -29,12 +27,19 @@ class ActionIndustryHandler:
     action_status_authorizations: dict[tuple[str, str], Callable[[Entity, Entity, Entity | None], bool]] = {}
 
     lookups = default_lookups
-    excel_columns: list[dict] = [excel_column(key) for key in ACTION_EXCEL_COLUMNS]
-    excel_import_serializer_class = ActionExcelImportSerializer
+    excel_import_serializer_class = None
     write_actions = ("create", "destroy", "import_actions", "status", "bulk_status")
     read_permission = HasEntityReadRights
     write_permission = HasEntityWriteRights
     admin_permission = None
+
+    def generate_import_template(self, **context):
+        serializer = self.excel_import_serializer_class(context={**context, "handler": self})
+        return serializer.generate_template()
+
+    def parse_import_file(self, file, **context):
+        serializer = self.excel_import_serializer_class(context={**context, "handler": self})
+        return serializer.parse(file)
 
     @classmethod
     def get_action_creation_serializers(cls):

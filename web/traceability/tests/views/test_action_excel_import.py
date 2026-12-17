@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from openpyxl import load_workbook
 from rest_framework.test import APITestCase
 
 from core.models import Entity, StoredFile
@@ -14,9 +15,8 @@ from traceability.factories import MaterialFactory
 from traceability.handlers.registry import ACTION_HANDLERS
 from traceability.models import Action, Industry
 from traceability.models.action_status import ActionStatus
-from traceability.services.action_excel import build_action_import_template
 from traceability.services.action_import_file import ACTION_IMPORT_UPLOAD_DIR
-from traceability.tests.excel import GenericExcelHandler, filled_generic_template
+from traceability.tests.excel import GenericActionImportSerializer, GenericExcelHandler, filled_generic_template
 from traceability.views.mixins.excel_import import ExcelImportActionMixinErrors
 from transactions.factories.certificate import GenericCertificateFactory
 from transactions.models import Site
@@ -50,8 +50,16 @@ class ActionExcelImportViewTest(APITestCase):
             format="multipart",
         )
 
+    def test_import_requires_an_industry_serializer(self):
+        with patch.object(GenericExcelHandler, "excel_import_serializer_class", None):
+            response = self._post(BytesIO(b"unused"))
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(Action.objects.count(), 0)
+        self.assertEqual(StoredFile.objects.count(), 0)
+
     def test_import_rejects_empty_file(self):
-        file_handle = build_action_import_template(GenericExcelHandler())
+        file_handle = GenericExcelHandler().generate_import_template()
         buffer = BytesIO(file_handle.read())
         file_handle.close()
 
@@ -61,6 +69,44 @@ class ActionExcelImportViewTest(APITestCase):
         self.assertEqual(Action.objects.count(), 0)
         self.assertEqual(StoredFile.objects.count(), 0)
         self.assertEqual(response.data, {"error": ExcelImportActionMixinErrors.EMPTY_FILE})
+
+    def test_import_rejects_missing_header_before_row_validation(self):
+        file_handle = GenericExcelHandler().generate_import_template()
+        workbook = load_workbook(file_handle)
+        file_handle.close()
+        workbook["Import actions H2"].delete_cols(1)
+        buffer = BytesIO()
+        workbook.save(buffer)
+        workbook.close()
+
+        response = self._post(buffer)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data, {"error": ExcelImportActionMixinErrors.INVALID_FILE})
+        self.assertEqual(Action.objects.count(), 0)
+        self.assertEqual(StoredFile.objects.count(), 0)
+
+    def test_import_errors_retain_excel_row_numbers(self):
+        buffer = filled_generic_template(
+            material_name=self.material.name,
+            site_name=self.site.name,
+            certificate_id=self.certificate.certificate_id,
+        )
+        workbook = load_workbook(buffer)
+        sheet = workbook["Import actions H2"]
+        for column in range(1, sheet.max_column + 1):
+            sheet.cell(5, column, sheet.cell(3, column).value)
+        sheet.cell(5, 1).value = "ACT-002"
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+
+        response = self._post(output)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual([error["row"] for error in response.data["validation_errors"]], [4])
+        self.assertEqual(Action.objects.count(), 0)
+        self.assertEqual(StoredFile.objects.count(), 0)
 
     def test_import_creates_an_init_action_for_the_entity(self):
         response = self._post(
@@ -101,6 +147,30 @@ class ActionExcelImportViewTest(APITestCase):
         self.assertEqual(stored_file.user, self.user)
         self.assertTrue(stored_file.url.name.startswith(f"{ACTION_IMPORT_UPLOAD_DIR}/{self.entity.id}/"))
         self.assertTrue(stored_file.url.name.endswith(".xlsx"))
+
+    def test_import_uses_the_industry_serializer_type_and_initial_status(self):
+        class TransferImportSerializer(GenericActionImportSerializer):
+            class Meta(GenericActionImportSerializer.Meta):
+                initial_status = ActionStatus.CREATED
+
+            def validate(self, attrs):
+                attrs = super().validate(attrs)
+                attrs["type"] = Action.TRANSFER
+                return attrs
+
+        with patch.object(GenericExcelHandler, "excel_import_serializer_class", TransferImportSerializer):
+            response = self._post(
+                filled_generic_template(
+                    material_name=self.material.name,
+                    site_name=self.site.name,
+                    certificate_id=self.certificate.certificate_id,
+                )
+            )
+
+        self.assertEqual(response.status_code, 201)
+        action = Action.objects.get(pos_id="ACT-001")
+        self.assertEqual(action.type, Action.TRANSFER)
+        self.assertEqual(action.status, ActionStatus.CREATED)
 
     def test_import_accepts_shipping_date_as_day_month_year(self):
         response = self._post(
@@ -240,7 +310,7 @@ class ActionExcelImportViewTest(APITestCase):
     def test_import_deletes_file_when_action_create_fails(self):
         with (
             patch(
-                "traceability.serializers.action.Action.bulk_create",
+                "traceability.serializers.excel.Action.bulk_create",
                 side_effect=RuntimeError("db down"),
             ),
             patch("django.db.models.fields.files.FieldFile.delete") as mock_delete,
