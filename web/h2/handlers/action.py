@@ -1,5 +1,6 @@
 import h2.handlers.lookups as lookups
 from h2.handlers.authorization import can_transfer, is_h2_admin, is_hrs_holder, is_liable_holder, is_transfer_emitter
+from h2.handlers.excel import SHIPPING_FUEL_TYPES
 from h2.permissions import (
     HasH2AdminRights,
     HasHRSRights,
@@ -7,7 +8,7 @@ from h2.permissions import (
     HasTiruertLiableRights,
     HasTiruertLiableWriteRights,
 )
-from h2.serializers.action import SHIPPING_FUEL_TYPES, H2ActionExcelImportSerializer
+from h2.serializers.action_excel_import import H2ActionExcelImportSerializer
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.handlers.excel import EXCEL_CONSUMPTION_COLOR, EXCEL_PRODUCTION_COLOR, EXCEL_TRANSPORT_COLOR, excel_column
 from traceability.models import Action, ActionStatus, Industry

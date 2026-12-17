@@ -9,10 +9,10 @@ from core.models.certificate import GenericCertificate
 from core.tests_utils import setup_current_user
 from h2.factories.h2_station import H2StationFactory
 from h2.handlers.action import H2ActionHandler
-from h2.serializers.action import H2ActionExcelImportSerializer
+from h2.serializers.action_excel_import import H2ActionExcelImportSerializer
 from h2.tests.excel import filled_h2_template
 from traceability.factories import MaterialFactory
-from traceability.models import Action, Industry, Tag
+from traceability.models import Action, ActionStatus, Industry, Tag
 from traceability.services.action_excel import parse_action_import_file
 from transactions.factories.certificate import GenericCertificateFactory
 from transactions.models.site import Site
@@ -54,7 +54,7 @@ class H2ActionExcelImportViewTest(APITestCase):
             format="multipart",
         )
 
-    def test_import_sums_etd1_and_etd2(self):
+    def test_import_creates_pending_consumption_and_sums_etd1_and_etd2(self):
         response = self._post(
             filled_h2_template(
                 pos_id="H2-001",
@@ -65,7 +65,10 @@ class H2ActionExcelImportViewTest(APITestCase):
         )
 
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(Action.objects.get(pos_id="H2-001").etd, Decimal("2.000"))
+        action = Action.objects.get(pos_id="H2-001")
+        self.assertEqual(action.type, Action.CONSUME)
+        self.assertEqual(action.status, ActionStatus.PENDING)
+        self.assertEqual(action.etd, Decimal("2.000"))
 
     def test_import_sums_etd1_and_etd2_with_their_decimals(self):
         response = self._post(
