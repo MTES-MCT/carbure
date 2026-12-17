@@ -134,6 +134,7 @@ export function useH2LotsPage(): {
         consumed_on_production_site: t(
           "L'H2 est-il consommé sur le site de production"
         ),
+        shipping_mass: t("Masse transportée (kg)"),
         shipping_fuel_type: t("Type de carburant pour le transport"),
         certificate: t("N° du certificat du producteur"),
         etd1: t("Etd1"),
