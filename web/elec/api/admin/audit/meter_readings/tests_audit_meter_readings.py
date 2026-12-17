@@ -1,6 +1,7 @@
 # test with : python web/manage.py test elec.api.admin.audit.meter_readings.tests_audit_meter_readings.ElecAdminAuditMeterReadingsTest.test_accept_application --keepdb  # noqa: E501
 
 import datetime
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -180,3 +181,57 @@ class ElecAdminAuditMeterReadingsTest(TestCase):
         # ABCDE: 58.46925 + 1916.5 = 1974.96925 kWh = 1.97496925 MWh
         # FGX10: 1974.96925 kWh = 1.97496925 MWh
         assert certificates.count() == 2
+        assert all(certificate.enr_ratio == 0.25 for certificate in certificates)
+
+    @patch("elec.api.admin.audit.meter_readings.accept_application.send_mail")
+    def test_accept_application_groups_by_operating_unit_and_ratio(self, send_mail):
+        """Test that the application correctly groups meter readings by operating unit and ENR ratio."""
+        application, meter_readings = self.create_application()
+        meter_readings[1].enr_ratio = 0.3
+        meter_readings[1].save(update_fields=["enr_ratio"])
+
+        response = self.client.post(
+            reverse("elec-admin-audit-meter-readings-accept-application"),
+            {"application_id": application.id, "entity_id": self.admin.id, "force_validation": "true"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        application.refresh_from_db()
+        self.assertEqual(application.status, ElecMeterReadingApplication.ACCEPTED)
+        certificates = ElecProvisionCertificate.objects.filter(cpo=self.cpo)
+        self.assertEqual(certificates.count(), 3)
+        self.assertAlmostEqual(certificates.get(operating_unit="FR001", enr_ratio=0.25).energy_amount, 0.05846925)
+        self.assertAlmostEqual(certificates.get(operating_unit="FR001", enr_ratio=0.3).energy_amount, 2.2998)
+        self.assertAlmostEqual(certificates.get(operating_unit="FR002", enr_ratio=0.25).energy_amount, 1.97496925)
+        self.assertIn("4333.24 kWh", send_mail.call_args.kwargs["message"])
+
+    def test_accept_application_fails_if_ratio_is_missing(self):
+        """Test that the application fails if any meter reading is missing an ENR ratio."""
+        application, meter_readings = self.create_application()
+        meter_readings[0].enr_ratio = None
+        meter_readings[0].save(update_fields=["enr_ratio"])
+
+        with self.assertRaisesMessage(ValueError, "Missing ENR ratio"):
+            self.client.post(
+                reverse("elec-admin-audit-meter-readings-accept-application"),
+                {"application_id": application.id, "entity_id": self.admin.id, "force_validation": "true"},
+            )
+
+        application.refresh_from_db()
+        self.assertEqual(application.status, ElecMeterReadingApplication.PENDING)
+        self.assertFalse(ElecProvisionCertificate.objects.filter(cpo=self.cpo).exists())
+
+    def test_accept_application_allows_different_ratios_in_different_groups(self):
+        """Test that the application correctly handles different ENR ratios for different operating units."""
+        application, meter_readings = self.create_application()
+        meter_readings[2].enr_ratio = 0.3
+        meter_readings[2].save(update_fields=["enr_ratio"])
+
+        response = self.client.post(
+            reverse("elec-admin-audit-meter-readings-accept-application"),
+            {"application_id": application.id, "entity_id": self.admin.id, "force_validation": "true"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(ElecProvisionCertificate.objects.get(operating_unit="FR001").enr_ratio, 0.25)
+        self.assertEqual(ElecProvisionCertificate.objects.get(operating_unit="FR002").enr_ratio, 0.3)

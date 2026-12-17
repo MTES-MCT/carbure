@@ -47,20 +47,24 @@ def accept_application(request: HttpRequest):
             400, AcceptApplicationError.AUDIT_NOT_STARTED, "Application cannot be accepted if audit is not started"
         )
 
-    # creer un ElecProvisionCertificate groupant tous les meter readings par charge_poing.operating_unit
-
-    ## recuperer tous les MeterReadings de la demande, sauf ceux liés à des PDC de stations DC (gérés par qualicharge)
     meter_readings = ElecMeterReading.extended_objects.filter(application=application)
+    if any(meter_reading.enr_ratio is None for meter_reading in meter_readings):
+        raise ValueError(f"Missing ENR ratio for meter reading application {application.id}")
+
     data = [
-        {"renewable_energy": meter_reading.renewable_energy, "operating_unit": meter_reading.operating_unit}
+        {
+            "renewable_energy": meter_reading.renewable_energy,
+            "operating_unit": meter_reading.operating_unit,
+            "enr_ratio": meter_reading.enr_ratio,
+        }
         for meter_reading in meter_readings
     ]
 
-    ## convertir en dataframe et grouper par operating_unit et sommer les extracted_energy
     meter_readings_df = pd.DataFrame(data)
-    meter_readings_df_grouped = meter_readings_df.groupby("operating_unit").agg({"renewable_energy": "sum"}).reset_index()
+    meter_readings_df_grouped = (
+        meter_readings_df.groupby(["operating_unit", "enr_ratio"]).agg({"renewable_energy": "sum"}).reset_index()
+    )
 
-    ## créer les ElecProvisionCertificate à partir des groupes
     certificate_model_instances = []
     for group in meter_readings_df_grouped.to_dict(orient="records"):
         certif = ElecProvisionCertificate(
@@ -69,6 +73,7 @@ def accept_application(request: HttpRequest):
             year=application.year,
             operating_unit=group["operating_unit"],
             energy_amount=group["renewable_energy"] / 1000,
+            enr_ratio=group["enr_ratio"],
             source=ElecProvisionCertificate.METER_READINGS,
         )
         certificate_model_instances.append(certif)
@@ -83,15 +88,14 @@ def accept_application(request: HttpRequest):
         audit_sample.status = ElecAuditSample.AUDITED
         audit_sample.save()
 
-    send_email_to_cpo(application, request)
+    total_energy = round(sum(item["renewable_energy"] or 0 for item in data), 2)
+    send_email_to_cpo(application, request, total_energy)
 
     return SuccessResponse()
 
 
-def send_email_to_cpo(application: ElecMeterReadingApplication, request: HttpRequest):
+def send_email_to_cpo(application: ElecMeterReadingApplication, request: HttpRequest, total_energy: float):
     quarter = f"T{application.quarter} {application.year}"
-    meter_readings = ElecMeterReading.extended_objects.filter(application=application)
-    total_energy = round(sum(mr.renewable_energy or 0 for mr in meter_readings), 2)
     meter_reading_count = application.elec_meter_readings.count()
     meter_reading_link = (
         f"{environ.get('BASE_URL')}/org/{application.cpo.pk}/elec-v2/certificates/{application.year}/provision"
