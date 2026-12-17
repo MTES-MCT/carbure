@@ -107,7 +107,7 @@ export const AgreementDetailsDialog = () => {
                     <Fragment />
                   ),
                 }}
-                defaults="Pour le site de production <b>{{ productionSite }}</b> de <b><Link>{{ producer }}</Link></b>"
+                i18nKey="Pour le site de production <b>{{ productionSite }}</b> de <b><Link>{{ producer }}</Link></b>"
               />
             </Dialog.Description>
           </>

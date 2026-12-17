@@ -79,7 +79,7 @@ export const ApplicationDetailsDialog = () => {
         <p>
           <Trans
             values={{ period }}
-            defaults="Période de validité : <b>{{ period }}</b>"
+            i18nKey="Période de validité : <b>{{ period }}</b>"
           />
         </p>
 

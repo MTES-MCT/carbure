@@ -71,7 +71,7 @@ export const ExcelImportDialog = ({ onClose }: { onClose: () => void }) => {
 
       notify(
         <Trans
-          defaults="Erreur lors de l'import du fichier. Veuillez télécharger de nouveau le template <TemplateLink>ici</TemplateLink>. Si le problème n'est pas résolu, merci de <ContactLink>nous contacter</ContactLink>."
+          i18nKey="Erreur lors de l'import du fichier. Veuillez télécharger de nouveau le template <TemplateLink>ici</TemplateLink>. Si le problème n'est pas résolu, merci de <ContactLink>nous contacter</ContactLink>."
           components={{
             TemplateLink: (
               // @ts-ignore children is propagated to the button by i18next

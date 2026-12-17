@@ -108,7 +108,7 @@ export const useMissingFieldsMessages = ({
     return (
       <span key="supply-plan-error-message">
         <Trans
-          defaults="<CustomLink>Plan d'approvisionnement</CustomLink> : veuillez renseigner au moins un intrant pour valider votre déclaration annuelle"
+          i18nKey="<CustomLink>Plan d'approvisionnement</CustomLink> : veuillez renseigner au moins un intrant pour valider votre déclaration annuelle"
           components={{
             CustomLink: (
               // @ts-ignore children is propagated to the button by i18next

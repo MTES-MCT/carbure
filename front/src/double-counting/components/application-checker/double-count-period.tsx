@@ -22,7 +22,7 @@ export const DoubleCountPeriod = ({
               ? `${startYear} - ${startYear + 1}`
               : t("Non reconnue"),
           }}
-          defaults="Période demandée : <b>{{ period }}</b>"
+          i18nKey="Période demandée : <b>{{ period }}</b>"
         />
         <InfoCircle
           color="#a4a4a4"

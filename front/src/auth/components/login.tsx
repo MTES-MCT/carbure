@@ -43,7 +43,7 @@ const Login = () => {
       ) {
         errorMessage = (
           <Trans
-            defaults="Votre compte n'est pas activé. Merci de cliquer sur <Link>le lien de réactivation</Link> pour activer votre compte."
+            i18nKey="Votre compte n'est pas activé. Merci de cliquer sur <Link>le lien de réactivation</Link> pour activer votre compte."
             components={{
               Link: (
                 <Link

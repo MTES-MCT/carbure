@@ -37,9 +37,7 @@ export const ApplicationInfo = ({
           <Fragment />
         ),
       }}
-      defaults={
-        "Pour le site de production <b>{{ productionSite }}</b> de <b><Link>{{ producer }}</Link></b>, soumis par <b>{{ user }}</b> le <b>{{ creationDate }}</b>"
-      }
+      i18nKey="Pour le site de production <b>{{ productionSite }}</b> de <b><Link>{{ producer }}</Link></b>, soumis par <b>{{ user }}</b> le <b>{{ creationDate }}</b>"
       t={t}
     />
   )

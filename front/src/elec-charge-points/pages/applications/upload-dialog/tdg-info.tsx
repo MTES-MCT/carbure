@@ -42,7 +42,7 @@ export function TDGInfo() {
           <ExternalLink href={DATASET_URL}>
             <b>{t("données consolidées IRVE")}</b>
           </ExternalLink>{" "}
-          <Trans defaults="de <b>transport.data.gouv.fr</b> pour déterminer certaines caractéristiques de vos points de recharge." />
+          <Trans i18nKey="de <b>transport.data.gouv.fr</b> pour déterminer certaines caractéristiques de vos points de recharge." />
         </p>
 
         <ul style={{ marginTop: "var(--spacing-s)" }}>
@@ -53,7 +53,7 @@ export function TDGInfo() {
             </ExternalLink>
           </li>
           <li>
-            <Trans defaults="Le type de courant d'un PDR est considéré comme <b>CC</b> si une des colonnes " />
+            <Trans i18nKey="Le type de courant d'un PDR est considéré comme <b>CC</b> si une des colonnes " />
             <ExternalLink href="https://schema.data.gouv.fr/etalab/schema-irve-statique/2.3.1/documentation.html#propriete-prise-type-chademo">
               <b>prise_type_chademo</b>
             </ExternalLink>{" "}
@@ -61,10 +61,10 @@ export function TDGInfo() {
             <ExternalLink href="https://schema.data.gouv.fr/etalab/schema-irve-statique/2.3.1/documentation.html#propriete-prise-type-combo-ccs">
               <b>prise_type_combo_ccs</b>
             </ExternalLink>{" "}
-            <Trans defaults="vaut <b>1</b>. Sinon <b>CA</b>." />
+            <Trans i18nKey="vaut <b>1</b>. Sinon <b>CA</b>." />
           </li>
           <li>
-            <Trans defaults="Si certains PDR d'une station que vous inscrivez sont mentionnés sur <b>transport.data.gouv.fr</b> mais pas dans votre fichier excel, ces PDR seront quand même pris en compte pour déterminer si cette station est soumise ou non à" />{" "}
+            <Trans i18nKey="Si certains PDR d'une station que vous inscrivez sont mentionnés sur <b>transport.data.gouv.fr</b> mais pas dans votre fichier excel, ces PDR seront quand même pris en compte pour déterminer si cette station est soumise ou non à" />{" "}
             <Tooltip
               style={{
                 display: "inline",

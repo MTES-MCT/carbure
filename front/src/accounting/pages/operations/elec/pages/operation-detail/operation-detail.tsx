@@ -180,10 +180,10 @@ export const OperationDetail = () => {
                     <Text>{t("Voulez-vous accepter ce certificat ?")}</Text>
                     <div>
                       <Text>
-                        <Trans defaults="<b>Si vous l’acceptez</b>, celui-ci sera comptabilisé en acquisition et viendra alimenter votre solde." />
+                        <Trans i18nKey="<b>Si vous l’acceptez</b>, celui-ci sera comptabilisé en acquisition et viendra alimenter votre solde." />
                       </Text>
                       <Text>
-                        <Trans defaults="Si vous le <b>refusez</b>, celui-ci n’apparaîtra plus dans vos opérations en attente." />
+                        <Trans i18nKey="Si vous le <b>refusez</b>, celui-ci n’apparaîtra plus dans vos opérations en attente." />
                       </Text>
                     </div>
                   </>

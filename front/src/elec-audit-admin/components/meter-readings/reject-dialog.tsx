@@ -81,7 +81,7 @@ export const MeterReadingsApplicationRejectDialog = ({
                 year: application.year,
               }}
               count={application.charge_point_count}
-              defaults="Refuser le relevé des <b>{{count}}</b> points de recharge pour T{{quarter}} {{year}} ?"
+              i18nKey="Refuser le relevé des <b>{{count}}</b> points de recharge pour T{{quarter}} {{year}} ?"
             />
           </p>
 

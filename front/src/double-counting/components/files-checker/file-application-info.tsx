@@ -17,7 +17,7 @@ const FileApplicationInfo = ({
         values={{
           productionSite: fileData.production_site,
         }}
-        defaults={`Pour le site de production {{productionSite}}`}
+        i18nKey="Pour le site de production {{productionSite}}"
       />
       {entityName && ` ${t("de")} ${entityName}`}, {t("soumis par") + " "}
       <a href={`mailto:${fileData.producer_email}`}>

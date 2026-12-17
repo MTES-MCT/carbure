@@ -58,7 +58,7 @@ export const AgreementDetailsDialog = () => {
                   producer: agreement?.producer ?? "N/A",
                   productionSite: agreement?.production_site ?? "N/A",
                 }}
-                defaults="Pour le site de production <b>{{ productionSite }}</b> de <b>{{ producer }}</b>"
+                i18nKey="Pour le site de production <b>{{ productionSite }}</b> de <b>{{ producer }}</b>"
               />
             </Dialog.Description>
           </>

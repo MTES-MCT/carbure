@@ -64,7 +64,7 @@ export const CompanyRegistrationDialog = () => {
           )}
 
           <Trans
-            defaults="Vous pouvez rechercher et demander à rejoindre la société en cliquant <Link>sur ce lien</Link>. Votre DREAL sera informée de l'inscription et validera votre demande."
+            i18nKey="Vous pouvez rechercher et demander à rejoindre la société en cliquant <Link>sur ce lien</Link>. Votre DREAL sera informée de l'inscription et validera votre demande."
             components={{
               Link: (
                 // @ts-ignore children is propagated to the button by i18next

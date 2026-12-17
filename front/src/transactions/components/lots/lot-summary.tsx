@@ -66,7 +66,7 @@ export const LotSummaryBar = ({
     <Alert loading={summary.loading} icon={Filter} variant="info">
       <p>
         <Trans
-          defaults="<b>{{amount}} lots</b> pour un total de <b>{{volume}}</b>"
+          i18nKey="<b>{{amount}} lots</b> pour un total de <b>{{volume}}</b>"
           count={summaryData.count}
           values={{
             amount: formatNumber(summaryData.count),

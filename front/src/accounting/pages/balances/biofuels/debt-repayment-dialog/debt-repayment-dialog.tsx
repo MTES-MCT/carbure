@@ -45,7 +45,7 @@ const DebtRemainingNotice = ({ debt }: { debt: Debt }) => {
             values={{
               volume: formatAccountingUnit(debt.remaining_volume, Unit.l),
             }}
-            defaults="Vous devez <b>{{volume}}</b>"
+            i18nKey="Vous devez <b>{{volume}}</b>"
           />
         </p>
       }

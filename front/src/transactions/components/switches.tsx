@@ -24,7 +24,7 @@ export const InvalidSwitch = ({
       {!active && <Trans>Parmi ces résultats, </Trans>}
       <Trans
         count={count}
-        defaults="<b>{{count}} lots</b> présentent des <b>incohérences</b>"
+        i18nKey="<b>{{count}} lots</b> présentent des <b>incohérences</b>"
       />
     </p>
   </Switch>
@@ -57,7 +57,7 @@ export const DeadlineSwitch = ({
         <Trans
           count={count}
           values={{ date }}
-          defaults="<b>{{count}} lots</b> doivent être déclarés avant le <b>{{date}}</b>"
+          i18nKey="<b>{{count}} lots</b> doivent être déclarés avant le <b>{{date}}</b>"
         />
       </p>
     </Switch>

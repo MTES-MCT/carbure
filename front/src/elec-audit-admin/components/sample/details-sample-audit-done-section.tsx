@@ -40,9 +40,7 @@ const SampleDetailsAuditDoneSection = ({
         <section>
           <Alert icon={Message} variant="info">
             <Trans
-              defaults={
-                "<b>{{ count }} points de charges </b>  ont été commentés par l'auditeur <b>{{auditorName}}</b> dans le fichier excel."
-              }
+              i18nKey="<b>{{ count }} points de charges </b>  ont été commentés par l'auditeur <b>{{auditorName}}</b> dans le fichier excel."
               values={{ count: commentCount, auditorName }}
             />
           </Alert>

@@ -66,7 +66,7 @@ export const MeterReadingsValidDetailsDialog = ({
               values={{
                 fileName: fileData.file_name,
               }}
-              defaults="Votre fichier <b>{{fileName}}</b> ne comporte aucune erreur."
+              i18nKey="Votre fichier <b>{{fileName}}</b> ne comporte aucune erreur."
             />
           </p>
           <p>
@@ -76,7 +76,7 @@ export const MeterReadingsValidDetailsDialog = ({
                 quarter: fileData.quarter,
                 year: fileData.year,
               }}
-              defaults="Votre relevé trimestriel T{{quarter}} {{year}} pour vos {{count}} points de recharge peut être transmis à la DGEC pour vérification."
+              i18nKey="Votre relevé trimestriel T{{quarter}} {{year}} pour vos {{count}} points de recharge peut être transmis à la DGEC pour vérification."
             />
           </p>
         </section>

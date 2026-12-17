@@ -40,7 +40,7 @@ export const AvoidedEmissionsRecapNotice = ({
             quantity: formattedQuantity,
             value: formatTCO2Number(avoided_emissions_min),
           }}
-          defaults="Pour une quantité de <strong>{{quantity}}</strong>, vous pouvez enregistrer <strong>{{value}} tCO2 évitées</strong>."
+          i18nKey="Pour une quantité de <strong>{{quantity}}</strong>, vous pouvez enregistrer <strong>{{value}} tCO2 évitées</strong>."
         />
       ) : (
         <Trans
@@ -51,7 +51,7 @@ export const AvoidedEmissionsRecapNotice = ({
             min: formatTCO2Number(avoided_emissions_min),
             max: formatTCO2Number(avoided_emissions_max),
           }}
-          defaults="Pour une quantité de <strong>{{quantity}}</strong>, vous pouvez enregistrer entre <strong>{{min}} et {{max}} tCO2 évitées</strong>."
+          i18nKey="Pour une quantité de <strong>{{quantity}}</strong>, vous pouvez enregistrer entre <strong>{{min}} et {{max}} tCO2 évitées</strong>."
         />
       )}
     </Notice>

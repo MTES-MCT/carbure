@@ -137,19 +137,17 @@ const ElecMeterReadingsFileUpload = ({
             {currentApplicationPeriod.urgency_status ===
               MeterReadingsApplicationUrgencyStatus.Low && (
               <Alert icon={AlertCircle} variant="info">
-                <Trans>
-                  A transmettre avant le{" "}
-                  {formatDate(currentApplicationPeriod.deadline)}
-                </Trans>
+                {t("A transmettre avant le {{date}}", {
+                  date: formatDate(currentApplicationPeriod.deadline),
+                })}
               </Alert>
             )}
             {currentApplicationPeriod.urgency_status ===
               MeterReadingsApplicationUrgencyStatus.High && (
               <Alert icon={AlertCircle} variant="warning">
-                <Trans>
-                  A transmettre avant le{" "}
-                  {formatDate(currentApplicationPeriod.deadline)}
-                </Trans>
+                {t("A transmettre avant le {{date}}", {
+                  date: formatDate(currentApplicationPeriod.deadline),
+                })}
               </Alert>
             )}
             {currentApplicationPeriod.urgency_status ===

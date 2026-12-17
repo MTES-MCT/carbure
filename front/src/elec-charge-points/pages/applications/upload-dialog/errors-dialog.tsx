@@ -33,7 +33,7 @@ export const ErrorsDetailsDialog = ({
         <section>
           <p style={{ textAlign: "left" }}>
             <Trans
-              defaults="Le fichier <b>{{fileName}}</b> comporte <b>{{count}} incohérences</b>.  Veuillez les corriger puis recharger à nouveau votre fichier."
+              i18nKey="Le fichier <b>{{fileName}}</b> comporte <b>{{count}} incohérences</b>.  Veuillez les corriger puis recharger à nouveau votre fichier."
               values={{ fileName: fileData.file_name }}
               count={fileData.error_count}
             />
