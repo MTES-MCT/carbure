@@ -17,7 +17,7 @@ from traceability.serializers.excel import (
     MaterialField,
     QuantityField,
 )
-from traceability.services.excel_parser import ExcelParseError, parse_file
+from traceability.services.excel_parser import ExcelEmptyFileError, ExcelParseError, parse_file
 from traceability.services.excel_template import generate_template
 
 
@@ -47,9 +47,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
 
     def workbook(self, serializer=None):
         serializer = serializer or self.serializer
-        return load_workbook(
-            generate_template(serializer.excel_fields, getattr(serializer.Meta, "template_title", "Import"))
-        )
+        return load_workbook(generate_template(serializer.excel_fields, serializer.template_title))
 
     def serialize_workbook(self, workbook):
         output = BytesIO()
@@ -92,11 +90,13 @@ class ExcelModelSerializerTest(SimpleTestCase):
         self.assertEqual(workbook["References"]["A2"].value, "Bois")
         self.assertEqual(workbook["References"].sheet_state, "hidden")
 
-    def test_empty_template_and_parse_do_not_resolve_relations(self):
+    def test_empty_template_is_rejected_without_resolving_relations(self):
         file = generate_template(self.serializer.excel_fields, "Import")
         self.lookup.reset_mock()
-        self.assertEqual(parse_file(file, self.serializer.excel_fields, "Import"), [])
+        with self.assertRaises(ExcelEmptyFileError):
+            parse_file(file, self.serializer.excel_fields, "Import")
         self.lookup.assert_not_called()
+        self.assertEqual(file.tell(), 0)
 
     def test_invalid_file(self):
         with self.assertRaises(ExcelParseError):

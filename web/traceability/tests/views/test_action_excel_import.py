@@ -7,6 +7,7 @@ from unittest.mock import patch
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from openpyxl import load_workbook
+from rest_framework import serializers
 from rest_framework.test import APITestCase
 
 from core.models import Entity, StoredFile
@@ -59,9 +60,29 @@ class ActionExcelImportViewTest(APITestCase):
         self.assertEqual(Action.objects.count(), 0)
         self.assertEqual(StoredFile.objects.count(), 0)
 
+    def test_import_requires_a_file(self):
+        response = self.client.post(
+            self.url,
+            {},
+            query_params={"entity_id": self.entity.id, "industry": Industry.H2},
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("file", response.data)
+        self.assertEqual(StoredFile.objects.count(), 0)
+
+    def test_import_rejects_an_unreadable_workbook(self):
+        response = self._post(BytesIO(b"invalid"))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data, {"error": ExcelImportActionMixinErrors.INVALID_FILE})
+        self.assertEqual(Action.objects.count(), 0)
+        self.assertEqual(StoredFile.objects.count(), 0)
+
     def test_import_rejects_empty_file(self):
         serializer = GenericActionImportSerializer(context={"handler": GenericExcelHandler()})
-        file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
+        file_handle = generate_template(serializer.excel_fields, serializer.template_title)
         buffer = BytesIO(file_handle.read())
         file_handle.close()
 
@@ -74,7 +95,7 @@ class ActionExcelImportViewTest(APITestCase):
 
     def test_import_rejects_missing_header_before_row_validation(self):
         serializer = GenericActionImportSerializer(context={"handler": GenericExcelHandler()})
-        file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
+        file_handle = generate_template(serializer.excel_fields, serializer.template_title)
         workbook = load_workbook(file_handle)
         file_handle.close()
         workbook["Import actions H2"].delete_cols(1)
@@ -108,6 +129,55 @@ class ActionExcelImportViewTest(APITestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual([error["row"] for error in response.data["validation_errors"]], [4])
+        self.assertEqual(response.data["total_errors"], 1)
+        self.assertEqual(response.data["total_rows_processed"], 3)
+        self.assertEqual(Action.objects.count(), 0)
+        self.assertEqual(StoredFile.objects.count(), 0)
+
+    def test_import_errors_without_a_hint_row(self):
+        class NoHintImportSerializer(GenericActionImportSerializer):
+            pos_id = serializers.CharField(label="POS", max_length=3)
+
+            class Meta(GenericActionImportSerializer.Meta):
+                fields = ["pos_id"]
+
+        definition = NoHintImportSerializer()
+        workbook = load_workbook(generate_template(definition.excel_fields, definition.template_title))
+        workbook[definition.template_title].cell(2, 1, "TOO-LONG")
+        buffer = BytesIO()
+        workbook.save(buffer)
+        workbook.close()
+
+        with patch.object(GenericExcelHandler, "excel_import_serializer_class", NoHintImportSerializer):
+            response = self._post(buffer)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual([error["row"] for error in response.data["validation_errors"]], [2])
+        self.assertEqual(response.data["total_errors"], 1)
+        self.assertEqual(response.data["total_rows_processed"], 1)
+        self.assertEqual(StoredFile.objects.count(), 0)
+
+    def test_import_rejects_duplicate_pos_ids(self):
+        buffer = filled_generic_template(
+            material_name=self.material.name,
+            site_name=self.site.name,
+            certificate_id=self.certificate.certificate_id,
+        )
+        workbook = load_workbook(buffer)
+        sheet = workbook["Import actions H2"]
+        for column in range(1, sheet.max_column + 1):
+            sheet.cell(4, column, sheet.cell(3, column).value)
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+
+        response = self._post(output)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual([error["row"] for error in response.data["validation_errors"]], [3, 4])
+        self.assertTrue(all("pos_id" in error["errors"] for error in response.data["validation_errors"]))
+        self.assertEqual(response.data["total_errors"], 2)
+        self.assertEqual(response.data["total_rows_processed"], 2)
         self.assertEqual(Action.objects.count(), 0)
         self.assertEqual(StoredFile.objects.count(), 0)
 

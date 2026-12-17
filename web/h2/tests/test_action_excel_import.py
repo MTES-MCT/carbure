@@ -211,7 +211,7 @@ class H2ActionExcelImportViewTest(APITestCase):
                 etd1=None,
             ),
             import_serializer.excel_fields,
-            import_serializer.Meta.template_title,
+            import_serializer.template_title,
         )
         serializer = H2ActionExcelImportSerializer(
             data=rows,
