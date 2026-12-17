@@ -34,6 +34,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name="action",
             name="carbure_id",
-            field=models.CharField(db_index=True, editable=False, max_length=35, verbose_name="Identifiant Carbure"),
+            field=models.CharField(editable=False, max_length=35, unique=True, verbose_name="Identifiant Carbure"),
         ),
     ]

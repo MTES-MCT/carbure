@@ -57,7 +57,12 @@ class ActionManager(models.Manager):
 
 
 class Action(models.Model):
-    carbure_id = models.CharField(verbose_name="Identifiant Carbure", max_length=35, editable=False, db_index=True)
+    carbure_id = models.CharField(
+        verbose_name="Identifiant Carbure",
+        max_length=35,
+        editable=False,
+        unique=True,
+    )
 
     pos_id = models.CharField(
         verbose_name="N° de POS",
