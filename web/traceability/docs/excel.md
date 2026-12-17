@@ -1,99 +1,96 @@
 # Import Excel des actions
 
-Comment une filière **étend** le template et l’import, sans recopier le noyau.
-
-Flux : `excel_columns` (template) → parse (`header` → `key`) → serializer du handler → `create`.
-
-Les postes GES (`eec`, `el`, `ei`, `ep`, `etd`, `eu`, `eccs`, `esca`, `eccr`, et pour H2 `etd1` / `etd2`) passent par `TruncatingDecimalField` en `Decimal(13, 10)` : 3 chiffres avant la virgule, et les chiffres au-delà de 10 décimales sont coupés. Un flottant Excel affiché `15,339` peut être stocké `15.339000000000002` ; sans cette coupe, la cellule est refusée pour dépassement des 13 chiffres. H2 additionne `etd1` et `etd2` après troncature. `quantity` est aussi un `TruncatingDecimalField`, coupé à 3 décimales : une valeur qui tombe à `0` est une erreur de cellule.
-Les clés qui ne sont pas des champs du modèle `Action` sont **écartées** au `create` générique.
-
-`pos_id` est obligatoire dans le fichier : une cellule vide est une erreur de ligne. Le champ reste optionnel sur le modèle. `carbure_id` n’est pas une colonne du fichier Excel : il est généré à la création et stocké sur l’action. Son format est `C{année}-{filière}-{code aléatoire sur 12 caractères alphanumériques}` ; le code est généré avec `secrets`.
-
-Un import **réussi** enregistre le fichier Excel en `core.StoredFile` (S3 privé, `traceability/actions/{entity_id}/{YYYYMMDD_HHMMSS}_…`) et le lie à toutes les actions créées (`Action.file`). Un import en erreur (fichier vide, invalide, ou `validation_errors`) ne persiste rien. Si la création des actions échoue après l’upload, la transaction SQL est annulée et le fichier est retiré du storage.
-
----
-
-## Registre et helper
-
-Les colonnes du noyau vivent dans `ACTION_EXCEL_COLUMNS` (`handlers/excel.py`) : header, commentaire, options (listes déroulantes), couleur.
+Le serializer est la définition unique du template, du parsing, de la validation et de la création.
+Les fonctions de `services/excel_parser.py` prennent en charge la lecture et le contrôle de structure ;
+`services/excel_template.py` génère le classeur. Le serializer leur délègue `generate_template()` et `parse(file)`.
+Le handler choisit `excel_import_serializer_class` et fournit les lookups de sa filière.
+Ses méthodes `generate_import_template(**context)` et `parse_import_file(file, **context)` instancient ce serializer
+et lui transmettent le contexte, en renseignant automatiquement `handler`.
 
 ```python
-from traceability.handlers.excel import excel_column, EXCEL_PRODUCTION_COLOR
+from datetime import date
 
-excel_column("pos_id")
-excel_column("material", header="Nature de la matière")  # override
-```
+from traceability.serializers.excel import ActionExcelModelSerializer
+from traceability.models import Action
+from traceability.handlers.excel import DeliveryYearField, EmissionField, MaterialField, QuantityField
 
-Couleurs de section, à réutiliser plutôt que de les redéfinir :
 
-- `EXCEL_PRODUCTION_COLOR`
-- `EXCEL_TRANSPORT_COLOR`
-- `EXCEL_CONSUMPTION_COLOR`
+class SolidBiomassImportSerializer(ActionExcelModelSerializer):
+    material = MaterialField(label="Combustible")
+    quantity = QuantityField(label="Quantité livrée (kg)")
+    delivery_year = DeliveryYearField()
+    eec = EmissionField(label="EEC")
+    etd = EmissionField(label="ETD", style={"color": "#FCE4D6"})
 
-Le mixin d’import instancie `request.handler.excel_import_serializer_class`.
+    class Meta:
+        model = Action
+        fields = ["material", "quantity", "delivery_year", "eec", "etd"]
 
-Erreurs **fichier** (pas une ligne) : `{ "error": "<CODE>" }` — `EMPTY_FILE`, `INVALID_FILE`. Le front traduit le code. Les erreurs de cellules restent dans `validation_errors`. Une colonne peut être déclarée unique dans le fichier : chaque doublon est une erreur de cellule.
-
-**Sans `key`**, la colonne apparaît dans le fichier et **disparaît au parse** : aucune validation, aucune persistence. Toujours poser un `key` dès que la colonne doit être lue.
-
----
-
-## 1. Champ du noyau (`Action`)
-
-La colonne existe déjà dans le registre. La filière l’inclut (éventuellement en changeant le libellé) ; le serializer générique s’en charge.
-
-```python
-class ExampleIndustryHandler(ActionIndustryHandler):
-    excel_columns = [
-        excel_column("pos_id"),
-        excel_column("material", header="Nature de la matière"),
-        excel_column("quantity", header="Quantité consommée (kg)"),
-        excel_column("site", comment="Liste de choix — nom du site dans Carbure"),
-    ]
-```
-
-Pour **ajouter** un champ au noyau (toutes filières) : colonne sur `Action` + entrée dans `ACTION_EXCEL_COLUMNS` + champ sur `ActionExcelImportSerializer` + hook front.
-
----
-
-## 2. Cas temporaire : valider sans stocker
-
-> **Temporaire.** Une colonne Excel à contrôler à l’import sans la persister. Ce n’est pas un pattern à généraliser : dès que la donnée a une vie après l’import, elle va sur `Action` (cas 1) ou une table d’extension filière.  
-> Aujourd’hui : `write_only` sur le serializer filière + `excelImport.fieldLabels` au front.
-
-Même `key` + champ serializer ; le `create` générique ignore les clés hors modèle `Action`.
-
-```python
-class ExampleIndustryHandler(ActionIndustryHandler):
-    excel_import_serializer_class = ExampleIndustryExcelImportSerializer
-    excel_columns = [
-        {
-            "key": "external_ref",
-            "header": "Référence interne",
-            "comment": "Identifiant dans votre système",
-            "color": EXCEL_PRODUCTION_COLOR,
-        },
-        excel_column("pos_id"),
-    ]
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        attrs["working_date"] = date(attrs.pop("delivery_year"), 12, 31)
+        return attrs
 ```
 
 ```python
-class ExampleIndustryExcelImportSerializer(ActionExcelImportSerializer):
-    external_ref = serializers.CharField(write_only=True)
-
-    class Meta(ActionExcelImportSerializer.Meta):
-        fields = [*ActionExcelImportSerializer.Meta.fields, "external_ref"]
+serializer = SolidBiomassImportSerializer(context=context)
+template = serializer.generate_template()
+rows = serializer.parse(file)
+serializer = SolidBiomassImportSerializer(data=rows, many=True, context=context)
+serializer.is_valid(raise_exception=True)
+serializer.save()  # Fournir les autres attributs requis par le modèle pour créer les objets.
 ```
 
-`required=True` par défaut sur `CharField` : cellule vide → erreur de ligne, même pipeline que le noyau.
+`generate_template()` renvoie un fichier binaire en mémoire, positionné au début.
+La feuille s'appelle `Import` par défaut. Les serializers d'actions utilisent `Import actions {industry}`.
+Le titre se configure dans `Meta.template_title` (par exemple `"Import actions H2"`).
 
-Champs optionnels devenus obligatoires selon d'autres cellules : `check_fields_required_when` (`core/serializers.py`) dans le serializer filière. Chaque règle est un `(predicate, fields)` ; toutes les règles qui matchent sont évaluées ensemble, y compris quand d'autres cellules de la ligne sont invalides (`run_validation` rassemble les deux). H2 : `consumed_on_production_site == "Non"` → `shipping_method` / `shipping_distance` / `shipping_date` / `etd1` ; et, dans ce cas, `shipping_method == ROAD` → `shipping_fuel_type`.
+Les champs viennent de `self.fields` : héritage DRF, ordre de `Meta.fields`, champs déduits du modèle,
+`Meta.extra_kwargs` et surcharges de `get_fields()` sont respectés. Les champs `read_only` sont exclus ;
+les champs `write_only` sont inclus. Un champ calculé comme `delivery_year` peut être déclaré sans exister sur le modèle.
 
-Côté front, les erreurs utilisent le `key` (`external_ref`). Pour afficher le libellé Excel :
+Métadonnées utilisées :
 
-```ts
-excelImport={{
-  fieldLabels: { external_ref: t("Référence interne") },
-}}
-```
+- `label` : en-tête unique de la colonne ; le nom du champ sert de repli.
+- `help_text` : ligne d'aide, présente si au moins un champ en définit une.
+- `style["color"]` : couleur des en-têtes, aides et cellules.
+- `choices` : valeurs des listes déroulantes ; `LabelChoiceField` affiche et accepte les libellés.
+- `SlugRelatedField` : options obtenues par `get_queryset()` et `slug_field`.
 
+Les constructeurs préconfigurés dans `handlers/excel.py` sont des `functools.partial`.
+Un appel peut remplacer `label`, `help_text`, `style`, `required`, etc. Les dictionnaires passés en surcharge remplacent
+le dictionnaire par défaut. `LookupSlugRelatedField(lookup="material", slug_field="name")` appelle
+`context["handler"].lookups.material(context.get("entity"))`. La résolution des relations est mise en cache dans
+le contexte de validation pour les imports de plusieurs lignes.
+
+`parse(file)` renvoie une liste de dictionnaires utilisant les noms des champs, sans convertir les cellules ni
+résoudre les relations. Les dates Excel restent utilisables par `ExcelDateField` et `ExcelMonthYearField`.
+Les colonnes peuvent être réordonnées. Les feuilles absentes, en-têtes manquants, inconnus ou dupliqués et lignes
+d'aide modifiées déclenchent `ExcelParseError`. Les lignes vides finales du template sont retirées ; les lignes vides
+intermédiaires restent présentes pour conserver les numéros de ligne des erreurs.
+
+Les erreurs de structure sont renvoyées par la vue sous `{"error": "INVALID_FILE"}` ; un fichier sans données sous
+`{"error": "EMPTY_FILE"}`. Les erreurs DRF restent dans `validation_errors`, avec le numéro de ligne Excel.
+
+Pour définir un import de filière, hériter directement de `ActionExcelModelSerializer` et composer ses champs
+à partir des constructeurs partagés de `handlers/excel.py` (`EiField()`, `ShippingDateField()`, etc.).
+Les libellés, aides, couleurs et règles par défaut vivent sur ces constructeurs ; seules les différences de la filière
+sont surchargées. Définir `Meta.model = Action`, `Meta.list_serializer_class = ActionExcelImportListSerializer`
+et l'ordre des colonnes dans `Meta.fields`, puis référencer la classe dans le handler.
+Chaque serializer d'import de filière possède un module dédié, par exemple
+`h2/serializers/action_excel_import.py` pour les actions H2. Les nouveaux fields et les extensions des fields
+partagés sont définis à l'extérieur du serializer, dans `h2/handlers/excel.py`, sous forme de constructeurs
+`partial` importables. Le serializer les instancie sans redéfinir leurs métadonnées.
+Sans serializer d'import configuré, les endpoints d'import et de template répondent 405. H2 suit ce schéma : les champs de transport peuvent
+être obligatoires selon les autres cellules, et `validate()` additionne `etd1` et `etd2` dans `etd`.
+Les champs hors modèle, dont la masse transportée, sont validés puis écartés à la création des actions.
+
+Le serializer de filière ajoute le `type` aux données validées dans `validate()` : H2 fournit `Action.CONSUME`, une autre filière peut le déduire de chaque ligne. Il définit également `Meta.initial_status` (H2 : `ActionStatus.PENDING`). `ActionExcelImportListSerializer.create()` crée les actions en conservant le type des lignes et en passant explicitement ce statut à `Action.bulk_create()` ; le statut fourni s'applique à toutes les actions du fichier. Ces valeurs ne créent pas de colonnes dans le template.
+
+Les émissions sont positives ou nulles et tronquées à 10 décimales (`Decimal(13, 10)`). La quantité est tronquée
+à 3 décimales et doit rester strictement positive après troncature. `pos_id` reste obligatoire et unique dans le fichier.
+`carbure_id` est généré à la création et n'est pas une colonne d'import.
+
+Un import réussi enregistre le fichier dans `core.StoredFile` et le lie aux actions. Un import invalide ne persiste
+rien. La création reste atomique ; si elle échoue après l'upload, le fichier est retiré du stockage.
+Côté front, `excelImport.fieldLabels` permet d'associer les noms de champs aux libellés des erreurs.
