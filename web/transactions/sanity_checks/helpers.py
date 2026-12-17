@@ -14,6 +14,7 @@ from core.models import (
     Pays,
     SustainabilityDeclaration,
 )
+from doublecount.models import DoubleCountingProduction
 from ml.models import EECStats, EPStats, ETDStats
 from producers.models import ProductionSiteInput, ProductionSiteOutput
 from transactions.models import Depot, EntitySite, ProductionSite, Site
@@ -115,6 +116,7 @@ class PrefetchedData(TypedDict):
     clientsbyname: dict[str, Entity]
     certificates: dict[str, GenericCertificate]
     double_counting_certificates: dict[str, list[DoubleCountingRegistration]]
+    double_counting_quotas: dict[int, set[tuple[int, int, int]]]
     etd: dict[str, float]
     eec: dict[str, float]
     ep: dict[str, float]
@@ -138,6 +140,7 @@ def get_prefetched_data(entity=None):
         "clientsbyname": {},
         "certificates": {},
         "double_counting_certificates": {},
+        "double_counting_quotas": {},
         "etd": {},
         "eec": {},
         "ep": {},
@@ -233,12 +236,17 @@ def get_prefetched_data(entity=None):
 
     # for each different DC agreement id, we store a list of agreements
     # this allows dealing with duplicated DC agreements (Ryssen + BAE)
-    dc_certs = DoubleCountingRegistration.objects.all()
+    dc_certs = DoubleCountingRegistration.objects.select_related("production_site")
     for dc_cert in dc_certs:
         dc_cert_id = dc_cert.certificate_id
         if dc_cert_id not in data["double_counting_certificates"]:
             data["double_counting_certificates"][dc_cert_id] = []
         data["double_counting_certificates"][dc_cert_id].append(dc_cert)
+
+    for application_id, year, biofuel_id, feedstock_id in DoubleCountingProduction.objects.filter(
+        approved_quota__gt=0
+    ).values_list("dca_id", "year", "biofuel_id", "feedstock_id"):
+        data["double_counting_quotas"].setdefault(application_id, set()).add((year, biofuel_id, feedstock_id))
 
     # ML STATS
     etds = ETDStats.objects.select_related("feedstock").all()

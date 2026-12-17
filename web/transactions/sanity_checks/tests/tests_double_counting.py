@@ -6,6 +6,7 @@ from django.test import TestCase
 from certificates.models import DoubleCountingRegistration
 from core.carburetypes import CarbureCertificatesErrors, CarbureSanityCheckErrors
 from core.models import Biocarburant, MatierePremiere
+from doublecount.models import DoubleCountingApplication, DoubleCountingProduction
 from saf.models.constants import SAF_BIOFUEL_TYPES
 from transactions.factories import CarbureLotFactory
 from transactions.models import ProductionSite
@@ -15,6 +16,7 @@ from ..sanity_checks import sanity_checks
 
 
 class DoubleCountingSanityChecksTest(TestCase):
+    quota_error = "DOUBLE_COUNTING_QUOTA_NOT_AUTHORIZED"
     fixtures = [
         "json/biofuels.json",
         "json/feedstock.json",
@@ -115,6 +117,7 @@ class DoubleCountingSanityChecksTest(TestCase):
 
         errors = self.run_checks(lot)
         assert not has_error(CarbureSanityCheckErrors.MISSING_REF_DBL_COUNTING, errors)
+        assert not has_error(self.quota_error, errors)
 
     def test_unknown_double_counting_certificate_unknown_production_site(self):
         error = CarbureCertificatesErrors.UNKNOWN_DOUBLE_COUNTING_CERTIFICATE
@@ -261,6 +264,7 @@ class DoubleCountingSanityChecksTest(TestCase):
         warning = next(e for e in error_list if e.error == error)
 
         assert not warning.is_blocking
+        assert not has_error(self.quota_error, error_list)
 
     @patch("certificates.models.timezone.localdate", new=lambda: datetime.date(2026, 10, 6))
     def test_computed_status(self):
@@ -303,3 +307,58 @@ class DoubleCountingSanityChecksTest(TestCase):
         error_list = self.run_checks(lot)
 
         assert not has_error(CarbureCertificatesErrors.MISSING_REF_DBL_COUNTING, error_list)
+        assert not has_error(self.quota_error, error_list)
+
+    def test_quota_requires_positive_approved_amount_for_delivery_year_and_pair(self):
+        """Only an approved quota for the exact pair and delivery year authorizes the lot."""
+        application = DoubleCountingApplication.objects.create(
+            production_site=self.production_site,
+            producer=self.producer,
+            certificate_id=self.dc_cert.certificate_id,
+            period_start=datetime.date(2023, 1, 1),
+            period_end=datetime.date(2024, 12, 31),
+        )
+        self.dc_cert.application = application
+        self.dc_cert.save()
+        production = DoubleCountingProduction.objects.create(
+            dca=application,
+            year=2023,
+            feedstock=self.dc_feedstock,
+            biofuel=self.dc_biofuel,
+            approved_quota=1,
+        )
+        lot = self.create_lot(
+            feedstock=self.dc_feedstock,
+            biofuel=self.dc_biofuel,
+            carbure_production_site=self.production_site,
+            production_site_double_counting_certificate=self.dc_cert.certificate_id,
+            delivery_date=datetime.date(2023, 7, 1),
+        )
+        for year, biofuel, feedstock, quota, expected in [
+            (2023, self.dc_biofuel, self.dc_feedstock, 1, False),
+            (2024, self.dc_biofuel, self.dc_feedstock, 1, True),
+            (2023, self.saf_biofuel, self.dc_feedstock, 1, True),
+            (2023, self.dc_biofuel, self.other_feedstock, 1, True),
+            (2023, self.dc_biofuel, self.dc_feedstock, 0, True),
+            (2023, self.dc_biofuel, self.dc_feedstock, -1, True),
+        ]:
+            with self.subTest(year=year, biofuel=biofuel, feedstock=feedstock, quota=quota):
+                production.year = year
+                production.biofuel = biofuel
+                production.feedstock = feedstock
+                production.approved_quota = quota
+                production.save()
+                errors = self.run_checks(lot, get_prefetched_data())
+                quota_errors = [e for e in errors if e.error == self.quota_error]
+                self.assertEqual(bool(quota_errors), expected)
+                if quota_errors:
+                    self.assertTrue(quota_errors[0].is_blocking)
+
+        production.year = 2024
+        production.biofuel = self.dc_biofuel
+        production.feedstock = self.dc_feedstock
+        production.approved_quota = 1
+        production.save()
+        lot.delivery_date = datetime.date(2024, 1, 1)
+        lot.period = 202312
+        self.assertFalse(has_error(self.quota_error, self.run_checks(lot, get_prefetched_data())))

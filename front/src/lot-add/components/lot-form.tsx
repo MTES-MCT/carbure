@@ -552,6 +552,7 @@ export function hasChange(
 const errorsToFields: Record<string, (keyof LotFormValue)[]> = {
   BC_NOT_CONFIGURED: ["biofuel"],
   DEPRECATED_MP: ["feedstock"],
+  DOUBLE_COUNTING_QUOTA_NOT_AUTHORIZED: ["biofuel", "feedstock"],
   GHG_EEC_0: ["eec"],
   GHG_EP_0: ["ep"],
   GHG_ETD_0: ["etd"],

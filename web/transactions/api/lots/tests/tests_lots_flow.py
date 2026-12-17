@@ -6,11 +6,13 @@ from django.test import TestCase
 from django.urls import reverse
 from django_otp.plugins.otp_email.models import EmailDevice
 
+from certificates.models import DoubleCountingRegistration
 from core.carburetypes import CarbureCertificatesErrors, CarbureError, CarbureSanityCheckErrors
-from core.models import CarbureLot, CarbureLotEvent, CarbureStock, Entity, GenericError, UserRights
+from core.models import CarbureLot, CarbureLotEvent, CarbureStock, Entity, GenericError, MatierePremiere, UserRights
+from doublecount.models import DoubleCountingApplication, DoubleCountingProduction
 from transactions.api.lots.tests.tests_utils import get_lot
 from transactions.factories.certificate import GenericCertificateFactory
-from transactions.models import Depot, YearConfig
+from transactions.models import Depot, ProductionSite, YearConfig
 
 
 class LotsFlowTest(TestCase):
@@ -161,6 +163,47 @@ class LotsFlowTest(TestCase):
         lot = self.create_draft()
         lot = self.send_lot(lot)
         assert lot.lot_status == CarbureLot.PENDING
+
+    def test_draft_with_unauthorized_double_counting_quota_cannot_be_sent(self):
+        """A draft is saved with the quota error and can be sent after quota approval."""
+        feedstock = MatierePremiere.biofuel.get(code="BETTERAVE")
+        feedstock.is_double_compte = True
+        feedstock.save()
+        lot_data = get_lot(self.producer)
+        site = ProductionSite.objects.get(name=lot_data["carbure_production_site"])
+        application = DoubleCountingApplication.objects.create(
+            production_site=site,
+            producer=self.producer,
+            certificate_id="FR_TEST_2021",
+            period_start=date(2021, 1, 1),
+            period_end=date(2021, 12, 31),
+        )
+        DoubleCountingRegistration.objects.create(
+            certificate_id=application.certificate_id,
+            production_site=site,
+            application=application,
+            valid_from=date(2021, 1, 1),
+            valid_until=date(2021, 12, 31),
+        )
+        lot = self.create_draft(lot=lot_data)
+        self.assertEqual(lot.lot_status, CarbureLot.DRAFT)
+        self.assertTrue(
+            GenericError.objects.filter(
+                lot=lot, error=CarbureCertificatesErrors.DOUBLE_COUNTING_QUOTA_NOT_AUTHORIZED, is_blocking=True
+            ).exists()
+        )
+        response = self.client.post(
+            reverse("transactions-lots-send"), {"entity_id": self.producer.id, "selection": [lot.id]}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["data"]["rejected"], 1)
+        lot.refresh_from_db()
+        self.assertEqual(lot.lot_status, CarbureLot.DRAFT)
+
+        DoubleCountingProduction.objects.create(
+            dca=application, year=2021, biofuel=lot.biofuel, feedstock=feedstock, approved_quota=1
+        )
+        self.assertEqual(self.send_lot(lot).lot_status, CarbureLot.PENDING)
 
     def test_accept_in_stock(self):
         lot = self.create_draft(carbure_client_id=self.trader.id)

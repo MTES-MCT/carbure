@@ -1,6 +1,7 @@
 {
   "BC_NOT_CONFIGURED": "Biofuel is not specified in production site configuration",
   "DEPRECATED_MP": "Wine residues will disappear in favor of two new raw materials: Grape Marc and Wine Lies. Please update your declarations accordingly.",
+  "DOUBLE_COUNTING_QUOTA_NOT_AUTHORIZED": "The biofuel / feedstock combination is not authorized by the specified double-counting agreement",
   "GHG_EEC_0": "Emissions from cultivation are zero (EEC)",
   "GHG_EP_0": "Emissions from processing are zero (EP)",
   "GHG_ETD_0": "Emissions from transport are zero (ETD)",

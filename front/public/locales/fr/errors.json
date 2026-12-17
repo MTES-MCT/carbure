@@ -3,6 +3,7 @@
   "COULD_NOT_FIND_PRODUCTION_SITE": "Le site de production n'est pas configuré sur votre page société",
   "DELIVERY_IN_THE_FUTURE": "La date de livraison est dans le futur",
   "DEPRECATED_MP": "Les résidus viniques vont disparaître au profit de deux nouvelles matières premières: Marc de raisin et Lies de vin. Merci de mettre à jour vos déclarations en conséquence.",
+  "DOUBLE_COUNTING_QUOTA_NOT_AUTHORIZED": "Le couple biocarburant / matière première n'est pas autorisé par l'agrément double-comptage renseigné.",
   "EEC_ANORMAL_LOW": "EEC anormalement faible (seuil de référence)",
   "EEC_WITH_RESIDUE": "Les émissions GES liées à l'Extraction et la Culture d'une matière première non-conventionnelle doivent être de 0",
   "OUTLIER_EEC": "EEC anormalement faible (outliers)",

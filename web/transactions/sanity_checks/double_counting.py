@@ -93,6 +93,30 @@ def check_inactive_double_counting_certificate(lot: CarbureLot, prefetched_data)
         )
 
 
+def check_double_counting_quota(lot: CarbureLot, prefetched_data):
+    if (
+        not lot.delivery_date
+        or not lot.biofuel_id
+        or not lot.feedstock_id
+        or lot.production_site_double_counting_certificate == DoubleCountingRegistration.NON_ELIGIBLE_TIRUERT
+    ):
+        return
+
+    is_dc, certificate = get_dc(lot, prefetched_data)
+    if not is_dc or certificate is None:
+        return
+
+    quotas = prefetched_data["double_counting_quotas"].get(certificate.application_id, set())
+    if (lot.delivery_date.year, lot.biofuel_id, lot.feedstock_id) not in quotas:
+        return generic_error(
+            error=CarbureCertificatesErrors.DOUBLE_COUNTING_QUOTA_NOT_AUTHORIZED,
+            display_to_recipient=True,
+            is_blocking=True,
+            lot=lot,
+            field="production_site_double_counting_certificate",
+        )
+
+
 def check_tiruert_ineligibility(lot: CarbureLot):
     if lot.production_site_double_counting_certificate == DoubleCountingRegistration.NON_ELIGIBLE_TIRUERT:
         return generic_error(

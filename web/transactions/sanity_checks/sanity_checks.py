@@ -7,6 +7,7 @@ from core.models import CarbureLot, GenericError
 from .biofuel_feedstock import check_deprecated_mp, check_mp_bc_incoherent, check_provenance_mp
 from .certificates import check_certificate_validity
 from .double_counting import (
+    check_double_counting_quota,
     check_expired_double_counting_certificate,
     check_inactive_double_counting_certificate,
     check_invalid_double_counting_certificate,
@@ -87,6 +88,7 @@ def sanity_checks(lot: CarbureLot, prefetched_data) -> list[GenericError]:
         check_expired_double_counting_certificate(lot, prefetched_data),
         check_invalid_double_counting_certificate(lot, prefetched_data),
         check_inactive_double_counting_certificate(lot, prefetched_data),
+        check_double_counting_quota(lot, prefetched_data),
         check_tiruert_ineligibility(lot),
         # biofuel/feedstock errors
         *check_mp_bc_incoherent(lot),  # this one generates a list of errors so we flatten it with *
