@@ -109,6 +109,27 @@ class BulkUpdateMixinTest(TestCase):
         self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.DGEC)
         self.assertEqual(self.cert2.validated_by, ElecProvisionCertificateQualicharge.DGEC)
 
+    def test_bulk_update_rejects_direct_double_validation(self):
+        """Neither a CPO nor an admin can directly request double validation."""
+        self.cert2.validated_by = ElecProvisionCertificateQualicharge.DGEC
+        self.cert2.save(update_fields=["validated_by"])
+        self.data["validated_by"] = ElecProvisionCertificateQualicharge.BOTH
+
+        for entity in (self.cpo, self.admin_entity):
+            with self.subTest(entity=entity.entity_type):
+                if entity == self.admin_entity:
+                    setup_current_user(self, "admin@carbure.local", "Admin", "adminpwd", [(entity, "ADMIN")])
+                self.post_params["query_params"]["entity_id"] = entity.id
+                response = self.client.post(**self.post_params, data=self.data)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("validated_by", response.json())
+                self.cert1.refresh_from_db()
+                self.cert2.refresh_from_db()
+                self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.NO_ONE)
+                self.assertEqual(self.cert2.validated_by, ElecProvisionCertificateQualicharge.DGEC)
+                self.assertFalse(ElecProvisionCertificate.objects.exists())
+
     def test_bulk_update_cpo_to_both(self):
         """Test updating from CPO to BOTH (DGEC validation)"""
         # Switch to admin user for DGEC validation

@@ -263,19 +263,25 @@ class ProvisionCertificateUpdateBulkSerializerTest(TestCase):
         self.assertFalse(serializer.is_valid())
         self.assertIn("validated_by", serializer.errors)
 
-    def test_all_validation_choices(self):
-        """Test that all validation choices are accepted (except DGEC which requires permissions)"""
+    def test_non_validator_statuses_are_rejected(self):
+        """Only CPO and DGEC can be requested as validators."""
         for choice in [
             ElecProvisionCertificateQualicharge.NO_ONE,
-            ElecProvisionCertificateQualicharge.CPO,
             ElecProvisionCertificateQualicharge.BOTH,
         ]:
-            data = {
-                "certificate_ids": [1],
-                "validated_by": choice,
-            }
-            serializer = ProvisionCertificateUpdateBulkSerializer(data=data)
-            self.assertTrue(serializer.is_valid(), f"Failed for choice: {choice}")
+            with self.subTest(choice=choice):
+                serializer = ProvisionCertificateUpdateBulkSerializer(data={"certificate_ids": [1], "validated_by": choice})
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("validated_by", serializer.errors)
+
+    def test_double_validated_status_remains_available_as_filter(self):
+        """Test that the status field allows non-validator statuses like BOTH."""
+        data = {
+            "validated_by": ElecProvisionCertificateQualicharge.CPO,
+            "status": [ElecProvisionCertificateQualicharge.BOTH],
+        }
+        serializer = ProvisionCertificateUpdateBulkSerializer(data=data)
+        self.assertTrue(serializer.is_valid(), serializer.errors)
 
     @patch("elec.serializers.elec_provision_certificate_qualicharge.HasElecAdminRights.has_permission")
     def test_wrong_permissions_for_dgec(self, mock_has_permission):

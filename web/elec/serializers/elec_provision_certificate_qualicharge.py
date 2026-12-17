@@ -69,7 +69,9 @@ class ProvisionCertificateBulkSerializer(serializers.Serializer):
 
 class ProvisionCertificateUpdateBulkSerializer(serializers.Serializer):
     certificate_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
-    validated_by = serializers.ChoiceField(choices=ElecProvisionCertificateQualicharge.VALIDATION_CHOICES)
+    validated_by = serializers.ChoiceField(
+        choices=[ElecProvisionCertificateQualicharge.DGEC, ElecProvisionCertificateQualicharge.CPO]
+    )
     cpo = serializers.ListField(
         child=serializers.SlugRelatedField(slug_field="name", queryset=Entity.objects.all()), required=False
     )
