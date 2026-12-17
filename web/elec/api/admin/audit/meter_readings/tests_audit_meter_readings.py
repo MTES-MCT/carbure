@@ -211,11 +211,12 @@ class ElecAdminAuditMeterReadingsTest(TestCase):
         meter_readings[0].enr_ratio = None
         meter_readings[0].save(update_fields=["enr_ratio"])
 
-        with self.assertRaisesMessage(ValueError, "Missing ENR ratio"):
-            self.client.post(
-                reverse("elec-admin-audit-meter-readings-accept-application"),
-                {"application_id": application.id, "entity_id": self.admin.id, "force_validation": "true"},
-            )
+        with self.assertLogs("django.request", level="ERROR"):
+            with self.assertRaisesMessage(ValueError, "Missing ENR ratio"):
+                self.client.post(
+                    reverse("elec-admin-audit-meter-readings-accept-application"),
+                    {"application_id": application.id, "entity_id": self.admin.id, "force_validation": "true"},
+                )
 
         application.refresh_from_db()
         self.assertEqual(application.status, ElecMeterReadingApplication.PENDING)
