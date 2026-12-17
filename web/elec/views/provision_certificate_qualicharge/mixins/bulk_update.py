@@ -48,27 +48,39 @@ class BulkUpdateMixin:
 
         qualicharge_certificates = self.get_queryset().filter(**filters)
 
-        if not qualicharge_certificates.exists():
-            return Response(
-                {"status": "error", "errors": ["No valid certificates found"]}, status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Check if any of the certificates are already double validated
-        for q_certificate in qualicharge_certificates:
-            if q_certificate.validated_by == ElecProvisionCertificateQualicharge.BOTH:
-                errors.append(
-                    {
-                        "certificate_id": q_certificate.id,
-                        "error": "Certificate already double validated",
-                    }
-                )
-                qualicharge_certificates = qualicharge_certificates.exclude(id=q_certificate.id)
-
         with transaction.atomic():
             CPO = ElecProvisionCertificateQualicharge.CPO
             DGEC = ElecProvisionCertificateQualicharge.DGEC
             BOTH = ElecProvisionCertificateQualicharge.BOTH
             NO_ONE = ElecProvisionCertificateQualicharge.NO_ONE
+
+            locked_certificates = list(
+                qualicharge_certificates.select_related(None)
+                .order_by("id")
+                .select_for_update()
+                .values_list("id", "validated_by")
+            )
+            if not locked_certificates:
+                return Response(
+                    {"status": "error", "errors": ["No valid certificates found"]}, status=status.HTTP_400_BAD_REQUEST
+                )
+
+            for certificate_id, previous_validator in locked_certificates:
+                if previous_validator == BOTH:
+                    errors.append(
+                        {
+                            "certificate_id": certificate_id,
+                            "error": "Certificate already double validated",
+                        }
+                    )
+
+            qualicharge_certificates = ElecProvisionCertificateQualicharge.objects.filter(
+                id__in=[
+                    certificate_id
+                    for certificate_id, previous_validator in locked_certificates
+                    if previous_validator != BOTH
+                ]
+            )
 
             qualicharge_certificates.filter(validated_by=NO_ONE).update(validated_by=validated_by)
 

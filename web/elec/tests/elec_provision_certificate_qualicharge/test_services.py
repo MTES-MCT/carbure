@@ -336,9 +336,36 @@ class CreateProvisionCertificatesFromQualichargeTest(TestCase):
         self.assertEqual(cert.quarter, 1)
         self.assertEqual(cert.year, 2023)
         self.assertEqual(cert.source, ElecProvisionCertificate.QUALICHARGE)
+        self.assertEqual(cert.enr_ratio, 0.25)
         # Verify date_from and date_to are stored on the provision certificate
         self.assertEqual(cert.date_from, datetime.date(2023, 1, 1))
         self.assertEqual(cert.date_to, datetime.date(2023, 3, 31))
+
+    def test_different_ratios_create_separate_certificates(self):
+        """Sources with the same period and unit are grouped by their renewable ratio."""
+        for energy, ratio in [(100.0, 0.25), (300.0, 0.25), (200.0, 0.3)]:
+            ElecProvisionCertificateQualichargeFactory(
+                double_validated=True, cpo=self.cpo, operating_unit="FR001", energy_amount=energy, enr_ratio=ratio
+            )
+
+        create_provision_certificates_from_qualicharge(ElecProvisionCertificateQualicharge.objects.all())
+
+        certificates = ElecProvisionCertificate.objects.order_by("enr_ratio")
+        self.assertEqual(
+            list(certificates.values_list("enr_ratio", "energy_amount")),
+            [(0.25, 100.0), (0.3, 60.0)],
+        )
+        self.assertTrue(all(cert.source == ElecProvisionCertificate.QUALICHARGE for cert in certificates))
+
+    def test_zero_ratio(self):
+        """A zero renewable ratio produces a certificate with zero renewable energy."""
+        ElecProvisionCertificateQualichargeFactory(double_validated=True, cpo=self.cpo, enr_ratio=0.0)
+
+        create_provision_certificates_from_qualicharge(ElecProvisionCertificateQualicharge.objects.all())
+
+        cert = ElecProvisionCertificate.objects.get()
+        self.assertEqual(cert.enr_ratio, 0.0)
+        self.assertEqual(cert.energy_amount, 0.0)
 
     def test_create_multiple_groups(self):
         """Test that different groups create separate provision certificates"""
@@ -360,7 +387,7 @@ class CreateProvisionCertificatesFromQualichargeTest(TestCase):
             date_to=datetime.date(2023, 3, 31),
             year=2023,
             energy_amount=2000.0,
-            enr_ratio=0.25,
+            enr_ratio=0.3,
         )
 
         queryset = ElecProvisionCertificateQualicharge.objects.all()
@@ -368,6 +395,10 @@ class CreateProvisionCertificatesFromQualichargeTest(TestCase):
 
         # Should create two separate provision certificates
         self.assertEqual(ElecProvisionCertificate.objects.count(), 2)
+        self.assertEqual(
+            list(ElecProvisionCertificate.objects.order_by("operating_unit").values_list("enr_ratio", flat=True)),
+            [0.25, 0.3],
+        )
 
     def test_filter_only_both_validated(self):
         """Test that only BOTH validated certificates are processed"""

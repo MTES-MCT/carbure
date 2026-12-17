@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -163,6 +165,26 @@ class BulkUpdateMixinTest(TestCase):
         # An aggregated provision certificate should be created
         self.assertEqual(ElecProvisionCertificate.objects.count(), 1)
 
+    def test_different_ratios_create_separate_certificates(self):
+        """Double validation creates one certificate per renewable ratio."""
+        self.cert1.validated_by = ElecProvisionCertificateQualicharge.DGEC
+        self.cert1.enr_ratio = 0.25
+        self.cert1.save()
+        self.cert2.validated_by = ElecProvisionCertificateQualicharge.DGEC
+        self.cert2.enr_ratio = 0.3
+        self.cert2.save()
+        response = self.client.post(**self.post_params, data=self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.cert1.refresh_from_db()
+        self.cert2.refresh_from_db()
+        self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.BOTH)
+        self.assertEqual(self.cert2.validated_by, ElecProvisionCertificateQualicharge.BOTH)
+        self.assertEqual(
+            list(ElecProvisionCertificate.objects.order_by("enr_ratio").values_list("enr_ratio", "energy_amount")),
+            [(0.25, 250.0), (0.3, 600.0)],
+        )
+
     def test_bulk_update_already_both_error(self):
         """Test that a certificate already BOTH cannot be updated"""
         self.cert1.validated_by = ElecProvisionCertificateQualicharge.BOTH
@@ -229,3 +251,55 @@ class BulkUpdateMixinTest(TestCase):
         self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.DGEC)
         # cert2 (CPO) + DGEC -> BOTH
         self.assertEqual(self.cert2.validated_by, ElecProvisionCertificateQualicharge.BOTH)
+
+    def test_bulk_update_status_filter_creates_certificate_after_transition(self):
+        """Test that updating by status filter creates a provision certificate after transitioning to BOTH."""
+        self.cert1.validated_by = ElecProvisionCertificateQualicharge.DGEC
+        self.cert1.save(update_fields=["validated_by"])
+        self.data = {
+            "status": [ElecProvisionCertificateQualicharge.DGEC],
+            "validated_by": ElecProvisionCertificateQualicharge.CPO,
+        }
+
+        response = self.client.post(**self.post_params, data=self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.cert1.refresh_from_db()
+        self.cert2.refresh_from_db()
+        self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.BOTH)
+        self.assertEqual(self.cert2.validated_by, ElecProvisionCertificateQualicharge.NO_ONE)
+        certificate = ElecProvisionCertificate.objects.get()
+        self.assertEqual(certificate.energy_amount, 250.0)
+
+    def test_bulk_update_only_creates_certificates_for_newly_double_validated(self):
+        """Test that only newly double validated certificates create provision certificates."""
+        self.cert1.validated_by = ElecProvisionCertificateQualicharge.BOTH
+        self.cert1.save(update_fields=["validated_by"])
+        self.cert2.validated_by = ElecProvisionCertificateQualicharge.DGEC
+        self.cert2.save(update_fields=["validated_by"])
+
+        response = self.client.post(**self.post_params, data=self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["errors"][0]["certificate_id"], self.cert1.id)
+        certificate = ElecProvisionCertificate.objects.get()
+        self.assertEqual(certificate.energy_amount, 500.0)
+
+    @patch(
+        "elec.views.provision_certificate_qualicharge.mixins.bulk_update.create_provision_certificates_from_qualicharge",
+        side_effect=RuntimeError("Certificate creation failed"),
+    )
+    def test_bulk_update_rolls_back_statuses_if_certificate_creation_fails(self, _create_certificates):
+        """Test that if certificate creation fails, the status updates are rolled back."""
+        self.cert1.validated_by = ElecProvisionCertificateQualicharge.DGEC
+        self.cert1.save(update_fields=["validated_by"])
+
+        with self.assertLogs("django.request", level="ERROR"):
+            with self.assertRaises(RuntimeError):
+                self.client.post(**self.post_params, data=self.data)
+
+        self.cert1.refresh_from_db()
+        self.cert2.refresh_from_db()
+        self.assertEqual(self.cert1.validated_by, ElecProvisionCertificateQualicharge.DGEC)
+        self.assertEqual(self.cert2.validated_by, ElecProvisionCertificateQualicharge.NO_ONE)
+        self.assertFalse(ElecProvisionCertificate.objects.exists())

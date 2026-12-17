@@ -242,33 +242,31 @@ def _prepare_certificates_bulk(unit, cpo, unknown_siren, double_validated, exist
 def create_provision_certificates_from_qualicharge(qualicharge_certificates):
     """
     Create provision certificates from Qualicharge data if validated_by is BOTH.
-    Groups certificates by CPO, operating unit, and date range, then creates
-    corresponding provision certificates.
+    Groups certificates by CPO, operating unit, date range, year, and renewable ratio.
     """
     BOTH = ElecProvisionCertificateQualicharge.BOTH
 
-    # Group certificates and calculate total energy amounts
     grouped_certificates = (
-        qualicharge_certificates.values("cpo", "operating_unit", "date_from", "date_to", "year")
+        qualicharge_certificates.values("cpo", "operating_unit", "date_from", "date_to", "year", "enr_ratio")
         .filter(validated_by=BOTH)
         .annotate(total_renewable_energy=models.Sum(models.F("energy_amount") * models.F("enr_ratio")))
         .order_by("cpo", "operating_unit", "date_from", "date_to")
     )
 
-    provision_certificates_to_create = []
-    for q_certificate in grouped_certificates:
-        provision_certificates_to_create.append(
-            ElecProvisionCertificate(
-                cpo_id=q_certificate["cpo"],
-                operating_unit=q_certificate["operating_unit"],
-                energy_amount=q_certificate["total_renewable_energy"],
-                quarter=(q_certificate["date_from"].month - 1) // 3 + 1,
-                year=q_certificate["year"],
-                date_from=q_certificate["date_from"],
-                date_to=q_certificate["date_to"],
-                compensation=False,
-                source=ElecProvisionCertificate.QUALICHARGE,
-            )
+    provision_certificates_to_create = [
+        ElecProvisionCertificate(
+            cpo_id=certificate["cpo"],
+            operating_unit=certificate["operating_unit"],
+            energy_amount=certificate["total_renewable_energy"],
+            enr_ratio=certificate["enr_ratio"],
+            quarter=(certificate["date_from"].month - 1) // 3 + 1,
+            year=certificate["year"],
+            date_from=certificate["date_from"],
+            date_to=certificate["date_to"],
+            compensation=False,
+            source=ElecProvisionCertificate.QUALICHARGE,
         )
+        for certificate in grouped_certificates
+    ]
 
     ElecProvisionCertificate.objects.bulk_create(provision_certificates_to_create)
