@@ -1,36 +1,26 @@
+import secrets
+import string
 from datetime import timezone
 from decimal import Decimal
 
 from django.db import models, transaction
-from django.db.models import CharField, F, Q, QuerySet, Value
+from django.db.models import CharField, Q, QuerySet, Value
 from django.db.models.functions import Concat, ExtractMonth, ExtractYear, LPad
+from django.utils import timezone as django_timezone
 from django.utils.translation import gettext_lazy as _
 
-from core.db_functions import Conv
 from traceability.services.quantities import quantity_available
 
 from .action_status import ActionStatus, latest_status, latest_status_at
 
 CARBURE_ID_PREFIX = "C"
-CARBURE_ID_CODE_LENGTH = 8
+CARBURE_ID_CODE_LENGTH = 12
+CARBURE_ID_ALPHABET = string.ascii_letters + string.digits
 
 
 class Industry(models.TextChoices):
     H2 = "H2", "Hydrogène"
     SOLID_BIOMASS = "SB", "Biomasse solide"
-
-
-def carbure_id():
-    """C{year}-{industry}-{id in base 36, padded to 8}. Past 8 characters, LPAD keeps the extra digits."""
-    return Concat(
-        Value(CARBURE_ID_PREFIX),
-        ExtractYear("created_at", tzinfo=timezone.utc),
-        Value("-"),
-        F("industry"),
-        Value("-"),
-        LPad(Conv(F("id"), 10, 36), CARBURE_ID_CODE_LENGTH, Value("0")),
-        output_field=CharField(),
-    )
 
 
 def period():
@@ -59,7 +49,6 @@ class ActionManager(models.Manager):
             .annotate(status=latest_status())
             .annotate(latest_status_at=latest_status_at())
             .annotate(period=period())
-            .annotate(carbure_id=carbure_id())
             .annotate(quantity_available=quantity_available())
             # Most recently changed status first. id keeps a page stable when two
             # statuses share a timestamp. Lots override this with order_by.
@@ -68,6 +57,8 @@ class ActionManager(models.Manager):
 
 
 class Action(models.Model):
+    carbure_id = models.CharField(verbose_name="Identifiant Carbure", max_length=35, editable=False, db_index=True)
+
     pos_id = models.CharField(
         verbose_name="N° de POS",
         max_length=48,
@@ -172,6 +163,11 @@ class Action(models.Model):
 
     def save(self, *args, **kwargs):
         self.pos_id = self.pos_id or None
+        if not self.carbure_id:
+            created_at = self.created_at or django_timezone.now()
+            year = created_at.astimezone(timezone.utc).year
+            code = "".join(secrets.choice(CARBURE_ID_ALPHABET) for _ in range(CARBURE_ID_CODE_LENGTH))
+            self.carbure_id = f"{CARBURE_ID_PREFIX}{year}-{self.industry}-{code}"
         super().save(*args, **kwargs)
 
     @staticmethod

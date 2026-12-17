@@ -1,7 +1,10 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
+from importlib import import_module
+from unittest.mock import patch
 
-from django.db import IntegrityError, transaction
+from django.apps import apps
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
 
 from traceability.factories import ActionFactory
@@ -17,11 +20,35 @@ def carbure_prefix(action):
 class ActionIdentifierTest(TestCase):
     fixtures = ["json/countries.json"]
 
-    def test_annotation_matches_the_base36_label(self):
-        action = ActionFactory.create(id=36, industry=Industry.H2)
-        annotated = Action.objects.get(pk=action.pk)
+    def test_carbure_id_is_stored_with_a_random_alphanumeric_code(self):
+        action = ActionFactory.create(industry=Industry.H2)
+        stored = Action.unannotated.get(pk=action.pk)
 
-        self.assertEqual(annotated.carbure_id, f"C{annotated.created_at.year}-H2-00000010")
+        self.assertEqual(action.carbure_id, stored.carbure_id)
+        self.assertRegex(stored.carbure_id, rf"^C{stored.created_at.year}-H2-[a-zA-Z0-9]{{12}}$")
+
+    def test_carbure_id_survives_updates_without_regeneration(self):
+        action = ActionFactory.create(industry=Industry.H2)
+        carbure_id = action.carbure_id
+        action.industry = Industry.SOLID_BIOMASS
+        with patch("traceability.models.action.secrets.choice") as choice:
+            action.save(update_fields=["industry"])
+        choice.assert_not_called()
+        self.assertEqual(Action.unannotated.get(pk=action.pk).carbure_id, carbure_id)
+
+    def test_migration_uses_each_actions_creation_year_and_industry(self):
+        first = ActionFactory.create(industry=Industry.H2)
+        second = ActionFactory.create(industry=Industry.SOLID_BIOMASS)
+        Action.unannotated.filter(pk=first.pk).update(created_at=datetime(2023, 12, 31, 23, 30, tzinfo=timezone.utc))
+        Action.unannotated.filter(pk=second.pk).update(created_at=datetime(2024, 1, 1, tzinfo=timezone.utc))
+        Action.unannotated.filter(pk__in=[first.pk, second.pk]).update(carbure_id="")
+        migration = import_module("traceability.migrations.0031_action_carbure_id")
+
+        with connection.schema_editor(atomic=False) as schema_editor:
+            migration.fill_carbure_ids(apps, schema_editor)
+
+        self.assertRegex(Action.unannotated.get(pk=first.pk).carbure_id, r"^C2023-H2-[a-zA-Z0-9]{12}$")
+        self.assertRegex(Action.unannotated.get(pk=second.pk).carbure_id, r"^C2024-SB-[a-zA-Z0-9]{12}$")
 
     def test_created_at_is_set_on_save_and_kept(self):
         action = ActionFactory.create(pos_id="POS-1")
@@ -32,9 +59,11 @@ class ActionIdentifierTest(TestCase):
         self.assertEqual(fetched.pos_id, "POS-1")
 
         created_at = fetched.created_at
+        carbure_id = fetched.carbure_id
         fetched.save()
         fetched = Action.objects.get(pk=action.pk)
         self.assertEqual(fetched.created_at, created_at)
+        self.assertEqual(fetched.carbure_id, carbure_id)
         self.assertTrue(fetched.carbure_id.startswith(carbure_prefix(fetched)))
 
     def test_blank_pos_id_is_stored_as_null(self):
