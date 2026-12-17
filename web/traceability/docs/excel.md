@@ -2,14 +2,15 @@
 
 Le serializer est la définition unique du template, du parsing, de la validation et de la création.
 Les fonctions de `services/excel_parser.py` prennent en charge la lecture et le contrôle de structure ;
-`services/excel_template.py` génère le classeur. Le serializer leur délègue `generate_template()` et `parse(file)`.
+`services/excel_template.py` génère le classeur. Le handler appelle directement ces fonctions de service.
 Le handler choisit `excel_import_serializer_class` et fournit les lookups de sa filière.
 Ses méthodes `generate_import_template(**context)` et `parse_import_file(file, **context)` instancient ce serializer
-et lui transmettent le contexte, en renseignant automatiquement `handler`.
+et lui transmettent le contexte, en renseignant automatiquement `handler`, puis passent ses champs et le titre du template aux services.
 
 ```python
 from datetime import date
 
+from traceability.handlers.action import ActionIndustryHandler
 from traceability.models import Action
 from traceability.serializers.excel import (
     ActionExcelImportSerializer,
@@ -35,18 +36,22 @@ class SolidBiomassImportSerializer(ActionExcelImportSerializer):
         attrs = super().validate(attrs)
         attrs["working_date"] = date(attrs.pop("delivery_year"), 12, 31)
         return attrs
+
+
+class SolidBiomassHandler(ActionIndustryHandler):
+    excel_import_serializer_class = SolidBiomassImportSerializer
 ```
 
 ```python
-serializer = SolidBiomassImportSerializer(context=context)
-template = serializer.generate_template()
-rows = serializer.parse(file)
+handler = SolidBiomassHandler()
+template = handler.generate_import_template(**context)
+rows = handler.parse_import_file(file, **context)
 serializer = SolidBiomassImportSerializer(data=rows, many=True, context=context)
 serializer.is_valid(raise_exception=True)
 serializer.save()  # Fournir les autres attributs requis par le modèle pour créer les objets.
 ```
 
-`generate_template()` renvoie un fichier binaire en mémoire, positionné au début.
+`generate_import_template()` renvoie un fichier binaire en mémoire, positionné au début.
 La feuille s'appelle `Import` par défaut. Les serializers d'actions utilisent `Import actions {industry}`.
 Le titre se configure dans `Meta.template_title` (par exemple `"Import actions H2"`).
 
@@ -68,7 +73,7 @@ le dictionnaire par défaut. `LookupSlugRelatedField(lookup="material", slug_fie
 `context["handler"].lookups.material(context.get("entity"))`. La résolution des relations est mise en cache dans
 le contexte de validation pour les imports de plusieurs lignes.
 
-`parse(file)` renvoie une liste de dictionnaires utilisant les noms des champs, sans convertir les cellules ni
+`parse_import_file(file)` renvoie une liste de dictionnaires utilisant les noms des champs, sans convertir les cellules ni
 résoudre les relations. Les dates Excel restent utilisables par `ExcelDateField` et `ExcelMonthYearField`.
 Les colonnes peuvent être réordonnées. Les feuilles absentes, en-têtes manquants, inconnus ou dupliqués et lignes
 d'aide modifiées déclenchent `ExcelParseError`. Les lignes vides finales du template sont retirées ; les lignes vides

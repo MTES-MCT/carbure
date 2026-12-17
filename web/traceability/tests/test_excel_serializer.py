@@ -9,6 +9,7 @@ from openpyxl import load_workbook
 from rest_framework import serializers
 
 from core.serializer_fields import LabelChoiceField
+from traceability.handlers.action import ActionIndustryHandler
 from traceability.models import Action
 from traceability.serializers.excel import (
     ActionExcelImportSerializer,
@@ -44,8 +45,14 @@ class ExcelModelSerializerTest(SimpleTestCase):
         self.context = {"handler": SimpleNamespace(lookups=SimpleNamespace(material=self.lookup)), "entity": object()}
         self.serializer = BiomassImportSerializer(context=self.context)
 
+    def get_handler(self, serializer=None):
+        handler = ActionIndustryHandler()
+        handler.excel_import_serializer_class = type(serializer or self.serializer)
+        handler.lookups = self.context["handler"].lookups
+        return handler
+
     def workbook(self, serializer=None):
-        return load_workbook((serializer or self.serializer).generate_template())
+        return load_workbook(self.get_handler(serializer).generate_import_template(**self.context))
 
     def serialize_workbook(self, workbook):
         output = BytesIO()
@@ -62,7 +69,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
         workbook = self.workbook()
         self.write_row(workbook["Import"], 3, ["Bois", 1200.1239, 2026, 0, 15.339000000000002])
         file = self.serialize_workbook(workbook)
-        rows = self.serializer.parse(file)
+        rows = self.get_handler().parse_import_file(file, **self.context)
         self.assertEqual(rows[0]["material"], "Bois")
         self.assertEqual(rows[0]["delivery_year"], 2026)
         serializer = BiomassImportSerializer(data=rows, many=True, context=self.context)
@@ -89,14 +96,14 @@ class ExcelModelSerializerTest(SimpleTestCase):
         self.assertEqual(workbook["References"].sheet_state, "hidden")
 
     def test_empty_template_and_parse_do_not_resolve_relations(self):
-        file = self.serializer.generate_template()
+        file = self.get_handler().generate_import_template(**self.context)
         self.lookup.reset_mock()
-        self.assertEqual(self.serializer.parse(file), [])
+        self.assertEqual(self.get_handler().parse_import_file(file, **self.context), [])
         self.lookup.assert_not_called()
 
     def test_invalid_file(self):
         with self.assertRaises(ExcelParseError):
-            self.serializer.parse(BytesIO(b"invalid"))
+            self.get_handler().parse_import_file(BytesIO(b"invalid"), **self.context)
 
     def test_invalid_structure(self):
         for kind in ("missing", "duplicate", "unknown", "worksheet", "hints"):
@@ -114,7 +121,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
                 else:
                     sheet.delete_rows(2)
                 with self.assertRaises(ExcelParseError):
-                    self.serializer.parse(self.serialize_workbook(workbook))
+                    self.get_handler().parse_import_file(self.serialize_workbook(workbook), **self.context)
 
     def test_reordered_columns_use_labels(self):
         workbook = self.workbook()
@@ -122,7 +129,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
         for row in (1, 2):
             sheet.cell(row, 1).value, sheet.cell(row, 2).value = sheet.cell(row, 2).value, sheet.cell(row, 1).value
         self.write_row(sheet, 3, [1200, "Bois", 2026, 0, 0])
-        rows = self.serializer.parse(self.serialize_workbook(workbook))
+        rows = self.get_handler().parse_import_file(self.serialize_workbook(workbook), **self.context)
         self.assertEqual(rows[0]["material"], "Bois")
         self.assertEqual(rows[0]["quantity"], 1200)
 
@@ -131,7 +138,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
         sheet = workbook["Import"]
         self.write_row(sheet, 3, ["Bois", 1200, 2026, 0, 0])
         self.write_row(sheet, 5, ["Bois", 1200, 2026, 0, 0])
-        rows = self.serializer.parse(self.serialize_workbook(workbook))
+        rows = self.get_handler().parse_import_file(self.serialize_workbook(workbook), **self.context)
         self.assertEqual(len(rows), 3)
         serializer = BiomassImportSerializer(data=rows, many=True, context=self.context)
         self.assertFalse(serializer.is_valid())
@@ -169,7 +176,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
         self.assertEqual(workbook["References"]["A2"].value, "CONSUME")
         self.assertEqual(workbook["References"]["B2"].value, "Transport routier")
         self.write_row(workbook["Import"], 2, ["CONSUME", "Transport routier"])
-        rows = serializer.parse(self.serialize_workbook(workbook))
+        rows = self.get_handler(serializer).parse_import_file(self.serialize_workbook(workbook), **self.context)
         result = ChoiceImport(data=rows, many=True)
         result.is_valid(raise_exception=True)
         self.assertEqual(result.validated_data[0]["shipping_method"], Action.ROAD)
@@ -210,4 +217,4 @@ class ExcelModelSerializerTest(SimpleTestCase):
                 return fields
 
         with self.assertRaisesMessage(ValueError, "unique"):
-            DuplicateImport(context=self.context).generate_template()
+            self.get_handler(DuplicateImport(context=self.context)).generate_import_template(**self.context)

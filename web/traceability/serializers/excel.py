@@ -15,8 +15,7 @@ from traceability.serializers.fields import (
     TruncatingDecimalField,
 )
 from traceability.services.action_excel_import import create_actions_from_excel
-from traceability.services.excel_parser import parse_file
-from traceability.services.excel_template import build_template_columns, generate_template, get_data_start_row
+from traceability.services.excel_template import build_template_columns, get_data_start_row
 
 MaterialField = partial(
     LookupSlugRelatedField,
@@ -223,12 +222,6 @@ class ActionExcelImportSerializer(serializers.ModelSerializer):
     @property
     def data_start_row(self):
         return get_data_start_row(build_template_columns(self.excel_fields))
-
-    def generate_template(self):
-        return generate_template(self.excel_fields, getattr(self.Meta, "template_title", "Import"))
-
-    def parse(self, file):
-        return parse_file(file, self.excel_fields, getattr(self.Meta, "template_title", "Import"))
 
 
 class ActionExcelImportListSerializer(UniqueInListSerializer):
