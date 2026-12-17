@@ -92,6 +92,29 @@ class BulkCreateMixinTest(TestCase):
         self.assertIn("errors", json_response)
         self.assertTrue(len(json_response["errors"]) > 0)
 
+    def test_bulk_create_rolls_back_batch_if_a_certificate_is_double_validated(self):
+        validated = ElecProvisionCertificateQualichargeFactory(
+            cpo=self.cpo, station_id="FRXYZP123456", double_validated=True, energy_amount=500.0
+        )
+        pending = ElecProvisionCertificateQualichargeFactory(cpo=self.cpo, station_id="FRXYZP222222", energy_amount=300.0)
+        stations = self.data[0]["operational_units"][0]["stations"]
+        stations.extend(
+            [
+                {"id": pending.station_id, "energy": 900.0, "is_controlled": True},
+                {"id": "FRXYZP333333", "energy": 800.0, "is_controlled": True},
+            ]
+        )
+
+        response = self.client.post(self.url, data=self.data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["errors"][0]["station_id"], validated.station_id)
+        validated.refresh_from_db()
+        pending.refresh_from_db()
+        self.assertEqual(validated.energy_amount, 500.0)
+        self.assertEqual(pending.energy_amount, 300.0)
+        self.assertEqual(ElecProvisionCertificateQualicharge.objects.count(), 2)
+
     def test_validation_errors_keep_sparse_indexes_at_every_level(self):
         data = [deepcopy(self.data[0]), deepcopy(self.data[0])]
         data[1]["entity"] = "Second CPO"

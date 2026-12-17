@@ -96,13 +96,13 @@ def resolve_cpo(siren):
             return None, siren
 
 
-def process_certificates_batch(validated_data, double_validated):
+def process_certificates_batch(validated_data):
     """
     Process a batch of certificates and create/update Qualicharge provision certificates.
+    Must be called inside a transaction so row locks remain held until the import completes.
 
     Args:
         validated_data: List of validated items from serializer
-        double_validated: Set of (station_id, date_from, date_to) already double-validated
 
     Returns:
         tuple: (errors, stats)
@@ -126,13 +126,17 @@ def process_certificates_batch(validated_data, double_validated):
 
     # Fetch existing certificates in one query
     existing_certs = {}
+    double_validated = set()
     if all_station_keys:
         query = Q()
         for station_id, date_from, date_to in all_station_keys:
             query |= Q(station_id=station_id, date_from=date_from, date_to=date_to)
 
-        for cert in ElecProvisionCertificateQualicharge.objects.filter(query):
-            existing_certs[(cert.station_id, cert.date_from, cert.date_to)] = cert
+        for cert in ElecProvisionCertificateQualicharge.objects.filter(query).order_by("id").select_for_update():
+            key = (cert.station_id, cert.date_from, cert.date_to)
+            existing_certs[key] = cert
+            if cert.validated_by == ElecProvisionCertificateQualicharge.BOTH:
+                double_validated.add(key)
 
     # Prepare bulk operations
     for item in validated_data:

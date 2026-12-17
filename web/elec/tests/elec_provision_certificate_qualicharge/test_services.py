@@ -114,11 +114,10 @@ class ProcessCertificatesBatchTest(TestCase):
                 ],
             }
         ]
-        self.double_validated = set()
 
     def test_process_valid_batch(self):
         """Test orchestration with valid data"""
-        errors, stats = process_certificates_batch(self.validated_data, self.double_validated)
+        errors, stats = process_certificates_batch(self.validated_data)
 
         self.assertEqual(len(errors), 0)
         self.assertEqual(ElecProvisionCertificateQualicharge.objects.count(), 1)
@@ -145,11 +144,29 @@ class ProcessCertificatesBatchTest(TestCase):
             }
         )
 
-        errors, stats = process_certificates_batch(self.validated_data, self.double_validated)
+        errors, stats = process_certificates_batch(self.validated_data)
 
         self.assertEqual(len(errors), 0)
         # Should create certificates for both items
         self.assertEqual(ElecProvisionCertificateQualicharge.objects.count(), 2)
+
+    def test_batch_rejects_key_if_any_matching_certificate_is_double_validated(self):
+        """Test that the batch rejects any key if a matching certificate is already double-validated."""
+        validated = ElecProvisionCertificateQualichargeFactory(
+            cpo=self.cpo, station_id="FRXYZP123456", double_validated=True, energy_amount=500.0
+        )
+        duplicate = ElecProvisionCertificateQualichargeFactory(
+            cpo=self.cpo, station_id=validated.station_id, energy_amount=700.0
+        )
+
+        errors, _ = process_certificates_batch(self.validated_data)
+
+        self.assertEqual(len(errors), 1)
+        self.assertIn("already validated", errors[0]["error"])
+        validated.refresh_from_db()
+        duplicate.refresh_from_db()
+        self.assertEqual(validated.energy_amount, 500.0)
+        self.assertEqual(duplicate.energy_amount, 700.0)
 
 
 class PrepareCertificatesBulkTest(TestCase):

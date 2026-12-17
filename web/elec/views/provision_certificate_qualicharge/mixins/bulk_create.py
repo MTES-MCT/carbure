@@ -5,7 +5,6 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from adapters.logger import log_error, log_info
-from elec.models import ElecProvisionCertificateQualicharge
 from elec.serializers.elec_provision_certificate_qualicharge import ProvisionCertificateBulkSerializer
 from elec.services.qualicharge import handle_bulk_create_validation_errors, process_certificates_batch
 
@@ -39,11 +38,8 @@ class BulkCreateMixin:
             )
             handle_bulk_create_validation_errors(request, serializer)
 
-        # Fetch already double-validated certificates to avoid duplicates
-        double_validated = self._get_double_validated_certificates()
-
         with transaction.atomic():
-            errors, stats = process_certificates_batch(serializer.validated_data, double_validated)
+            errors, stats = process_certificates_batch(serializer.validated_data)
 
             # If business errors occurred, rollback the transaction
             if errors:
@@ -66,11 +62,3 @@ class BulkCreateMixin:
         )
 
         return Response(status=status.HTTP_201_CREATED)
-
-    def _get_double_validated_certificates(self):
-        """Fetch already double-validated certificates to prevent duplicates."""
-        return set(
-            ElecProvisionCertificateQualicharge.objects.filter(
-                validated_by=ElecProvisionCertificateQualicharge.BOTH
-            ).values_list("station_id", "date_from", "date_to")
-        )
