@@ -7,6 +7,7 @@ from h2.handlers.action import H2ActionHandler
 from h2.tests.excel import filled_h2_template
 from traceability.factories import MaterialFactory
 from traceability.models import Industry, Tag
+from traceability.services.excel_parser import parse_file
 from traceability.services.excel_template import generate_template
 from transactions.factories.certificate import GenericCertificateFactory
 from transactions.models import Site
@@ -78,7 +79,8 @@ class ParseH2ActionImportFileTest(TestCase):
             site_name="Station Paris",
         )
 
-        rows = H2ActionHandler().parse_import_file(buffer)
+        serializer = H2ActionHandler.excel_import_serializer_class(context={"handler": H2ActionHandler})
+        rows = parse_file(buffer, serializer.excel_fields, serializer.Meta.template_title)
 
         self.assertEqual(rows[0]["lot_id"], "LOT-001")
         self.assertEqual(rows[0]["consumed_on_production_site"], "Non")

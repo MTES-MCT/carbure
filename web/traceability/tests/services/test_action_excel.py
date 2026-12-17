@@ -1,7 +1,7 @@
 from django.test import TestCase
 from openpyxl import load_workbook
 
-from traceability.services.excel_parser import ExcelParseError
+from traceability.services.excel_parser import ExcelParseError, parse_file
 from traceability.services.excel_template import generate_template
 from traceability.tests.excel import GENERIC_ROW, GenericExcelHandler, fill_action_template
 
@@ -28,12 +28,16 @@ class ParseActionImportFileTest(TestCase):
             extra_headers=[("Colonne inconnue", "valeur ignorée")],
         )
 
+        serializer = handler.excel_import_serializer_class(context={"handler": handler})
         with self.assertRaises(ExcelParseError):
-            handler.parse_import_file(buffer)
+            parse_file(buffer, serializer.excel_fields, serializer.Meta.template_title)
 
     def test_maps_headers_to_keys(self):
         handler = GenericExcelHandler()
-        rows = handler.parse_import_file(fill_action_template(handler, GENERIC_ROW))
+        serializer = handler.excel_import_serializer_class(context={"handler": handler})
+        rows = parse_file(
+            fill_action_template(handler, GENERIC_ROW), serializer.excel_fields, serializer.Meta.template_title
+        )
 
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["pos_id"], "ACT-001")

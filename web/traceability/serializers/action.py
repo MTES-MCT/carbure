@@ -40,7 +40,3 @@ class ActionSerializer(serializers.ModelSerializer):
 
 class ActionQuerySerializer(serializers.Serializer):
     industry = serializers.ChoiceField(choices=Industry.choices)
-
-
-class ActionExcelUploadSerializer(serializers.Serializer):
-    file = serializers.FileField()

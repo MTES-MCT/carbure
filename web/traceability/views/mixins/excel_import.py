@@ -1,13 +1,16 @@
 from django.db import transaction
 from drf_spectacular.utils import extend_schema
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.response import Response
 
 from core.excel_importer import ExcelImporter, ExcelValidationError
-from traceability.serializers.action import ActionExcelUploadSerializer
-from traceability.services.excel_parser import ExcelParseError
+from traceability.services.excel_parser import ExcelParseError, parse_file
+
+
+class ActionExcelUploadSerializer(serializers.Serializer):
+    file = serializers.FileField()
 
 
 class ExcelImportActionMixinErrors:
@@ -32,8 +35,13 @@ class ExcelImportActionMixin:
             return Response(file_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         context = {**self.get_serializer_context(), "import_file": file_serializer.validated_data["file"]}
+        serializer = request.handler.excel_import_serializer_class(context=context)
         try:
-            rows = request.handler.parse_import_file(file_serializer.validated_data["file"], **context)
+            rows = parse_file(
+                file_serializer.validated_data["file"],
+                serializer.excel_fields,
+                getattr(serializer.Meta, "template_title", "Import"),
+            )
         except ExcelParseError:
             return Response(
                 {"error": ExcelImportActionMixinErrors.INVALID_FILE},
