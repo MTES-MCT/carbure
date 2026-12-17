@@ -5,51 +5,12 @@ from io import BytesIO
 from openpyxl import load_workbook
 
 from traceability.handlers.action import ActionIndustryHandler
-from traceability.handlers.excel import (
-    CertificateField,
-    EccrField,
-    EccsField,
-    EecField,
-    EiField,
-    ElField,
-    EpField,
-    EscaField,
-    EtdField,
-    EuField,
-    MaterialField,
-    PosIdField,
-    QuantityField,
-    ShippingDateField,
-    ShippingDistanceField,
-    ShippingMethodField,
-    SiteField,
-    WorkingDateField,
-)
 from traceability.models import Action, ActionStatus, Industry
-from traceability.serializers.excel import ActionExcelImportListSerializer, ActionExcelModelSerializer
+from traceability.serializers.excel import ActionExcelImportListSerializer, ActionExcelImportSerializer
 
 
-class GenericActionImportSerializer(ActionExcelModelSerializer):
+class GenericActionImportSerializer(ActionExcelImportSerializer):
     """Exercise the shared fields independently of a production industry schema."""
-
-    pos_id = PosIdField()
-    material = MaterialField()
-    certificate = CertificateField()
-    quantity = QuantityField()
-    site = SiteField()
-    shipping_date = ShippingDateField()
-    shipping_distance = ShippingDistanceField()
-    shipping_method = ShippingMethodField()
-    working_date = WorkingDateField()
-    eec = EecField()
-    el = ElField()
-    ei = EiField()
-    ep = EpField()
-    etd = EtdField()
-    eu = EuField()
-    eccs = EccsField()
-    esca = EscaField()
-    eccr = EccrField()
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

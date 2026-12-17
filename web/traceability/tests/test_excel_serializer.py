@@ -11,11 +11,11 @@ from rest_framework import serializers
 from core.serializer_fields import LabelChoiceField
 from traceability.handlers.excel import DeliveryYearField, EmissionField, MaterialField, QuantityField
 from traceability.models import Action
-from traceability.serializers.excel import ActionExcelModelSerializer
+from traceability.serializers.excel import ActionExcelImportSerializer
 from traceability.services.excel_parser import ExcelParseError
 
 
-class BiomassImportSerializer(ActionExcelModelSerializer):
+class BiomassImportSerializer(ActionExcelImportSerializer):
     material = MaterialField(label="Combustible")
     quantity = QuantityField(label="Quantité livrée (kg)")
     delivery_year = DeliveryYearField()
@@ -150,7 +150,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
         )
 
     def test_no_hint_row_and_choices(self):
-        class ChoiceImport(ActionExcelModelSerializer):
+        class ChoiceImport(ActionExcelImportSerializer):
             type = serializers.ChoiceField(choices=[("CONSUME", "Consommation")], label="Type")
             shipping_method = LabelChoiceField(choices=Action.SHIPPING_METHODS, label="Transport")
 
@@ -179,7 +179,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
         self.assertIn("eec", serializer.errors[0])
 
     def test_dropdowns_past_column_z(self):
-        class WideImport(ActionExcelModelSerializer):
+        class WideImport(ActionExcelImportSerializer):
             class Meta:
                 model = Action
                 fields = []
