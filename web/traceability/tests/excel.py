@@ -7,6 +7,7 @@ from openpyxl import load_workbook
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.models import Action, ActionStatus, Industry
 from traceability.serializers.excel import ActionExcelImportSerializer
+from traceability.services.excel_template import generate_template
 
 
 class GenericActionImportSerializer(ActionExcelImportSerializer):
@@ -70,11 +71,11 @@ GENERIC_ROW = {
 
 
 def fill_action_template(handler, values_by_key, extra_headers=None):
-    file_handle = handler.generate_import_template()
+    serializer = handler.excel_import_serializer_class(context={"handler": handler})
+    file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
     workbook = load_workbook(filename=BytesIO(file_handle.read()))
     file_handle.close()
-    sheet = workbook[f"Import actions {handler.industry}"]
-    serializer = handler.excel_import_serializer_class(context={"handler": handler})
+    sheet = workbook[serializer.Meta.template_title]
     data_row = serializer.data_start_row
     for column, key in enumerate(serializer.excel_fields, start=1):
         sheet.cell(row=data_row, column=column, value=values_by_key.get(key))

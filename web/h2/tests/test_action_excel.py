@@ -7,6 +7,7 @@ from h2.handlers.action import H2ActionHandler
 from h2.tests.excel import filled_h2_template
 from traceability.factories import MaterialFactory
 from traceability.models import Industry, Tag
+from traceability.services.excel_template import generate_template
 from transactions.factories.certificate import GenericCertificateFactory
 from transactions.models import Site
 
@@ -36,7 +37,8 @@ class H2ActionExcelTemplateTest(TestCase):
             certificate_type=GenericCertificate.ISCC,
         )
 
-        file_handle = H2ActionHandler().generate_import_template(entity=entity)
+        serializer = H2ActionHandler.excel_import_serializer_class(context={"handler": H2ActionHandler, "entity": entity})
+        file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
         workbook = load_workbook(filename=file_handle)
         file_handle.close()
         self.addCleanup(workbook.close)
@@ -44,7 +46,6 @@ class H2ActionExcelTemplateTest(TestCase):
         headers = [cell.value for cell in workbook["Import actions H2"][1]]
         references = workbook["References"]
 
-        serializer = H2ActionHandler.excel_import_serializer_class(context={"handler": H2ActionHandler, "entity": entity})
         self.assertEqual(headers, [field.label for field in serializer.excel_fields.values()])
 
         def reference_values(key):

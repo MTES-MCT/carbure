@@ -16,6 +16,7 @@ from traceability.handlers.registry import ACTION_HANDLERS
 from traceability.models import Action, Industry
 from traceability.models.action_status import ActionStatus
 from traceability.services.action_excel_import import ACTION_IMPORT_UPLOAD_DIR
+from traceability.services.excel_template import generate_template
 from traceability.tests.excel import GenericActionImportSerializer, GenericExcelHandler, filled_generic_template
 from traceability.views.mixins.excel_import import ExcelImportActionMixinErrors
 from transactions.factories.certificate import GenericCertificateFactory
@@ -59,7 +60,8 @@ class ActionExcelImportViewTest(APITestCase):
         self.assertEqual(StoredFile.objects.count(), 0)
 
     def test_import_rejects_empty_file(self):
-        file_handle = GenericExcelHandler().generate_import_template()
+        serializer = GenericActionImportSerializer(context={"handler": GenericExcelHandler()})
+        file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
         buffer = BytesIO(file_handle.read())
         file_handle.close()
 
@@ -71,7 +73,8 @@ class ActionExcelImportViewTest(APITestCase):
         self.assertEqual(response.data, {"error": ExcelImportActionMixinErrors.EMPTY_FILE})
 
     def test_import_rejects_missing_header_before_row_validation(self):
-        file_handle = GenericExcelHandler().generate_import_template()
+        serializer = GenericActionImportSerializer(context={"handler": GenericExcelHandler()})
+        file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
         workbook = load_workbook(file_handle)
         file_handle.close()
         workbook["Import actions H2"].delete_cols(1)

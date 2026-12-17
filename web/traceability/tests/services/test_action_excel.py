@@ -2,13 +2,15 @@ from django.test import TestCase
 from openpyxl import load_workbook
 
 from traceability.services.excel_parser import ExcelParseError
+from traceability.services.excel_template import generate_template
 from traceability.tests.excel import GENERIC_ROW, GenericExcelHandler, fill_action_template
 
 
 class ActionExcelTemplateTest(TestCase):
     def test_template_headers_match_handler_columns(self):
         handler = GenericExcelHandler()
-        file_handle = handler.generate_import_template()
+        serializer = handler.excel_import_serializer_class(context={"handler": handler})
+        file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
         workbook = load_workbook(filename=file_handle)
         file_handle.close()
         self.addCleanup(workbook.close)
