@@ -19,6 +19,7 @@ from traceability.serializers.excel import (
     QuantityField,
 )
 from traceability.services.excel_parser import ExcelParseError
+from traceability.services.excel_template import generate_template
 
 
 class BiomassImportSerializer(ActionExcelImportSerializer):
@@ -52,7 +53,10 @@ class ExcelModelSerializerTest(SimpleTestCase):
         return handler
 
     def workbook(self, serializer=None):
-        return load_workbook(self.get_handler(serializer).generate_import_template(**self.context))
+        serializer = serializer or self.serializer
+        return load_workbook(
+            generate_template(serializer.excel_fields, getattr(serializer.Meta, "template_title", "Import"))
+        )
 
     def serialize_workbook(self, workbook):
         output = BytesIO()
@@ -96,7 +100,7 @@ class ExcelModelSerializerTest(SimpleTestCase):
         self.assertEqual(workbook["References"].sheet_state, "hidden")
 
     def test_empty_template_and_parse_do_not_resolve_relations(self):
-        file = self.get_handler().generate_import_template(**self.context)
+        file = generate_template(self.serializer.excel_fields, "Import")
         self.lookup.reset_mock()
         self.assertEqual(self.get_handler().parse_import_file(file, **self.context), [])
         self.lookup.assert_not_called()
@@ -217,4 +221,4 @@ class ExcelModelSerializerTest(SimpleTestCase):
                 return fields
 
         with self.assertRaisesMessage(ValueError, "unique"):
-            self.get_handler(DuplicateImport(context=self.context)).generate_import_template(**self.context)
+            generate_template(DuplicateImport(context=self.context).excel_fields, "Import")

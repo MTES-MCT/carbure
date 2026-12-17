@@ -2,10 +2,11 @@
 
 Le serializer est la définition unique du template, du parsing, de la validation et de la création.
 Les fonctions de `services/excel_parser.py` prennent en charge la lecture et le contrôle de structure ;
-`services/excel_template.py` génère le classeur. Le handler appelle directement ces fonctions de service.
+`services/excel_template.py` génère le classeur. Le mixin de template appelle directement le service de génération ; le handler appelle le service de parsing.
 Le handler choisit `excel_import_serializer_class` et fournit les lookups de sa filière.
-Ses méthodes `generate_import_template(**context)` et `parse_import_file(file, **context)` instancient ce serializer
-et lui transmettent le contexte, en renseignant automatiquement `handler`, puis passent ses champs et le titre du template aux services.
+Le mixin de template instancie ce serializer avec le contexte de la vue, qui contient `handler`, puis passe ses champs
+et le titre du template au service de génération. La méthode `parse_import_file(file, **context)` du handler
+instancie le serializer avec le contexte et `handler`, puis appelle le service de parsing.
 
 ```python
 from datetime import date
@@ -41,15 +42,20 @@ class SolidBiomassHandler(ActionIndustryHandler):
 ```
 
 ```python
+from traceability.services.excel_template import generate_template
+
 handler = SolidBiomassHandler()
-template = handler.generate_import_template(**context)
+context = {**context, "handler": handler}
+serializer = handler.excel_import_serializer_class(context=context)
+title = getattr(serializer.Meta, "template_title", "Import")
+template = generate_template(serializer.excel_fields, title)
 rows = handler.parse_import_file(file, **context)
 serializer = SolidBiomassImportSerializer(data=rows, many=True, context=context)
 serializer.is_valid(raise_exception=True)
 serializer.save()  # Fournir les autres attributs requis par le modèle pour créer les objets.
 ```
 
-`generate_import_template()` renvoie un fichier binaire en mémoire, positionné au début.
+`generate_template(fields, title)` renvoie un fichier binaire en mémoire, positionné au début.
 La feuille s'appelle `Import` par défaut. Les serializers d'actions utilisent `Import actions {industry}`.
 Le titre se configure dans `Meta.template_title` (par exemple `"Import actions H2"`).
 
