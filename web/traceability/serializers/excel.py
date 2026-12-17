@@ -1,6 +1,26 @@
 from rest_framework import serializers
 
 from core.serializer_validators import UniqueInListSerializer
+from traceability.handlers.excel import (
+    CertificateField,
+    EccrField,
+    EccsField,
+    EecField,
+    EiField,
+    ElField,
+    EpField,
+    EscaField,
+    EtdField,
+    EuField,
+    MaterialField,
+    PosIdField,
+    QuantityField,
+    ShippingDateField,
+    ShippingDistanceField,
+    ShippingMethodField,
+    SiteField,
+    WorkingDateField,
+)
 from traceability.models import Action
 from traceability.services.action_import_file import store_action_import_file
 from traceability.services.excel_parser import parse_file
@@ -9,12 +29,25 @@ from traceability.services.excel_template import build_template_columns, generat
 ACTION_MODEL_FIELDS = {field.name for field in Action._meta.fields}
 
 
-class ActionExcelModelSerializer(serializers.ModelSerializer):
-    """Use DRF fields as the definition of an Excel import.
-
-    The traceability services handle workbook generation and parsing.
-    Conversion, validation and creation follow the normal DRF lifecycle.
-    """
+class ActionExcelImportSerializer(serializers.ModelSerializer):
+    pos_id = PosIdField()
+    material = MaterialField()
+    certificate = CertificateField()
+    quantity = QuantityField()
+    site = SiteField()
+    shipping_date = ShippingDateField()
+    shipping_distance = ShippingDistanceField()
+    shipping_method = ShippingMethodField()
+    working_date = WorkingDateField()
+    eec = EecField()
+    el = ElField()
+    ei = EiField()
+    ep = EpField()
+    etd = EtdField()
+    eu = EuField()
+    eccs = EccsField()
+    esca = EscaField()
+    eccr = EccrField()
 
     @property
     def excel_fields(self):

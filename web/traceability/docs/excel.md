@@ -10,12 +10,12 @@ et lui transmettent le contexte, en renseignant automatiquement `handler`.
 ```python
 from datetime import date
 
-from traceability.serializers.excel import ActionExcelModelSerializer
+from traceability.serializers.excel import ActionExcelImportSerializer
 from traceability.models import Action
 from traceability.handlers.excel import DeliveryYearField, EmissionField, MaterialField, QuantityField
 
 
-class SolidBiomassImportSerializer(ActionExcelModelSerializer):
+class SolidBiomassImportSerializer(ActionExcelImportSerializer):
     material = MaterialField(label="Combustible")
     quantity = QuantityField(label="Quantité livrée (kg)")
     delivery_year = DeliveryYearField()
@@ -72,7 +72,9 @@ intermédiaires restent présentes pour conserver les numéros de ligne des erre
 Les erreurs de structure sont renvoyées par la vue sous `{"error": "INVALID_FILE"}` ; un fichier sans données sous
 `{"error": "EMPTY_FILE"}`. Les erreurs DRF restent dans `validation_errors`, avec le numéro de ligne Excel.
 
-Pour définir un import de filière, hériter directement de `ActionExcelModelSerializer` et composer ses champs
+Pour définir un import de filière, hériter directement de `ActionExcelImportSerializer`, qui déclare les champs
+partagés par défaut. Les champs inclus et leur ordre sont définis dans `Meta.fields`.
+Seuls les champs supplémentaires et les surcharges sont déclarés dans le serializer de filière,
 à partir des constructeurs partagés de `handlers/excel.py` (`EiField()`, `ShippingDateField()`, etc.).
 Les libellés, aides, couleurs et règles par défaut vivent sur ces constructeurs ; seules les différences de la filière
 sont surchargées. Définir `Meta.model = Action`, `Meta.list_serializer_class = ActionExcelImportListSerializer`

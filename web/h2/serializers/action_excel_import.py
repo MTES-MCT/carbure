@@ -17,17 +17,8 @@ from h2.handlers.excel import (
     ShippingFuelTypeField,
     ShippingMassField,
 )
-from traceability.handlers.excel import (
-    EccsField,
-    EiField,
-    EpField,
-    EuField,
-    ShippingDateField,
-    ShippingDistanceField,
-    ShippingMethodField,
-)
 from traceability.models import Action, ActionStatus
-from traceability.serializers.excel import ActionExcelImportListSerializer, ActionExcelModelSerializer
+from traceability.serializers.excel import ActionExcelImportListSerializer, ActionExcelImportSerializer
 
 TRANSPORT_FIELDS = ("shipping_method", "shipping_distance", "shipping_date", "etd1")
 
@@ -40,16 +31,7 @@ def _road_transport_off_site(attrs):
     return _not_consumed_on_production_site(attrs) and attrs.get("shipping_method") == Action.ROAD
 
 
-class H2ActionExcelImportSerializer(ActionExcelModelSerializer):
-    """H2 Excel extras: validated then discarded, not stored on Action."""
-
-    ei = EiField()
-    ep = EpField()
-    eu = EuField()
-    eccs = EccsField()
-    shipping_date = ShippingDateField()
-    shipping_distance = ShippingDistanceField()
-    shipping_method = ShippingMethodField()
+class H2ActionExcelImportSerializer(ActionExcelImportSerializer):
     pos_id = H2PosIdField()
     certificate = H2CertificateField()
     material = H2MaterialField()
