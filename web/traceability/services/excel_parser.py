@@ -9,6 +9,10 @@ class ExcelParseError(ValueError):
     """The workbook cannot be read or does not match the import definition."""
 
 
+class ExcelEmptyFileError(ExcelParseError):
+    """The workbook contains no data rows."""
+
+
 def parse_file(file, fields, title):
     columns = build_template_columns(fields)
     records = iter(read_worksheet(file, title))
@@ -65,4 +69,6 @@ def trim_empty_trailing_rows(rows):
     # validation errors retain their actual Excel row numbers.
     while rows and all(value is None for value in rows[-1].values()):
         rows.pop()
+    if not rows:
+        raise ExcelEmptyFileError("The workbook contains no data rows.")
     return rows

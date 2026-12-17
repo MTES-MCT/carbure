@@ -2,10 +2,11 @@
 
 Le serializer est la définition unique du template, du parsing, de la validation et de la création.
 Les fonctions de `services/excel_parser.py` prennent en charge la lecture et le contrôle de structure ;
-`services/excel_template.py` génère le classeur. Les mixins des vues appellent directement ces fonctions de service.
+`services/excel_template.py` génère le classeur. Le mixin de template appelle directement ce service.
 Le handler choisit `excel_import_serializer_class` et fournit les lookups de sa filière.
-Les mixins instancient ce serializer avec le contexte de la vue, qui contient `handler`, puis passent ses champs
-et le titre du template aux services.
+Pour l'import, le mixin valide le fichier avec `ActionExcelUploadSerializer`, appelle le parser puis valide
+les lignes avec le serializer de filière via `is_valid(raise_exception=True)`.
+Il formate les erreurs avec les numéros de ligne Excel, puis appelle `save()` dans une transaction atomique.
 
 ```python
 from datetime import date
@@ -47,7 +48,7 @@ from traceability.services.excel_template import generate_template
 handler = SolidBiomassHandler()
 context = {**context, "handler": handler}
 serializer = handler.excel_import_serializer_class(context=context)
-title = getattr(serializer.Meta, "template_title", "Import")
+title = serializer.template_title
 template = generate_template(serializer.excel_fields, title)
 rows = parse_file(file, serializer.excel_fields, title)
 serializer = SolidBiomassImportSerializer(data=rows, many=True, context=context)
@@ -58,6 +59,7 @@ serializer.save()  # Fournir les autres attributs requis par le modèle pour cr�
 `generate_template(fields, title)` renvoie un fichier binaire en mémoire, positionné au début.
 La feuille s'appelle `Import` par défaut. Les serializers d'actions utilisent `Import actions {industry}`.
 Le titre se configure dans `Meta.template_title` (par exemple `"Import actions H2"`).
+La propriété `serializer.template_title` renvoie ce titre, ou `"Import"` s'il n'est pas défini dans `Meta`.
 
 Les champs viennent de `self.fields` : héritage DRF, ordre de `Meta.fields`, champs déduits du modèle,
 `Meta.extra_kwargs` et surcharges de `get_fields()` sont respectés. Les champs `read_only` sont exclus ;
@@ -80,7 +82,8 @@ le contexte de validation pour les imports de plusieurs lignes.
 `parse_file(file, fields, title)` renvoie une liste de dictionnaires utilisant les noms des champs, sans convertir les cellules ni
 résoudre les relations. Les dates Excel restent utilisables par `ExcelDateField` et `ExcelMonthYearField`.
 Les colonnes peuvent être réordonnées. Les feuilles absentes, en-têtes manquants, inconnus ou dupliqués et lignes
-d'aide modifiées déclenchent `ExcelParseError`. Les lignes vides finales du template sont retirées ; les lignes vides
+d'aide modifiées déclenchent `ExcelParseError`. Les lignes vides finales du template sont retirées ; si aucune ligne
+de données ne reste, le parser lève `ExcelEmptyFileError`, qui hérite de `ExcelParseError`. Les lignes vides
 intermédiaires restent présentes pour conserver les numéros de ligne des erreurs.
 
 Les erreurs de structure sont renvoyées par la vue sous `{"error": "INVALID_FILE"}` ; un fichier sans données sous

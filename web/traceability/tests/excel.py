@@ -72,10 +72,10 @@ GENERIC_ROW = {
 
 def fill_action_template(handler, values_by_key, extra_headers=None):
     serializer = handler.excel_import_serializer_class(context={"handler": handler})
-    file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
+    file_handle = generate_template(serializer.excel_fields, serializer.template_title)
     workbook = load_workbook(filename=BytesIO(file_handle.read()))
     file_handle.close()
-    sheet = workbook[serializer.Meta.template_title]
+    sheet = workbook[serializer.template_title]
     data_row = serializer.data_start_row
     for column, key in enumerate(serializer.excel_fields, start=1):
         sheet.cell(row=data_row, column=column, value=values_by_key.get(key))

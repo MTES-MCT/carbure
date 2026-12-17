@@ -26,9 +26,8 @@ class ExcelTemplateActionMixin:
             raise MethodNotAllowed(request.method)
 
         serializer = request.handler.excel_import_serializer_class(context=self.get_serializer_context())
-        title = getattr(serializer.Meta, "template_title", "Import")
 
-        with closing(generate_template(serializer.excel_fields, title)) as template:
+        with closing(generate_template(serializer.excel_fields, serializer.template_title)) as template:
             response = HttpResponse(template.read(), content_type="application/vnd.ms-excel")
 
         filename = f"carbure_{request.handler.industry.lower()}_template.xlsx"

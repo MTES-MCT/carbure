@@ -2,11 +2,10 @@ from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import MethodNotAllowed
+from rest_framework.exceptions import MethodNotAllowed, ValidationError
 from rest_framework.response import Response
 
-from core.excel_importer import ExcelImporter, ExcelValidationError
-from traceability.services.excel_parser import ExcelParseError, parse_file
+from traceability.services.excel_parser import ExcelEmptyFileError, ExcelParseError, parse_file
 
 
 class ActionExcelUploadSerializer(serializers.Serializer):
@@ -27,53 +26,41 @@ class ExcelImportActionMixin:
     )
     @action(detail=False, methods=["post"], url_path="import")
     def import_actions(self, request, *args, **kwargs):
-        if request.handler.excel_import_serializer_class is None:
+        serializer_class = request.handler.excel_import_serializer_class
+        if serializer_class is None:
             raise MethodNotAllowed(request.method)
 
         file_serializer = ActionExcelUploadSerializer(data=request.data)
-        if not file_serializer.is_valid():
-            return Response(file_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        file_serializer.is_valid(raise_exception=True)
 
-        context = {**self.get_serializer_context(), "import_file": file_serializer.validated_data["file"]}
-        serializer = request.handler.excel_import_serializer_class(context=context)
+        file = file_serializer.validated_data["file"]
+        context = {**self.get_serializer_context(), "import_file": file}
+        definition = serializer_class(context=context)
+
         try:
-            rows = parse_file(
-                file_serializer.validated_data["file"],
-                serializer.excel_fields,
-                getattr(serializer.Meta, "template_title", "Import"),
-            )
+            rows = parse_file(file, definition.excel_fields, definition.template_title)
+        except ExcelEmptyFileError:
+            return Response({"error": ExcelImportActionMixinErrors.EMPTY_FILE}, status=status.HTTP_400_BAD_REQUEST)
         except ExcelParseError:
-            return Response(
-                {"error": ExcelImportActionMixinErrors.INVALID_FILE},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return Response({"error": ExcelImportActionMixinErrors.INVALID_FILE}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not rows:
-            return Response(
-                {"error": ExcelImportActionMixinErrors.EMPTY_FILE},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        serializer = serializer_class(data=rows, many=True, context=context)
 
-        serializer = request.handler.excel_import_serializer_class(
-            data=rows,
-            many=True,
-            context=context,
-        )
         try:
-            serializer = ExcelImporter.validate_retrieved_data(
-                serializer,
-                config={"header_row": serializer.child.data_start_row - 2},
-                nb_rows=len(rows),
-            )
-        except ExcelValidationError as exc:
-            return Response(
-                {
-                    "validation_errors": exc.validation_errors,
-                    "total_errors": len(exc.validation_errors),
-                    "total_rows_processed": exc.total_rows_processed,
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            serializer.is_valid(raise_exception=True)
+        except ValidationError as exc:
+            validation_errors = [
+                {"row": definition.data_start_row + index, "errors": error}  #
+                for index, error in exc.detail.items()
+            ]
+
+            data = {
+                "validation_errors": validation_errors,
+                "total_errors": len(validation_errors),
+                "total_rows_processed": len(rows),
+            }
+
+            return Response(data, status=status.HTTP_400_BAD_REQUEST)
 
         with transaction.atomic():
             serializer.save()

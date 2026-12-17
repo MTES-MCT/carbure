@@ -39,7 +39,7 @@ class H2ActionExcelTemplateTest(TestCase):
         )
 
         serializer = H2ActionHandler.excel_import_serializer_class(context={"handler": H2ActionHandler, "entity": entity})
-        file_handle = generate_template(serializer.excel_fields, serializer.Meta.template_title)
+        file_handle = generate_template(serializer.excel_fields, serializer.template_title)
         workbook = load_workbook(filename=file_handle)
         file_handle.close()
         self.addCleanup(workbook.close)
@@ -80,7 +80,7 @@ class ParseH2ActionImportFileTest(TestCase):
         )
 
         serializer = H2ActionHandler.excel_import_serializer_class(context={"handler": H2ActionHandler})
-        rows = parse_file(buffer, serializer.excel_fields, serializer.Meta.template_title)
+        rows = parse_file(buffer, serializer.excel_fields, serializer.template_title)
 
         self.assertEqual(rows[0]["lot_id"], "LOT-001")
         self.assertEqual(rows[0]["consumed_on_production_site"], "Non")

@@ -235,6 +235,10 @@ class ActionExcelImportSerializer(serializers.ModelSerializer):
         list_serializer_class = ActionExcelImportListSerializer
 
     @property
+    def template_title(self):
+        return getattr(self.Meta, "template_title", "Import")
+
+    @property
     def excel_fields(self):
         return {name: field for name, field in self.fields.items() if not field.read_only}
 
