@@ -181,9 +181,10 @@ class Action(models.Model):
         for action in actions:
             action.pos_id = action.pos_id or None
             action.generate_carbure_id()
-        Action.unannotated.bulk_create(actions)
 
-        created_actions = Action.objects.filter(carbure_id__in=[action.carbure_id for action in actions])
+        Action.unannotated.bulk_create(actions)
+        created_actions = Action.unannotated.filter(carbure_id__in=[action.carbure_id for action in actions])
+
         created_statuses = [ActionStatus(status=default_status, action=action) for action in created_actions]
         ActionStatus.objects.bulk_create(created_statuses)
 
