@@ -23,6 +23,7 @@ import { useActionQueryBuilder } from "traceability/hooks/use-action-query-build
 import { useCombinedQuery } from "traceability/hooks/use-combined-query"
 import { useStableQuery } from "traceability/hooks/use-stable-query"
 import { useActionTabs } from "traceability/hooks/use-action-tabs"
+import { optionsWithinQuery } from "traceability/hooks/scope-query-filters"
 import { ActionModal } from "traceability/components/action-modal"
 import { ActionExcelImportDialog } from "traceability/components/action-excel-import-dialog"
 
@@ -60,6 +61,8 @@ export const ActionsPage = ({
     ...(actionTabs.activeTab?.columns ?? []),
   ].filter((column) => column.condition?.(entity) ?? true)
 
+  const presetQuery = useCombinedQuery(fixedQuery, actionTabs.query)
+
   const visibleFilters = (actionTabs.activeTab?.filters ?? filters).filter(
     (filter) => filter.condition?.(entity) ?? true
   )
@@ -85,7 +88,7 @@ export const ActionsPage = ({
 
   const { state, actions, query } = useActionQueryBuilder()
 
-  const combinedQuery = useCombinedQuery(fixedQuery, actionTabs.query, query)
+  const combinedQuery = useCombinedQuery(presetQuery, query)
 
   const { result, loading } = useQuery(getActions, {
     key: QUERY_KEY,
@@ -93,8 +96,11 @@ export const ActionsPage = ({
   })
 
   const getFilterOptions = useCallback(
-    (filter: ActionFilter) => getActionFilters(filter, industry, combinedQuery),
-    [industry, combinedQuery]
+    (filter: ActionFilter) =>
+      getActionFilters(filter, industry, combinedQuery).then((options) =>
+        optionsWithinQuery(options, presetQuery, filter)
+      ),
+    [industry, combinedQuery, presetQuery]
   )
 
   if (actionTabs.redirect) return actionTabs.redirect
