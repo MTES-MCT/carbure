@@ -161,25 +161,29 @@ class Action(models.Model):
         attach_inherited_fields(ordered)
         return ordered
 
-    def save(self, *args, **kwargs):
-        self.pos_id = self.pos_id or None
+    def generate_carbure_id(self):
         if not self.carbure_id:
             created_at = self.created_at or django_timezone.now()
             year = created_at.astimezone(timezone.utc).year
             code = "".join(secrets.choice(CARBURE_ID_ALPHABET) for _ in range(CARBURE_ID_CODE_LENGTH))
             self.carbure_id = f"{CARBURE_ID_PREFIX}{year}-{self.industry}-{code}"
+
+    def save(self, *args, **kwargs):
+        self.pos_id = self.pos_id or None
+        self.generate_carbure_id()
         super().save(*args, **kwargs)
 
     @staticmethod
     @transaction.atomic
     def bulk_create(actions: list["Action"], default_status=ActionStatus.CREATED) -> QuerySet["Action"]:
-        # MySQL does not return autoincrement ids from a bulk insert, and pos_id
-        # may be null, so each row is saved to recover its primary key.
+        # MySQL does not return autoincrement ids from a bulk insert. Generate
+        # Carbure IDs first so we can retrieve the inserted actions afterwards.
         for action in actions:
             action.pos_id = action.pos_id or None
-            action.save()
+            action.generate_carbure_id()
+        Action.unannotated.bulk_create(actions)
 
-        created_actions = Action.objects.filter(pk__in=[action.pk for action in actions])
+        created_actions = Action.objects.filter(carbure_id__in=[action.carbure_id for action in actions])
         created_statuses = [ActionStatus(status=default_status, action=action) for action in created_actions]
         ActionStatus.objects.bulk_create(created_statuses)
 
