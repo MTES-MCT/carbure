@@ -3,16 +3,29 @@ import { CertificatesPage } from "traceability/certificates"
 import { ActionStatus, ActionType } from "traceability/types"
 
 const AdminCertificatesPage = () => {
-  const page = useH2CertificatesPage()
+  const { page, columns, dataColumns, baseFilters, filters, tabs } =
+    useH2CertificatesPage()
+  const parties = [columns.sender, columns.recipient]
 
   return (
     <CertificatesPage
       {...page}
       // Pas encore de requête pour les certificats disponibles de tout le monde.
       fixedQuery={{
-        type: [ActionType.VALORIZE],
-        status: [ActionStatus.CREATED],
+        type: [ActionType.VALORIZE, ActionType.TRANSFER],
+        status: [ActionStatus.CREATED, ActionStatus.ACCEPTED],
       }}
+      filters={[...baseFilters, filters.sender, filters.recipient]}
+      tabs={[
+        {
+          ...tabs.available,
+          columns: [columns.availableStatus, ...parties, ...dataColumns],
+        },
+        {
+          ...tabs.history,
+          columns: [columns.emptiedStatus, ...parties, ...dataColumns],
+        },
+      ]}
     />
   )
 }
