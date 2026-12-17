@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from h2.handlers import H2ActionHandler
+from h2.handlers.action import H2ActionHandler
 from traceability.tests.excel import fill_action_template
 
 

@@ -1,4 +1,4 @@
-from h2.handlers import H2ActionHandler
+from h2.handlers.action import H2ActionHandler
 from solid_biomass.handlers import SolidBiomassActionHandler
 from traceability.models import Industry
 

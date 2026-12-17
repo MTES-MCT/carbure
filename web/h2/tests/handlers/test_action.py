@@ -1,7 +1,7 @@
 from django.test import TestCase
 
 from core.tests_utils import PermissionTestMixin
-from h2.handlers import H2ActionHandler
+from h2.handlers.action import H2ActionHandler
 from h2.permissions import (
     HasH2AdminRights,
     HasHRSRights,

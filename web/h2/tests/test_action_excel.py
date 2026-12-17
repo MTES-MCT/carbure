@@ -3,7 +3,7 @@ from openpyxl import load_workbook
 
 from core.models import Entity
 from core.models.certificate import GenericCertificate
-from h2.handlers import H2ActionHandler
+from h2.handlers.action import H2ActionHandler
 from h2.tests.excel import filled_h2_template
 from traceability.factories import MaterialFactory
 from traceability.models import Industry, Tag
