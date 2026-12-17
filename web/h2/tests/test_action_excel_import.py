@@ -13,7 +13,6 @@ from h2.serializers.action_excel_import import H2ActionExcelImportSerializer
 from h2.tests.excel import filled_h2_template
 from traceability.factories import MaterialFactory
 from traceability.models import Action, ActionStatus, Industry, Tag
-from traceability.services.action_excel import parse_action_import_file
 from transactions.factories.certificate import GenericCertificateFactory
 from transactions.models.site import Site
 
@@ -196,7 +195,7 @@ class H2ActionExcelImportViewTest(APITestCase):
         self.assertTrue(any("shipping_fuel_type" in row["errors"] for row in response.data["validation_errors"]))
 
     def test_import_allows_blank_shipping_when_consumed_on_production_site(self):
-        rows = parse_action_import_file(
+        rows = H2ActionHandler().parse_import_file(
             filled_h2_template(
                 pos_id="H2-001",
                 material_name=self.material.name,
@@ -208,8 +207,7 @@ class H2ActionExcelImportViewTest(APITestCase):
                 shipping_date=None,
                 shipping_fuel_type=None,
                 etd1=None,
-            ),
-            H2ActionHandler(),
+            )
         )
         serializer = H2ActionExcelImportSerializer(
             data=rows,

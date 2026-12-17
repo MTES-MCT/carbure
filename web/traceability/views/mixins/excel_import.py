@@ -2,12 +2,12 @@ from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.response import Response
 
 from core.excel_importer import ExcelImporter, ExcelValidationError
-from core.import_export_template import DATA_START_ROW, get_data_start_row
 from traceability.serializers.action import ActionExcelUploadSerializer
-from traceability.services.action_excel import parse_action_import_file
+from traceability.services.excel_parser import ExcelParseError
 
 
 class ExcelImportActionMixinErrors:
@@ -24,13 +24,17 @@ class ExcelImportActionMixin:
     )
     @action(detail=False, methods=["post"], url_path="import")
     def import_actions(self, request, *args, **kwargs):
+        if request.handler.excel_import_serializer_class is None:
+            raise MethodNotAllowed(request.method)
+
         file_serializer = ActionExcelUploadSerializer(data=request.data)
         if not file_serializer.is_valid():
             return Response(file_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+        context = {**self.get_serializer_context(), "import_file": file_serializer.validated_data["file"]}
         try:
-            rows = parse_action_import_file(file_serializer.validated_data["file"], request.handler)
-        except Exception:
+            rows = request.handler.parse_import_file(file_serializer.validated_data["file"], **context)
+        except ExcelParseError:
             return Response(
                 {"error": ExcelImportActionMixinErrors.INVALID_FILE},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -45,12 +49,12 @@ class ExcelImportActionMixin:
         serializer = request.handler.excel_import_serializer_class(
             data=rows,
             many=True,
-            context={**self.get_serializer_context(), "import_file": file_serializer.validated_data["file"]},
+            context=context,
         )
         try:
             serializer = ExcelImporter.validate_retrieved_data(
                 serializer,
-                config={"header_row": get_data_start_row(request.handler.excel_columns) - DATA_START_ROW},
+                config={"header_row": serializer.child.data_start_row - 2},
                 nb_rows=len(rows),
             )
         except ExcelValidationError as exc:

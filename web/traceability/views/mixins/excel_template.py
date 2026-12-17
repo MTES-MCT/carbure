@@ -1,9 +1,10 @@
+from contextlib import closing
+
+from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.decorators import action
-
-from core.excel import ExcelResponse
-from traceability.services.action_excel import build_action_import_template
+from rest_framework.exceptions import MethodNotAllowed
 
 
 class ExcelTemplateActionMixin:
@@ -19,4 +20,11 @@ class ExcelTemplateActionMixin:
     )
     @action(detail=False, methods=["get"], url_path="import/template")
     def download_import_template(self, request, *args, **kwargs):
-        return ExcelResponse(build_action_import_template(request.handler, request.entity))
+        if request.handler.excel_import_serializer_class is None:
+            raise MethodNotAllowed(request.method)
+
+        with closing(request.handler.generate_import_template(**self.get_serializer_context())) as template:
+            response = HttpResponse(template.read(), content_type="application/vnd.ms-excel")
+        filename = f"import_actions_{request.handler.industry.lower()}_import_template.xlsx"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response

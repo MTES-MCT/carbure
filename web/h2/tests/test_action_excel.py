@@ -7,7 +7,6 @@ from h2.handlers.action import H2ActionHandler
 from h2.tests.excel import filled_h2_template
 from traceability.factories import MaterialFactory
 from traceability.models import Industry, Tag
-from traceability.services.action_excel import build_action_import_template, parse_action_import_file
 from transactions.factories.certificate import GenericCertificateFactory
 from transactions.models import Site
 
@@ -37,7 +36,7 @@ class H2ActionExcelTemplateTest(TestCase):
             certificate_type=GenericCertificate.ISCC,
         )
 
-        file_handle = build_action_import_template(H2ActionHandler(), entity)
+        file_handle = H2ActionHandler().generate_import_template(entity=entity)
         workbook = load_workbook(filename=file_handle)
         file_handle.close()
         self.addCleanup(workbook.close)
@@ -45,10 +44,11 @@ class H2ActionExcelTemplateTest(TestCase):
         headers = [cell.value for cell in workbook["Import actions H2"][1]]
         references = workbook["References"]
 
-        self.assertEqual(headers, [column["header"] for column in H2ActionHandler.excel_columns])
+        serializer = H2ActionHandler.excel_import_serializer_class(context={"handler": H2ActionHandler, "entity": entity})
+        self.assertEqual(headers, [field.label for field in serializer.excel_fields.values()])
 
         def reference_values(key):
-            index = next(i for i, spec in enumerate(H2ActionHandler.excel_columns, start=1) if spec.get("key") == key)
+            index = list(serializer.excel_fields).index(key) + 1
             return [
                 references.cell(row=row, column=index).value
                 for row in range(2, references.max_row + 1)
@@ -77,7 +77,7 @@ class ParseH2ActionImportFileTest(TestCase):
             site_name="Station Paris",
         )
 
-        rows = parse_action_import_file(buffer, H2ActionHandler())
+        rows = H2ActionHandler().parse_import_file(buffer)
 
         self.assertEqual(rows[0]["lot_id"], "LOT-001")
         self.assertEqual(rows[0]["consumed_on_production_site"], "Non")

@@ -1,24 +1,24 @@
 from django.test import TestCase
 from openpyxl import load_workbook
 
-from traceability.services.action_excel import build_action_import_template, parse_action_import_file
+from traceability.services.excel_parser import ExcelParseError
 from traceability.tests.excel import GENERIC_ROW, GenericExcelHandler, fill_action_template
 
 
 class ActionExcelTemplateTest(TestCase):
     def test_template_headers_match_handler_columns(self):
         handler = GenericExcelHandler()
-        file_handle = build_action_import_template(handler)
+        file_handle = handler.generate_import_template()
         workbook = load_workbook(filename=file_handle)
         file_handle.close()
         self.addCleanup(workbook.close)
 
         headers = [cell.value for cell in workbook["Import actions H2"][1]]
-        self.assertEqual(headers, [column["header"] for column in handler.excel_columns])
+        self.assertEqual(headers, [field.label for field in handler.excel_import_serializer_class().excel_fields.values()])
 
 
 class ParseActionImportFileTest(TestCase):
-    def test_maps_headers_to_keys_and_ignores_unknown_columns(self):
+    def test_rejects_unknown_columns(self):
         handler = GenericExcelHandler()
         buffer = fill_action_template(
             handler,
@@ -26,7 +26,12 @@ class ParseActionImportFileTest(TestCase):
             extra_headers=[("Colonne inconnue", "valeur ignorée")],
         )
 
-        rows = parse_action_import_file(buffer, handler)
+        with self.assertRaises(ExcelParseError):
+            handler.parse_import_file(buffer)
+
+    def test_maps_headers_to_keys(self):
+        handler = GenericExcelHandler()
+        rows = handler.parse_import_file(fill_action_template(handler, GENERIC_ROW))
 
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["pos_id"], "ACT-001")
