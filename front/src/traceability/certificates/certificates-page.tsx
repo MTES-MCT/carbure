@@ -4,20 +4,20 @@ import {
   ActionsPage,
   ActionsPageProps,
 } from "traceability/components/actions-page"
+import { ActionFieldset } from "traceability/hooks/action-fields"
+import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
 
-import {
-  CertificatesOverrides,
-  useCertificatesPage,
-} from "./use-certificates-page"
+import { useCertificatesPage } from "./use-certificates-page"
 
-type CertificatesPageDefault = "listTitle" | "detailTitle" | "filters"
+type CertificatesPageDefault = "listTitle" | "detailTitle"
 
 export type CertificatesPageProps = Omit<
   ActionsPageProps,
-  CertificatesPageDefault | "columns"
+  CertificatesPageDefault | "columns" | "filters" | "fieldsets"
 > &
   Partial<Pick<ActionsPageProps, CertificatesPageDefault>> & {
-    overrides?: CertificatesOverrides
+    filters: ActionFilterDisplay[]
+    fieldsets: ActionFieldset[]
   }
 
 export function CertificatesPage({
@@ -26,22 +26,21 @@ export function CertificatesPage({
   tabs,
   filters,
   fieldsets,
-  overrides,
   ...pageProps
 }: CertificatesPageProps) {
   const { t } = useTranslation()
-  const defaults = useCertificatesPage(overrides)
+  const { tabs: defaultTabs } = useCertificatesPage()
 
   return (
     <ActionsPage
       {...pageProps}
       listTitle={listTitle ?? t("Certificats")}
       detailTitle={detailTitle ?? t("Certificat n˚")}
-      tabs={tabs ?? [defaults.tabs.available, defaults.tabs.history]}
-      // Each tab carries its columns. An empty list keeps them from being repeated.
+      tabs={tabs ?? [defaultTabs.available, defaultTabs.history]}
+      // Columns live on the tabs. An empty list keeps them from being repeated.
       columns={[]}
-      filters={filters ?? defaults.defaultFilters}
-      fieldsets={fieldsets ?? defaults.fieldsets}
+      filters={filters}
+      fieldsets={fieldsets}
     />
   )
 }
