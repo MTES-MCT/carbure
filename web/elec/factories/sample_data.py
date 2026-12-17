@@ -91,7 +91,7 @@ def setup_meter_readings(cpo: Entity, meters: list[ElecMeter], year: int):
             quarter=quarter,
             operating_unit=OPERATING_UNIT,
             source=ElecProvisionCertificate.METER_READINGS,
-            defaults={"energy_amount": renewable_energy},
+            defaults={"energy_amount": renewable_energy, "enr_ratio": ENR_RATIO},
         )
 
 
