@@ -17,7 +17,7 @@ services:
       - 127.0.0.1:33060:33060
 
   carbure-redis:
-    image: redis:8.10.3
+    image: redis:7.2.17
     container_name: carbure_redis
     <<: *common-settings
     volumes:

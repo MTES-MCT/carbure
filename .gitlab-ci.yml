@@ -36,7 +36,7 @@ check-backend:
   extends: .backend
   services:
     - mysql:8.4.13
-    - redis:8.10.3
+    - redis:7.2.17
   script:
     - export CARBURE_HOME=$(pwd)
     - export DATABASE_URL=mysql://root:$MYSQL_ROOT_PASSWORD@mysql:3306/$MYSQL_DATABASE
