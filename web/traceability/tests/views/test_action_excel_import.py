@@ -15,7 +15,7 @@ from traceability.factories import MaterialFactory
 from traceability.handlers.registry import ACTION_HANDLERS
 from traceability.models import Action, Industry
 from traceability.models.action_status import ActionStatus
-from traceability.services.action_import_file import ACTION_IMPORT_UPLOAD_DIR
+from traceability.services.action_excel_import import ACTION_IMPORT_UPLOAD_DIR
 from traceability.tests.excel import GenericActionImportSerializer, GenericExcelHandler, filled_generic_template
 from traceability.views.mixins.excel_import import ExcelImportActionMixinErrors
 from transactions.factories.certificate import GenericCertificateFactory
@@ -310,7 +310,7 @@ class ActionExcelImportViewTest(APITestCase):
     def test_import_deletes_file_when_action_create_fails(self):
         with (
             patch(
-                "traceability.serializers.excel.Action.bulk_create",
+                "traceability.services.action_excel_import.Action.bulk_create",
                 side_effect=RuntimeError("db down"),
             ),
             patch("django.db.models.fields.files.FieldFile.delete") as mock_delete,
