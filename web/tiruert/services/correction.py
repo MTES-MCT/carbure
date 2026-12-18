@@ -17,6 +17,18 @@ from tiruert.services.operation import OperationService
 
 class CorrectionService:
     @staticmethod
+    def _lock_correction_scope(lot_ids: list[int]) -> list[int]:
+        lot_ids = OperationService.lock_lots_for_update(lot_ids)
+        if not lot_ids:
+            return []
+        entity_pairs = Operation.objects.filter(details__lot_id__in=lot_ids).values_list(
+            "debited_entity_id", "credited_entity_id"
+        )
+        entity_ids = {entity_id for pair in entity_pairs for entity_id in pair if entity_id is not None}
+        DebtService.lock_entities(entity_ids)
+        return lot_ids
+
+    @staticmethod
     def get_corrected_operation_ids(operation: Operation, accessible_operations: QuerySet[Operation]) -> list[int]:
         """Return visible operations associated with a GHG correction."""
         ghg_delta = operation.ghg_delta
@@ -49,17 +61,22 @@ class CorrectionService:
     @transaction.atomic
     def create_correction_operations_for_lot_update(lot_ids: list[int]):
         """Apply GHG and volume corrections for the given lots in one transaction."""
-        CorrectionService.create_correction_operations_for_lot_ghg_update(lot_ids)
-        CorrectionService.create_correction_operations_for_lot_volume_update(lot_ids)
+        lot_ids = CorrectionService._lock_correction_scope(lot_ids)
+        if not lot_ids:
+            return
+        CorrectionService.create_correction_operations_for_lot_ghg_update(lot_ids, scope_locked=True)
+        CorrectionService.create_correction_operations_for_lot_volume_update(lot_ids, scope_locked=True)
 
     @staticmethod
     @transaction.atomic
-    def create_correction_operations_for_lot_ghg_update(lot_ids: list[int]):
+    def create_correction_operations_for_lot_ghg_update(lot_ids: list[int], *, scope_locked: bool = False):
         """Correct confirmed credits and affected debits after lot emission-rate changes."""
-        lot_ids = OperationService.lock_lots_for_update(lot_ids)
+        if not scope_locked:
+            lot_ids = CorrectionService._lock_correction_scope(lot_ids)
         if not lot_ids:
             return
 
+        # Fetch all relevant operation details for the given lots that may require GHG corrections.
         details = (
             OperationDetail.objects.filter(lot_id__in=lot_ids)
             .filter(
@@ -106,18 +123,6 @@ class CorrectionService:
         for detail in details:
             key = (detail.lot_id, detail.operation.customs_category, detail.operation.biofuel_id)
             details_by_lot_category_biofuel[key].append(detail)
-
-        debtor_ids = (
-            Operation.objects.filter(
-                type=Operation.TRANSFERT,
-                status__in=[Operation.ACCEPTED, Operation.CORRECTED],
-                details__lot_id__in=lot_ids,
-                debited_entity__isnull=False,
-            )
-            .values_list("debited_entity_id", flat=True)
-            .distinct()
-        )
-        DebtService.lock_entities(debtor_ids)
 
         updated_details = []
         corrected_operation_ids = set()
@@ -185,7 +190,7 @@ class CorrectionService:
             (
                 energy_mj(
                     Decimal(str(detail.volume)),
-                    Decimal(str(detail.lot.biofuel.pci_litre)),
+                    Decimal(str(detail.operation.biofuel.pci_litre)),
                     Decimal(str(detail.operation.renewable_energy_share)),
                 )
                 * delta
@@ -268,7 +273,7 @@ class CorrectionService:
 
     @staticmethod
     @transaction.atomic
-    def create_correction_operations_for_lot_volume_update(lot_ids: list[int]):
+    def create_correction_operations_for_lot_volume_update(lot_ids: list[int], *, scope_locked: bool = False):
         """
         Align the TIRUERT volume of each lot with its current CarbureLot volume.
 
@@ -279,10 +284,8 @@ class CorrectionService:
         - volume removed: debit when the lot balance of the credited entity covers it, otherwise record a
           TiruertDebt of the whole volume (no debit)
         """
-        if not lot_ids:
-            return
-
-        lot_ids = OperationService.lock_lots_for_update(lot_ids)
+        if not scope_locked:
+            lot_ids = CorrectionService._lock_correction_scope(lot_ids)
         if not lot_ids:
             return
 

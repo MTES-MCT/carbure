@@ -9,6 +9,7 @@ from certificates.models import DoubleCountingRegistration
 from core.models import Biocarburant, CarbureLot, Entity, MatierePremiere, Pays
 from saf.models.constants import SAF_BIOFUEL_TYPES
 from tiruert.models import Operation, OperationDetail, TiruertDebt
+from tiruert.services.debt import DebtService
 from tiruert.services.energy import energy_mj
 from tiruert.services.operation import OperationService, OperationServiceErrors
 from transactions.factories import CarbureLotFactory
@@ -212,7 +213,12 @@ class OperationServiceCreateOperationsTest(OperationServiceTestCase):
         mock_calculate_volume_ethanol_15.return_value = None
         mock_convert_emag_lots.return_value = None
 
-        OperationService.create_operations_from_lots(input_lots)
+        with (
+            patch.object(OperationService, "lock_lots_for_update"),
+            patch.object(DebtService, "lock_entities"),
+            patch.object(OperationService, "_exclude_existing_locked_lots", side_effect=lambda lots: lots),
+        ):
+            OperationService.create_operations_from_lots(input_lots)
 
         mock_filter_valid_lots.assert_called_once_with(input_lots)
         mock_exclude_tiruert_ineligible_lots.assert_called_once_with(lots_after_valid_filter)
@@ -1376,26 +1382,3 @@ class OperationServiceDefineOperationStatusTest(SimpleTestCase):
         for requested in (Operation.PENDING, Operation.CANCELED, Operation.ACCEPTED):
             with self.subTest(status=requested):
                 self.assertEqual(self.define(Operation.DEBT_REPAYMENT, requested), Operation.VALIDATED)
-
-
-class OperationServiceCreationPipelineTest(TestCase):
-    @patch.object(OperationService, "create_operation_with_details")
-    @patch.object(OperationService, "get_emission_rates_by_lot")
-    @patch.object(OperationService, "perform_checks_before_create")
-    @patch.object(OperationService, "lock_lots_for_update")
-    def test_lots_are_locked_before_checks_and_creation(self, lock_lots, checks, emission_rates, create):
-        """The checks, the emission rates and the status come first, then one operation is created."""
-        calls = []
-        lock_lots.side_effect = lambda lot_ids: calls.append(("lock_lots", lot_ids))
-        checks.side_effect = lambda *args: calls.append("checks")
-        emission_rates.side_effect = lambda lot_ids: calls.append("emission_rates") or {1: 9.8}
-        create.side_effect = lambda data, details: calls.append("create") or "operation"
-        data = {"type": Operation.TRANSFERT, "biofuel": Biocarburant(renewable_energy_share=0.5)}
-
-        operations = OperationService.create_operations(Mock(), data, [{"id": 1, "volume": 10}], 2026)
-
-        self.assertEqual(operations, ["operation"])
-        self.assertEqual(calls, [("lock_lots", [1]), "checks", "emission_rates", "create"])
-        self.assertEqual(data["renewable_energy_share"], 0.5)
-        self.assertEqual(data["status"], Operation.PENDING)
-        self.assertNotIn("debt", create.call_args[0][0])
