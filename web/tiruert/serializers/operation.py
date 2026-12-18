@@ -1,3 +1,5 @@
+from math import isfinite
+
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
@@ -11,7 +13,11 @@ from tiruert.serializers.balance import BalanceBiofuelSerializer
 from tiruert.serializers.fields import TruncatedFloatField
 from tiruert.serializers.operation_detail import OperationDetailSerializer
 from tiruert.services.operation import OperationService
-from tiruert.services.operation_excel_template import get_tiruert_operator_queryset
+from tiruert.services.operation_excel_template import (
+    EXCEL_DEBT_REPAYMENT_TCO2,
+    EXCEL_DEBT_REPAYMENT_VOLUME,
+    get_tiruert_operator_queryset,
+)
 
 
 class OperationDepotSerializer(serializers.Serializer):
@@ -170,8 +176,18 @@ class OperationImportGroupSerializer(serializers.Serializer):
     credited_entity = OperationEntitySerializer(allow_null=True)
     lot_count = serializers.IntegerField()
     total_volume = serializers.FloatField()
+    avoided_emissions = TruncatedFloatField(
+        read_only=True,
+        allow_null=True,
+        help_text=(
+            "Total avoided emissions in tCO2 of the lots allocated to this repayment operation, using their effective "
+            "emission rates and the ledger biofuel's PCI and renewable share. Truncated to two decimal places and not "
+            "capped to the debt balance; null for non-repayment operations."
+        ),
+    )
     rows = serializers.ListField(child=serializers.IntegerField())
     debt = OperationDebtSerializer(allow_null=True)
+    debt_type = serializers.ChoiceField(choices=TiruertDebt.DEBT_TYPES, allow_null=True)
 
 
 class OperationImportResponseSerializer(serializers.Serializer):
@@ -208,14 +224,23 @@ class OperationExcelRowSerializer(serializers.Serializer):
         return biofuel
 
     def validate_volume(self, value):
+        if not isfinite(value):
+            raise serializers.ValidationError(_("La valeur du volume doit être un nombre fini."))
         if value <= 0:
             raise serializers.ValidationError(_("La valeur du volume doit être supérieure à zéro."))
+        if round(value, 2) != value:
+            raise serializers.ValidationError(_("Le volume doit comporter au maximum deux décimales."))
         return value
 
     def validate_operation_type(self, value):
         normalized = str(value or "").strip().upper()
-        if normalized not in [Operation.TRANSFERT, Operation.TENEUR, Operation.DEBT_REPAYMENT]:
-            raise serializers.ValidationError(_("Le type d'opération doit être 'TRANSFERT', 'TENEUR' ou 'DEBT_REPAYMENT'."))
+        if normalized not in [Operation.TRANSFERT, Operation.TENEUR, EXCEL_DEBT_REPAYMENT_VOLUME, EXCEL_DEBT_REPAYMENT_TCO2]:
+            raise serializers.ValidationError(
+                _(
+                    "Le type d'opération doit être 'TRANSFERT', 'TENEUR', 'ACQUITTEMENT DETTE VOLUME' ou "
+                    "'ACQUITTEMENT DETTE TCO2'."
+                )
+            )
         return normalized
 
     def validate(self, attrs):
@@ -224,10 +249,18 @@ class OperationExcelRowSerializer(serializers.Serializer):
                 {"credited_entity": _("Destinataire requis pour les opérations de type TRANSFERT.")}
             )
         # A recipient would split the repayment rows into several groups, each checked against the same debts
-        if attrs.get("operation_type") == Operation.DEBT_REPAYMENT and attrs.get("credited_entity"):
-            raise serializers.ValidationError(
-                {"credited_entity": _("Le destinataire doit rester vide pour les opérations de type DEBT_REPAYMENT.")}
-            )
+        debt_types = {
+            EXCEL_DEBT_REPAYMENT_VOLUME: TiruertDebt.VOLUME,
+            EXCEL_DEBT_REPAYMENT_TCO2: TiruertDebt.TCO2,
+        }
+        debt_type = debt_types.get(attrs.get("operation_type"))
+        if debt_type:
+            if attrs.get("credited_entity"):
+                raise serializers.ValidationError(
+                    {"credited_entity": _("Le destinataire doit rester vide pour les acquittements de dette.")}
+                )
+            attrs["operation_type"] = Operation.DEBT_REPAYMENT
+            attrs["debt_type"] = debt_type
         return attrs
 
 

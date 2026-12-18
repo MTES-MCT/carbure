@@ -201,12 +201,10 @@ class OperationInputSerializerCreateTest(TestCase):
             self.assertIn("credited_entity", error.exception.detail)
 
     @patch("tiruert.serializers.operation.OperationService.get_emission_rates_by_lot")
-    @patch("tiruert.serializers.operation.OperationService.define_operation_status")
     @patch("tiruert.serializers.operation.OperationService.perform_checks_before_create")
     def test_create_creates_operation_and_details(
         self,
         _mock_perform_checks,
-        _mock_define_operation_status,
         mock_get_emission_rates_by_lot,
     ):
         """Should create Operation and OperationDetails from lots."""
@@ -242,6 +240,7 @@ class OperationInputSerializerCreateTest(TestCase):
         # Verify operation created
         self.assertIsNotNone(operation.id)
         self.assertEqual(operation.type, Operation.CESSION)
+        self.assertEqual(operation.status, Operation.PENDING)
         self.assertEqual(operation.biofuel, self.biofuel_eth)
         self.assertEqual(operation.renewable_energy_share, 0.5)
         self.assertEqual(operation.volume, 800)
@@ -379,6 +378,16 @@ class OperationExcelRowSerializerTest(TestCase):
             context.exception.detail,
             ["La valeur du volume doit être supérieure à zéro."],
         )
+
+    def test_volume_accepts_at_most_two_decimal_places(self):
+        serializer = OperationExcelRowSerializer()
+        for value in (1, 0.01, 1000.12, 1000.1):
+            with self.subTest(value=value):
+                self.assertEqual(serializer.validate_volume(value), value)
+
+        for value in (1000.119, 0.005, 1000.120001, float("inf"), float("nan")):
+            with self.subTest(value=value), self.assertRaises(serializers.ValidationError):
+                serializer.validate_volume(value)
 
     def test_serializer_validates_transfert_row(self):
         """A valid TRANSFERT row should resolve related objects correctly."""

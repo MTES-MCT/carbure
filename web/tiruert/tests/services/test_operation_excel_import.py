@@ -1,14 +1,25 @@
+import os
+from decimal import ROUND_CEILING, Decimal
+from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import xlsxwriter
 from django.test import TestCase
+from openpyxl import load_workbook
 from rest_framework import serializers
 
 from core.excel_importer import ExcelValidationError
 from core.models import Biocarburant, Entity, MatierePremiere
-from tiruert.models import Operation, OperationDetail
+from core.utils import truncate
+from tiruert.models import Operation, OperationDetail, TiruertDebt
 from tiruert.services.declaration_period import DeclarationPeriodService
 from tiruert.services.operation_excel_import import OperationExcelImportService, OperationGroup, _default_status
+from tiruert.services.operation_excel_template import (
+    EXCEL_DEBT_REPAYMENT_TCO2,
+    EXCEL_DEBT_REPAYMENT_VOLUME,
+    create_operation_import_template,
+)
 from tiruert.tests.debt_utils import DebtTestMixin
 from transactions.factories import CarbureLotFactory
 
@@ -79,6 +90,8 @@ class OperationExcelImportServiceHelpersTest(TestCase):
                 "customs_category": "CONV",
                 "available_volume": 200,
                 "emission_rate_per_mj": 9.8,
+                "avoided_emissions_tco2": 999,
+                "lot_pci_litre": 999,
                 "credited_entity_name": "A",
                 "operation_type": "TENEUR",
             },
@@ -94,6 +107,8 @@ class OperationExcelImportServiceHelpersTest(TestCase):
         self.assertNotIn("carbure_id", rows[0])
         self.assertNotIn("feedstock", rows[0])
         self.assertNotIn("credited_entity_name", rows[0])
+        self.assertNotIn("avoided_emissions_tco2", rows[0])
+        self.assertNotIn("lot_pci_litre", rows[0])
 
     def test_extract_ids_keeps_unique_valid_integers(self):
         """Should return a deduplicated set of valid integer ids and ignore invalid values."""
@@ -327,6 +342,45 @@ class OperationExcelImportServiceHelpersTest(TestCase):
             ],
         )
 
+    def test_validate_groups_keeps_validating_other_groups_when_tco2_lot_has_no_biofuel(self):
+        """A missing lot biofuel skips only the repeated group check, not aggregate volume validation."""
+        tco2_group = self._make_group(
+            operation_type=Operation.DEBT_REPAYMENT,
+            lot_volumes={1: 10.0},
+        )
+        tco2_group.debt_type = TiruertDebt.TCO2
+        other_group = self._make_group(operation_type=Operation.TRANSFERT, lot_volumes={2: 5.0})
+
+        with (
+            patch(
+                "tiruert.services.operation_excel_import.OperationExcelImportService._plan_debt_repayments",
+                return_value=["LOT_BIOFUEL_NOT_FOUND: 1"],
+            ),
+            patch(
+                "tiruert.services.operation_excel_import.OperationExcelImportService._validate_group",
+                return_value=[],
+            ) as mock_validate_group,
+            patch(
+                "tiruert.services.operation_excel_import.OperationExcelImportService._validate_shared_lot_volumes",
+                return_value=[],
+            ) as mock_validate_shared_lot_volumes,
+            patch(
+                "tiruert.services.operation_excel_import.OperationExcelImportService._validate_teneur_objectives",
+                return_value=[],
+            ) as mock_validate_teneur_objectives,
+        ):
+            with self.assertRaises(ExcelValidationError) as context:
+                OperationExcelImportService._validate_groups([tco2_group, other_group], total_rows=2, declaration_year=2026)
+
+        self.assertEqual(mock_validate_group.call_count, 1)
+        mock_validate_group.assert_called_once_with(other_group, other_group.biofuel, 2026)
+        mock_validate_shared_lot_volumes.assert_called_once_with([tco2_group, other_group])
+        mock_validate_teneur_objectives.assert_called_once_with([tco2_group, other_group], 2026)
+        self.assertEqual(
+            context.exception.validation_errors,
+            [{"errors": {"validation": ["LOT_BIOFUEL_NOT_FOUND: 1"]}}],
+        )
+
     def test_group_to_dict_uses_existing_operation_data(self):
         """Should serialize a group using existing operation metadata when an operation instance is provided."""
         debited = SimpleNamespace(id=1, name="Debited")
@@ -346,6 +400,17 @@ class OperationExcelImportServiceHelpersTest(TestCase):
         self.assertEqual(payload["status"], Operation.DRAFT)
         self.assertEqual(payload["lot_count"], 2)
         self.assertEqual(payload["total_volume"], 15.0)
+        self.assertIsNone(payload["avoided_emissions"])
+
+    @patch("tiruert.services.operation_excel_import.OperationService.get_emission_rates_by_lot")
+    def test_non_repayment_preview_has_no_emissions_lookup(self, mock_rates):
+        """Non-repayment operations report null without fetching rates used only for debt previews."""
+        groups = [self._make_group(operation_type=Operation.TENEUR), self._make_group(operation_type=Operation.TRANSFERT)]
+
+        entries = OperationExcelImportService._build_groups_data(groups, None)
+
+        self.assertTrue(all(entry["avoided_emissions"] is None for entry in entries))
+        mock_rates.assert_not_called()
 
     def test_default_status_returns_expected_value_by_operation_type(self):
         """Should return PENDING for TENEUR and DRAFT for TRANSFERT or unknown operation types."""
@@ -410,10 +475,12 @@ class OperationExcelImportServiceExecuteTest(TestCase):
     @patch("tiruert.services.operation_excel_import.OperationExcelImportService._build_lookup_caches")
     @patch("tiruert.services.operation_excel_import.OperationExcelRowSerializer")
     @patch("tiruert.services.operation_excel_import.OperationExcelImportService._parse_rows")
+    @patch("tiruert.services.operation_excel_import.OperationExcelImportService._lock_group_entities")
     @patch("tiruert.services.operation_excel_import.OperationService.lock_lots_for_update")
     def test_execute_create_mode_creates_operations(
         self,
         mock_lock_lots,
+        mock_lock_entities,
         mock_parse_rows,
         mock_row_serializer_cls,
         mock_build_lookup_caches,
@@ -428,6 +495,7 @@ class OperationExcelImportServiceExecuteTest(TestCase):
         """Should create operations and include created operation data in create mode response."""
         calls = []
         mock_lock_lots.side_effect = lambda lot_ids: calls.append(("lock_lots", lot_ids))
+        mock_lock_entities.side_effect = lambda groups: calls.append("lock_entities")
         mock_validate_groups.side_effect = lambda *args: calls.append("validate")
         debited = SimpleNamespace(id=1, name="Debited")
         parsed_rows = [{"lot_id": 1, "volume": 100, "operation_type": Operation.TENEUR}]
@@ -448,7 +516,7 @@ class OperationExcelImportServiceExecuteTest(TestCase):
 
         result = OperationExcelImportService.execute(Mock(), "create", debited)
 
-        self.assertEqual(calls, [("lock_lots", [1]), "validate"])
+        self.assertEqual(calls, [("lock_lots", [1]), "lock_entities", "validate"])
         mock_create_operations.assert_called_once_with(groups, 2026)
         mock_build_groups_data.assert_called_once_with(groups, operations)
         self.assertEqual(result, {"mode": "create", "operations": [{"created": True}]})
@@ -556,7 +624,7 @@ class OperationExcelImportServiceDebtRepaymentTest(DebtTestMixin, TestCase):
         return {
             "lot_id": lot.id,
             "volume": volume,
-            "operation_type": Operation.DEBT_REPAYMENT,
+            "operation_type": EXCEL_DEBT_REPAYMENT_VOLUME,
             "biofuel": "EMAG",
             "customs_category": MatierePremiere.CONV,
             **extra,
@@ -585,6 +653,7 @@ class OperationExcelImportServiceDebtRepaymentTest(DebtTestMixin, TestCase):
         self.assertEqual(operation.debt_id, debt.id)
         self.assertEqual(operation.debited_entity, self.entity)
         self.assertEqual(entry["debt"], {"id": debt.id, "lot": {"id": lot.id, "carbure_id": lot.carbure_id}})
+        self.assertEqual(entry["debt_type"], TiruertDebt.VOLUME)
         self.assertEqual(self.remaining(debt), 100)
 
     def test_validate_mode_previews_the_repayment_without_writing(self):
@@ -597,6 +666,7 @@ class OperationExcelImportServiceDebtRepaymentTest(DebtTestMixin, TestCase):
         (entry,) = result["operations"]
         self.assertIsNone(entry["operation_id"])
         self.assertEqual(entry["debt"]["id"], debt.id)
+        self.assertEqual(entry["debt_type"], TiruertDebt.VOLUME)
         self.assertEqual(entry["total_volume"], 200)
         self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
         self.assertEqual(self.remaining(debt), 300)
@@ -619,6 +689,46 @@ class OperationExcelImportServiceDebtRepaymentTest(DebtTestMixin, TestCase):
         self.assertEqual(self.remaining(debt_1), 0)
         self.assertEqual(self.remaining(debt_2), 0)
 
+    def test_repayment_emissions_follow_allocated_lots_and_effective_rates(self):
+        """Each FIFO split reports its own lots' emissions, matching the persisted details."""
+        lot_a = self.create_lot(1000)
+        lot_b = self.create_lot(500)
+        OperationDetail.objects.filter(lot=lot_b).update(emission_rate_per_mj=35, emission_rate_per_mj_delta=5)
+        first = self.create_debt(lot_a, 300)
+        second = self.create_debt(lot_a, 200)
+        rows = [self._row(lot_a, 250, avoided_emissions=99999), self._row(lot_b, 250)]
+        coefficient = self.biofuel.pci_litre * self.biofuel.renewable_energy_share / 1_000_000
+        expected = [(250 * 81.5 + 50 * 54) * coefficient, 200 * 54 * coefficient]
+
+        preview = self._execute(rows, mode="validate")["operations"]
+
+        self.assertEqual([entry["debt"]["id"] for entry in preview], [first.id, second.id])
+        self.assertEqual([entry["lot_count"] for entry in preview], [2, 1])
+        for entry, emissions in zip(preview, expected):
+            self.assertAlmostEqual(entry["avoided_emissions"], truncate(emissions))
+            self.assertGreater(entry["avoided_emissions"], 0)
+        self.assertEqual(self.remaining(first), 300)
+
+        created = self._execute(rows)["operations"]
+        for entry, preview_entry in zip(created, preview):
+            self.assertEqual(entry["avoided_emissions"], preview_entry["avoided_emissions"])
+            operation = Operation.objects.get(pk=entry["operation_id"])
+            self.assertAlmostEqual(
+                entry["avoided_emissions"], truncate(sum(d.avoided_emissions for d in operation.details.all()))
+            )
+
+    def test_volume_repayment_can_report_zero_emissions(self):
+        """Zero avoided emissions is a numeric zero, not an absent debt-only value."""
+        lot = self.create_lot(100)
+        OperationDetail.objects.filter(lot=lot).update(emission_rate_per_mj=94)
+        self.create_debt(lot, 50)
+        rows = [self._row(lot, 10)]
+
+        for mode in ("validate", "create"):
+            with self.subTest(mode=mode):
+                entry = self._execute(rows, mode=mode)["operations"][0]
+                self.assertEqual(entry["avoided_emissions"], 0.0)
+
     def test_rejects_a_biofuel_and_category_without_open_debt(self):
         """Should report a missing debt for the biofuel and category of the rows."""
         lot = self.create_lot(1000)
@@ -627,6 +737,267 @@ class OperationExcelImportServiceDebtRepaymentTest(DebtTestMixin, TestCase):
 
         self.assertIn("Aucune dette à acquitter pour ce biocarburant et cette catégorie.", messages)
         self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
+
+    def test_rejects_legacy_excel_operation_type(self):
+        """The internal operation type is not accepted as an Excel value."""
+        lot = self.create_lot()
+        self.create_debt(lot, 100)
+        with self.assertRaises(ExcelValidationError) as context:
+            self._execute([self._row(lot, 10, operation_type=Operation.DEBT_REPAYMENT)])
+        self.assertEqual(context.exception.validation_errors[0]["row"], 3)
+        self.assertIn("operation_type", context.exception.validation_errors[0]["errors"])
+        self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
+
+    def test_tco2_repayment_preview_and_creation_spread_fifo(self):
+        """Real tCO2 planning splits liters over the oldest debts in preview and creation."""
+        lot = self.create_lot(100)
+        first = self.create_debt(lot, 0.01)
+        second = self.create_debt(lot, 1)
+        TiruertDebt.objects.filter(pk__in=[first.pk, second.pk]).update(type=TiruertDebt.TCO2)
+        rows = [self._row(lot, 10, operation_type=EXCEL_DEBT_REPAYMENT_TCO2)]
+
+        preview = self._execute(rows, mode="validate")["operations"]
+        self.assertEqual([entry["debt"]["id"] for entry in preview], [first.id, second.id])
+        self.assertTrue(all(entry["debt_type"] == TiruertDebt.TCO2 for entry in preview))
+        self.assertTrue(all(entry["operation_id"] is None for entry in preview))
+        self.assertEqual(self.remaining(first), 0.01)
+        self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
+
+        created = self._execute(rows)["operations"]
+        self.assertEqual([entry["total_volume"] for entry in created], [entry["total_volume"] for entry in preview])
+        self.assertEqual([entry["debt"]["id"] for entry in created], [first.id, second.id])
+        for entry in created:
+            operation = Operation.objects.get(pk=entry["operation_id"])
+            self.assertEqual(operation.type, Operation.DEBT_REPAYMENT)
+            self.assertEqual(operation.status, Operation.DRAFT)
+            self.assertEqual(operation.debt_id, entry["debt"]["id"])
+        self.assertEqual(self.remaining(first), 0)
+        self.assertGreater(self.remaining(second), 0)
+        self.assertLess(self.remaining(second), 1)
+        self.assertAlmostEqual(self.lot_balance(lot), 90)
+
+    def test_tco2_preview_and_creation_accept_truncated_repayment(self):
+        """A repayment of 0.019 tCO2 is displayed as 0.01 and created for a debt of 0.01."""
+        self.biofuel.pci_litre = 20
+        self.biofuel.renewable_energy_share = 1
+        self.biofuel.save(update_fields=["pci_litre", "renewable_energy_share"])
+        lot = self.create_lot(100)
+        OperationDetail.objects.filter(lot=lot).update(emission_rate_per_mj=44)
+        debt = self.create_debt(lot, 0.01)
+        TiruertDebt.objects.filter(pk=debt.pk).update(type=TiruertDebt.TCO2)
+        rows = [self._row(lot, 19, operation_type=EXCEL_DEBT_REPAYMENT_TCO2)]
+
+        preview = self._execute(rows, mode="validate")["operations"][0]
+        self.assertAlmostEqual(preview["avoided_emissions"], 0.01)
+        self.assertEqual(preview["total_volume"], 19)
+        self.assertAlmostEqual(self.remaining(debt), 0.01)
+
+        created = self._execute(rows)["operations"][0]
+        self.assertAlmostEqual(created["avoided_emissions"], preview["avoided_emissions"])
+        self.assertEqual(created["total_volume"], 19)
+        operation = Operation.objects.get(id=created["operation_id"])
+        self.assertAlmostEqual(operation.details.get().avoided_emissions, 0.019)
+        self.assertEqual(self.remaining(debt), 0)
+
+    def test_tco2_preview_uses_backend_tolerance_near_a_cent(self):
+        """A repayment just below 0.02 tCO2 uses the backend truncation tolerance."""
+        self.biofuel.pci_litre = 20
+        self.biofuel.renewable_energy_share = 1
+        self.biofuel.save(update_fields=["pci_litre", "renewable_energy_share"])
+        lot = self.create_lot(100)
+        OperationDetail.objects.filter(lot=lot).update(emission_rate_per_mj=44.00125)
+        debt = self.create_debt(lot, 0.02)
+        TiruertDebt.objects.filter(pk=debt.pk).update(type=TiruertDebt.TCO2)
+        rows = [self._row(lot, 20, operation_type=EXCEL_DEBT_REPAYMENT_TCO2)]
+
+        preview = self._execute(rows, mode="validate")["operations"][0]
+        self.assertEqual(preview["avoided_emissions"], 0.02)
+        created = self._execute(rows)["operations"][0]
+        self.assertEqual(created["avoided_emissions"], 0.02)
+        self.assertEqual(self.remaining(debt), 0)
+
+    def test_tco2_repayment_uses_ledger_biofuel_not_excel_or_lot_biofuel(self):
+        """Excel repayment uses ledger PCI and renewable share, not Excel or lot biofuel values."""
+        self.biofuel.pci_litre = 10
+        self.biofuel.renewable_energy_share = 0.75
+        self.biofuel.save(update_fields=["pci_litre", "renewable_energy_share"])
+        lot_biofuel = Biocarburant.objects.get(code="EMHV")
+        lot_biofuel.pci_litre = 20
+        lot_biofuel.renewable_energy_share = 0.5
+        lot_biofuel.save(update_fields=["pci_litre", "renewable_energy_share"])
+        lot = self.create_lot(100)
+        lot.biofuel = lot_biofuel
+        lot.save(update_fields=["biofuel"])
+        first = self.create_debt(lot, 0.01)
+        second = self.create_debt(lot, 0.1)
+        TiruertDebt.objects.filter(pk__in=[first.pk, second.pk]).update(type=TiruertDebt.TCO2)
+        row = self._row(lot, 30, operation_type=EXCEL_DEBT_REPAYMENT_TCO2, lot_pci_litre=99999)
+        rate = Decimal("81.5") * Decimal(str(self.biofuel.pci_litre)) * Decimal("0.75") / Decimal(1_000_000)
+        first_volume = (Decimal("0.01") / rate).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+        preview = self._execute([row], mode="validate")["operations"]
+        self.assertEqual([entry["debt"]["id"] for entry in preview], [first.id, second.id])
+        self.assertEqual([entry["total_volume"] for entry in preview], [float(first_volume), float(30 - first_volume)])
+        self.assertAlmostEqual(preview[0]["avoided_emissions"], truncate(float(first_volume * rate)))
+        self.assertGreaterEqual(preview[0]["avoided_emissions"], first.value)
+        self.assertAlmostEqual(preview[1]["avoided_emissions"], truncate(float((30 - first_volume) * rate)))
+        self.assertEqual(self.remaining(first), 0.01)
+
+        created = self._execute([row])["operations"]
+        self.assertEqual([entry["total_volume"] for entry in created], [entry["total_volume"] for entry in preview])
+        for entry, preview_entry in zip(created, preview):
+            self.assertEqual(entry["avoided_emissions"], preview_entry["avoided_emissions"])
+            operation = Operation.objects.get(pk=entry["operation_id"])
+            self.assertEqual(operation.renewable_energy_share, self.biofuel.renewable_energy_share)
+            self.assertAlmostEqual(
+                entry["avoided_emissions"], truncate(sum(d.avoided_emissions for d in operation.details.all()))
+            )
+        self.assertEqual(self.remaining(first), 0)
+        self.assertAlmostEqual(self.remaining(second), 0.1 - truncate(float((30 - first_volume) * rate)))
+
+    def test_both_debt_types_are_separate_and_share_stock(self):
+        """Both types target their own debt and jointly consume the selected lot."""
+        lot = self.create_lot(100)
+        volume_debt = self.create_debt(lot, 30)
+        tco2_debt = self.create_debt(lot, 1)
+        TiruertDebt.objects.filter(pk=tco2_debt.pk).update(type=TiruertDebt.TCO2)
+        rows = [
+            self._row(lot, 30),
+            self._row(lot, 40, operation_type=EXCEL_DEBT_REPAYMENT_TCO2),
+        ]
+        preview = self._execute(rows, mode="validate")["operations"]
+        self.assertEqual([entry["debt_type"] for entry in preview], [TiruertDebt.VOLUME, TiruertDebt.TCO2])
+        self.assertEqual([entry["debt"]["id"] for entry in preview], [volume_debt.id, tco2_debt.id])
+        created = self._execute(rows)["operations"]
+        self.assertEqual([entry["debt_type"] for entry in created], [TiruertDebt.VOLUME, TiruertDebt.TCO2])
+        self.assertAlmostEqual(self.lot_balance(lot), 30)
+        self.assertEqual(self.remaining(volume_debt), 0)
+        self.assertLess(self.remaining(tco2_debt), 1)
+
+    def test_both_debt_types_cannot_overspend_shared_stock(self):
+        """Groups that pass individual stock checks still fail when their combined volume is excessive."""
+        lot = self.create_lot(100)
+        volume_debt = self.create_debt(lot, 100)
+        tco2_debt = self.create_debt(lot, 1)
+        TiruertDebt.objects.filter(pk=tco2_debt.pk).update(type=TiruertDebt.TCO2)
+        messages = self._validation_messages(
+            [self._row(lot, 60), self._row(lot, 60, operation_type=EXCEL_DEBT_REPAYMENT_TCO2)]
+        )
+        self.assertTrue(any("Volume insuffisant" in message for message in messages))
+        self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
+        self.assertEqual(self.remaining(volume_debt), 100)
+        self.assertEqual(self.remaining(tco2_debt), 1)
+
+    def test_tco2_duplicate_lot_rows_keep_centiliter_precision(self):
+        """Valid decimal inputs are aggregated without introducing binary float residue."""
+        lot = self.create_lot(100)
+        debt = self.create_debt(lot, 1)
+        TiruertDebt.objects.filter(pk=debt.pk).update(type=TiruertDebt.TCO2)
+        rows = [self._row(lot, volume, operation_type=EXCEL_DEBT_REPAYMENT_TCO2) for volume in (0.1, 0.2)]
+        entry = self._execute(rows)["operations"][0]
+        self.assertEqual(entry["total_volume"], 0.3)
+        self.assertEqual(Operation.objects.get(pk=entry["operation_id"]).details.get().volume, 0.3)
+
+    def test_excel_rejects_subcentiliter_volumes_before_creation(self):
+        lot = self.create_lot(1000)
+        rows = [
+            self._row(lot, 100.119, operation_type=operation_type, **extra)
+            for operation_type, extra in (
+                (Operation.TRANSFERT, {"credited_entity": self.other_entity.id}),
+                (Operation.TENEUR, {}),
+                (EXCEL_DEBT_REPAYMENT_VOLUME, {}),
+                (EXCEL_DEBT_REPAYMENT_TCO2, {}),
+            )
+        ]
+        file = BytesIO()
+        with xlsxwriter.Workbook(file, {"in_memory": True}) as workbook:
+            sheet = workbook.add_worksheet()
+            keys = list(rows[0])
+            for col, key in enumerate(keys):
+                sheet.write(0, col, key)
+                sheet.write(1, col, key)
+                for row_index, row in enumerate(rows, start=2):
+                    if row.get(key) is not None:
+                        sheet.write(row_index, col, row[key])
+
+        for mode in ("validate", "create"):
+            with self.subTest(mode=mode):
+                file.seek(0)
+                with self.assertRaises(ExcelValidationError) as context:
+                    OperationExcelImportService.execute(file, mode, self.entity)
+                errors = context.exception.validation_errors
+                self.assertEqual([error["row"] for error in errors], [3, 4, 5, 6])
+                self.assertTrue(all("volume" in error["errors"] for error in errors))
+                self.assertFalse(
+                    Operation.objects.filter(
+                        type__in=[Operation.TRANSFERT, Operation.TENEUR, Operation.DEBT_REPAYMENT]
+                    ).exists()
+                )
+
+    def test_tco2_debt_blocks_other_debits(self):
+        """An open tCO2 debt still blocks other operations in the same import."""
+        lot = self.create_lot(100)
+        debt = self.create_debt(lot, 1)
+        TiruertDebt.objects.filter(pk=debt.pk).update(type=TiruertDebt.TCO2)
+        messages = self._validation_messages(
+            [
+                self._row(lot, 10, operation_type=EXCEL_DEBT_REPAYMENT_TCO2),
+                self._row(lot, 10, operation_type=Operation.TENEUR),
+            ]
+        )
+        self.assertTrue(any("Une dette est ouverte" in message for message in messages))
+        self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
+
+    def test_tco2_errors_do_not_create_other_groups(self):
+        """Missing tCO2 debt, excess, invalid centiliters and recipients reject the entire import."""
+        lot = self.create_lot(1000)
+        volume_debt = self.create_debt(lot, 100)
+        tco2_row = self._row(lot, 10, operation_type=EXCEL_DEBT_REPAYMENT_TCO2)
+        messages = self._validation_messages([self._row(lot, 10), tco2_row])
+        self.assertTrue(any("Aucune dette" in message for message in messages))
+        tco2_debt = self.create_debt(lot, 0.01)
+        TiruertDebt.objects.filter(pk=tco2_debt.pk).update(type=TiruertDebt.TCO2)
+        messages = self._validation_messages([self._row(lot, 10), tco2_row])
+        self.assertTrue(any("dépasse la dette restante" in message for message in messages), messages)
+        self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
+        self.assertEqual(self.remaining(volume_debt), 100)
+        with self.assertRaises(ExcelValidationError) as context:
+            self._execute([self._row(lot, 10), {**tco2_row, "volume": 0.005}])
+        self.assertEqual(context.exception.validation_errors[0]["row"], 4)
+        self.assertIn("volume", context.exception.validation_errors[0]["errors"])
+        self.assertFalse(Operation.objects.filter(type=Operation.DEBT_REPAYMENT).exists())
+        with self.assertRaises(ExcelValidationError) as context:
+            self._execute([{**tco2_row, "credited_entity": self.other_entity.id}])
+        self.assertIn("credited_entity", context.exception.validation_errors[0]["errors"])
+
+    def test_generated_workbook_can_repay_tco2_debt(self):
+        """A downloaded workbook with a calculated cell can be validated and imported."""
+        lot = self.create_lot(100)
+        debt = self.create_debt(lot, 1)
+        TiruertDebt.objects.filter(pk=debt.pk).update(type=TiruertDebt.TCO2)
+        template = create_operation_import_template(self.entity.id)
+        self.addCleanup(os.remove, template.name)
+        self.addCleanup(template.close)
+        workbook = load_workbook(template)
+        self.addCleanup(workbook.close)
+        sheet = workbook.worksheets[0]
+        row = next(row for row in range(3, sheet.max_row + 1) if sheet.cell(row, 2).value == lot.id)
+        sheet.cell(row, 8).value = 10
+        sheet.cell(row, 9).value = EXCEL_DEBT_REPAYMENT_TCO2
+        self.assertEqual(sheet.cell(row, 12).data_type, "f")
+        file = BytesIO()
+        workbook.save(file)
+
+        file.seek(0)
+        preview = OperationExcelImportService.execute(file, "validate", self.entity)["operations"][0]
+        self.assertEqual(preview["debt"]["id"], debt.id)
+        self.assertEqual(preview["debt_type"], TiruertDebt.TCO2)
+        self.assertEqual(self.remaining(debt), 1)
+
+        file.seek(0)
+        created = OperationExcelImportService.execute(file, "create", self.entity)["operations"][0]
+        self.assertEqual(Operation.objects.get(pk=created["operation_id"]).debt_id, debt.id)
+        self.assertLess(self.remaining(debt), 1)
 
     def test_rejects_a_volume_above_the_remaining_debt(self):
         """Should compare the total of the rows with the remaining volume of all the open debts."""
@@ -735,6 +1106,7 @@ class OperationExcelImportServiceLedgerBiofuelTest(TestCase):
         self.assertEqual(group["biofuel"], "EMAG")
         self.assertEqual(group["customs_category"], "ANN-IX-B")
         self.assertEqual(group["total_volume"], 100)
+        self.assertIsNone(group["debt_type"])
 
     def test_execute_reports_rows_without_biofuel_and_customs_category(self):
         """Should reject rows missing the biofuel and customs category columns, with their Excel row number."""

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from decimal import Decimal
 from types import SimpleNamespace
 
 from django.db import transaction
@@ -14,8 +15,10 @@ from tiruert.models import Operation, TiruertDebt
 from tiruert.serializers.operation import OperationExcelRowSerializer, OperationImportResponseSerializer
 from tiruert.services.debt import DebtService
 from tiruert.services.declaration_period import DeclarationPeriodService
+from tiruert.services.energy import avoided_emissions_tco2, energy_mj
 from tiruert.services.operation import OperationService
 from tiruert.services.operation_excel_template import get_tiruert_operator_queryset
+from tiruert.services.teneur import GHG_REFERENCE_RED_II
 
 # Columns added to the export template for display purposes only (not expected by the row serializer).
 DISPLAY_ONLY_COLUMNS = [
@@ -24,6 +27,8 @@ DISPLAY_ONLY_COLUMNS = [
     "emission_rate_per_mj",
     "carbure_id",
     "feedstock",
+    "avoided_emissions_tco2",
+    "lot_pci_litre",
 ]
 
 EXCEL_IMPORT_CONFIG = {"header_row": 1}
@@ -57,6 +62,8 @@ class OperationGroup:
     debited_entity: Entity
     row_numbers: list[int]
     lot_volumes: dict[int, float]
+    debt_type: str | None = None
+    lot_requests: list[dict] = field(default_factory=list)
     # DEBT_REPAYMENT only: the lots spread over the repaid debts, one operation per debt
     debt_splits: list[tuple[TiruertDebt, dict[int, float]]] = field(default_factory=list)
 
@@ -129,15 +136,17 @@ class OperationExcelImportService:
             row["customs_category"],
             row["biofuel"].id,
             credited_entity.id if credited_entity else None,
+            row.get("debt_type"),
         )
 
     @staticmethod
     def _build_group_from_rows(key: tuple, rows: list[dict], debited_entity: Entity) -> OperationGroup:
-        operation_type, customs_category, biofuel_id, _ = key
+        operation_type, customs_category, biofuel_id, _, debt_type = key
         first_row = rows[0]
         biofuel = first_row["biofuel"]
 
-        lot_volumes: dict[int, float] = defaultdict(float)
+        lot_volumes: dict[int, Decimal] = defaultdict(Decimal)
+        lot_requests = []
         row_numbers = []
 
         # If there are multiple rows for the same lot id, sum their volumes and keep track of row numbers.
@@ -145,7 +154,8 @@ class OperationExcelImportService:
             lot_id = row["lot_id"].id
             row_number = row["row_number"]
 
-            lot_volumes[lot_id] += row["volume"]
+            lot_volumes[lot_id] += Decimal(str(row["volume"]))
+            lot_requests.append({"id": lot_id, "volume": row["volume"]})
             row_numbers.append(row_number)
 
         return OperationGroup(
@@ -158,12 +168,14 @@ class OperationExcelImportService:
             credited_entity=first_row.get("credited_entity"),
             debited_entity=debited_entity,
             row_numbers=row_numbers,
-            lot_volumes=dict(lot_volumes),
+            lot_volumes={lot_id: float(volume) for lot_id, volume in lot_volumes.items()},
+            debt_type=debt_type,
+            lot_requests=lot_requests,
         )
 
     @staticmethod
     def _build_groups(validated_rows: list[dict], debited_entity: Entity) -> list[OperationGroup]:
-        """Group validated rows by operation_type, customs_category, biofuel and credited_entity."""
+        """Group validated rows by operation type, debt type, category, biofuel and recipient."""
         grouped: dict[tuple, list[dict]] = defaultdict(list)
 
         for row_number, row in enumerate(validated_rows, start=FIRST_DATA_ROW_NUMBER):
@@ -177,12 +189,15 @@ class OperationExcelImportService:
     @staticmethod
     def _flatten_error_messages(exc: serializers.ValidationError) -> list[str]:
         """Extract the raw error message strings from a DRF ValidationError, ignoring field names."""
-        detail = exc.detail
-        if isinstance(detail, dict):
-            return [str(message) for messages in detail.values() for message in messages]
-        if isinstance(detail, list):
-            return [str(message) for message in detail]
-        return [str(detail)]
+
+        def flatten(detail):
+            if isinstance(detail, dict):
+                return [message for value in detail.values() for message in flatten(value)]
+            if isinstance(detail, list):
+                return [message for value in detail for message in flatten(value)]
+            return [str(detail)]
+
+        return flatten(exc.detail)
 
     @staticmethod
     def _validate_group(group: OperationGroup, biofuel: Biocarburant, declaration_year) -> list[str]:
@@ -300,25 +315,51 @@ class OperationExcelImportService:
         Must run first, inside the import transaction: it locks the debts, so the balances read afterwards are fresh.
         """
         messages = []
+        if any(group.operation_type == Operation.DEBT_REPAYMENT for group in groups):
+            OperationExcelImportService._lock_group_entities(groups)
         for group in groups:
             if group.operation_type != Operation.DEBT_REPAYMENT:
                 continue
 
             lots = [{"id": lot_id, "volume": volume} for lot_id, volume in group.lot_volumes.items()]
             try:
-                group.debt_splits = DebtService.plan_volume_repayment(
-                    group.debited_entity, group.biofuel, group.customs_category, lots
-                )
+                if group.debt_type == TiruertDebt.TCO2:
+                    data = {
+                        "debited_entity": group.debited_entity,
+                        "biofuel": group.biofuel,
+                        "customs_category": group.customs_category,
+                    }
+                    OperationService.check_volumes(lots, data)
+                    group.debt_splits = DebtService.plan_tco2_repayment(data, group.lot_requests or lots)
+                else:
+                    group.debt_splits = DebtService.plan_volume_repayment(
+                        group.debited_entity, group.biofuel, group.customs_category, lots
+                    )
             except serializers.ValidationError as exc:
                 messages.extend(OperationExcelImportService._flatten_error_messages(exc))
 
         return messages
 
     @staticmethod
+    def _lock_group_entities(groups: list[OperationGroup]) -> None:
+        entity_ids = {group.debited_entity.id for group in groups}
+        entity_ids.update(group.credited_entity.id for group in groups if group.credited_entity)
+        if entity_ids:
+            DebtService.lock_entities(entity_ids)
+
+    @staticmethod
     def _validate_groups(groups: list[OperationGroup], total_rows: int, declaration_year: int | None) -> None:
         messages = OperationExcelImportService._plan_debt_repayments(groups)
         for group in groups:
-            if not group.lot_volumes:
+            has_missing_lot_biofuel = (
+                group.operation_type == Operation.DEBT_REPAYMENT
+                and group.debt_type == TiruertDebt.TCO2
+                and any(
+                    f"LOT_BIOFUEL_NOT_FOUND: {lot_id}" == message for lot_id in group.lot_volumes for message in messages
+                )
+            )
+            # TCO2 planning already checked this group's available volume before checking the lot biofuel.
+            if not group.lot_volumes or has_missing_lot_biofuel:
                 continue
 
             messages.extend(OperationExcelImportService._validate_group(group, group.biofuel, declaration_year))
@@ -378,8 +419,28 @@ class OperationExcelImportService:
         operation: Operation | None = None,
         debt: TiruertDebt | None = None,
         lot_volumes: dict[int, float] | None = None,
+        emissions_by_lot: dict[int, float] | None = None,
     ) -> dict:
         lot_volumes = group.lot_volumes if lot_volumes is None else lot_volumes
+        avoided_emissions = None
+        if group.operation_type == Operation.DEBT_REPAYMENT and emissions_by_lot is not None:
+            avoided_emissions = float(
+                sum(
+                    (
+                        avoided_emissions_tco2(
+                            energy_mj(
+                                Decimal(str(volume)),
+                                Decimal(str(group.biofuel.pci_litre)),
+                                Decimal(str(group.biofuel.renewable_energy_share)),
+                            ),
+                            Decimal(str(emissions_by_lot[lot_id])),
+                            Decimal(str(GHG_REFERENCE_RED_II)),
+                        )
+                        for lot_id, volume in lot_volumes.items()
+                    ),
+                    Decimal(0),
+                )
+            )
         return {
             "operation_id": operation.id if operation else None,
             "status": operation.status if operation else _default_status(group.operation_type),
@@ -393,17 +454,29 @@ class OperationExcelImportService:
             ),
             "lot_count": len(lot_volumes),
             "total_volume": round(sum(lot_volumes.values()), 4),
+            "avoided_emissions": avoided_emissions,
             "rows": group.row_numbers,
             "debt": {"id": debt.id, "lot": {"id": debt.lot_id, "carbure_id": debt.lot.carbure_id}} if debt else None,
+            "debt_type": group.debt_type,
         }
 
     @staticmethod
     def _build_groups_data(groups: list[OperationGroup], operations: list[Operation] | None) -> list[dict]:
         """One entry per operation to create: `operations` follows the order of the groups and of their splits."""
         created = iter(operations or [])
+        lot_ids = {
+            lot_id
+            for group in groups
+            if group.operation_type == Operation.DEBT_REPAYMENT
+            for _debt, lot_volumes in group.splits
+            for lot_id in lot_volumes
+        }
+        emissions_by_lot = OperationService.get_emission_rates_by_lot(lot_ids) if lot_ids else {}
 
         return [
-            OperationExcelImportService._group_to_dict(group, next(created) if operations else None, debt, lot_volumes)
+            OperationExcelImportService._group_to_dict(
+                group, next(created) if operations else None, debt, lot_volumes, emissions_by_lot
+            )
             for group in groups
             for debt, lot_volumes in group.splits
         ]
@@ -428,11 +501,12 @@ class OperationExcelImportService:
             if mode == "create":
                 lot_ids = [lot_id for group in groups for lot_id in group.lot_volumes]
                 OperationService.lock_lots_for_update(lot_ids)
+                OperationExcelImportService._lock_group_entities(groups)
             OperationExcelImportService._validate_groups(groups, len(data), declaration_year)
 
             operations = (
                 OperationExcelImportService._create_operations(groups, declaration_year) if mode == "create" else None
             )
-        groups_data = OperationExcelImportService._build_groups_data(groups, operations)
+            groups_data = OperationExcelImportService._build_groups_data(groups, operations)
 
         return OperationImportResponseSerializer({"mode": mode, "operations": groups_data}).data
