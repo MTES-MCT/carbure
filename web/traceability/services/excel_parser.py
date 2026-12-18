@@ -2,7 +2,8 @@
 
 from openpyxl import load_workbook
 
-from traceability.services.excel_template import build_template_columns, get_data_start_row
+from core.import_export_template import DATA_START_ROW_WITH_COMMENTS, get_data_start_row
+from traceability.services.excel_template import build_template_columns
 
 
 class ExcelParseError(ValueError):
@@ -18,7 +19,7 @@ def parse_file(file, fields, title):
     records = iter(read_worksheet(file, title))
     headers = next(records, ())
     field_names = resolve_headers(headers, columns, fields)
-    if get_data_start_row(columns) == 3:
+    if get_data_start_row(columns) == DATA_START_ROW_WITH_COMMENTS:
         validate_hint_row(next(records, ()), headers, columns)
     rows = [dict(zip(field_names, values)) for values in records]
     return trim_empty_trailing_rows(rows)

@@ -98,7 +98,7 @@ class ActionExcelImportViewTest(APITestCase):
         file_handle = generate_template(serializer.excel_fields, serializer.template_title)
         workbook = load_workbook(file_handle)
         file_handle.close()
-        workbook["Import actions H2"].delete_cols(1)
+        workbook["Actions"].delete_cols(1)
         buffer = BytesIO()
         workbook.save(buffer)
         workbook.close()
@@ -117,7 +117,7 @@ class ActionExcelImportViewTest(APITestCase):
             certificate_id=self.certificate.certificate_id,
         )
         workbook = load_workbook(buffer)
-        sheet = workbook["Import actions H2"]
+        sheet = workbook["Actions"]
         for column in range(1, sheet.max_column + 1):
             sheet.cell(5, column, sheet.cell(3, column).value)
         sheet.cell(5, 1).value = "ACT-002"
@@ -164,7 +164,7 @@ class ActionExcelImportViewTest(APITestCase):
             certificate_id=self.certificate.certificate_id,
         )
         workbook = load_workbook(buffer)
-        sheet = workbook["Import actions H2"]
+        sheet = workbook["Actions"]
         for column in range(1, sheet.max_column + 1):
             sheet.cell(4, column, sheet.cell(3, column).value)
         output = BytesIO()

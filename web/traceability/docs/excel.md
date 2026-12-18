@@ -56,9 +56,12 @@ serializer.is_valid(raise_exception=True)
 serializer.save()  # Fournir les autres attributs requis par le modèle pour créer les objets.
 ```
 
-`generate_template(fields, title)` renvoie un fichier binaire en mémoire, positionné au début.
-La feuille s'appelle `Import` par défaut. Les serializers d'actions utilisent `Import actions {industry}`.
-Le titre se configure dans `Meta.template_title` (par exemple `"Import actions H2"`).
+`generate_template(fields, title)` renvoie un fichier binaire temporaire sur disque, positionné au début.
+Le nom du fichier reprend le titre en snake case et un UUID pour isoler chaque génération.
+La vue utilise `core.excel.ExcelResponse`, qui reprend ce nom pour le téléchargement, puis ferme et supprime le fichier
+après avoir lu son contenu.
+Le serializer d'actions définit le titre `Actions` par défaut ; H2 utilise `Lots H2`.
+Le titre se configure dans `Meta.template_title` (par exemple `"Lots H2"`).
 La propriété `serializer.template_title` renvoie ce titre, ou `"Import"` s'il n'est pas défini dans `Meta`.
 
 Les champs viennent de `self.fields` : héritage DRF, ordre de `Meta.fields`, champs déduits du modèle,
@@ -95,7 +98,7 @@ Seuls les champs supplémentaires et les surcharges sont déclarés dans le seri
 à partir des constructeurs partagés de `serializers/excel.py` (`EiField()`, `ShippingDateField()`, etc.).
 Les libellés, aides, couleurs et règles par défaut vivent sur ces constructeurs ; seules les différences de la filière
 sont surchargées. Étendre `ActionExcelImportSerializer.Meta`, qui fournit `model = Action`,
-`list_serializer_class = ActionExcelImportListSerializer` et `template_title = "Import"`.
+`list_serializer_class = ActionExcelImportListSerializer` et `template_title = "Actions"`.
 Définir l'ordre des colonnes dans `Meta.fields`, puis référencer la classe dans le handler.
 Chaque serializer d'import de filière possède un module dédié, par exemple
 `h2/serializers/action_excel_import.py` pour les actions H2. Les nouveaux fields et les extensions des fields

@@ -44,7 +44,7 @@ class H2ActionExcelTemplateTest(TestCase):
         file_handle.close()
         self.addCleanup(workbook.close)
 
-        headers = [cell.value for cell in workbook["Import actions H2"][1]]
+        headers = [cell.value for cell in workbook["Lots H2"][1]]
         references = workbook["References"]
 
         self.assertEqual(headers, [field.label for field in serializer.excel_fields.values()])

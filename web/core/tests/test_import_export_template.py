@@ -94,7 +94,20 @@ class ImportExportTemplateTests(SimpleTestCase):
         self.addCleanup(self._cleanup_template, file_handle.name)
         file_handle.close()
 
-        self.assertEqual(os.path.basename(file_handle.name), "my_fancy_title_import_template.xlsx")
+        self.assertRegex(os.path.basename(file_handle.name), r"^my_fancy_title_import_template_[0-9a-f-]{36}\.xlsx$")
+
+    def test_templates_with_the_same_title_use_separate_files(self):
+        with (
+            create_import_template("Import", [{"header": "First"}]) as first,
+            create_import_template("Import", [{"header": "Second"}]) as second,
+        ):
+            self.addCleanup(self._cleanup_template, first.name)
+            self.addCleanup(self._cleanup_template, second.name)
+            self.assertNotEqual(first.name, second.name)
+            for file_handle, expected_header in ((first, "First"), (second, "Second")):
+                workbook = load_workbook(file_handle)
+                self.addCleanup(workbook.close)
+                self.assertEqual(workbook["Import"]["A1"].value, expected_header)
 
     def test_to_snake_case_handles_punctuation_and_camel_case(self):
         self.assertEqual(to_snake_case("My Fancy-Title!"), "my_fancy_title")

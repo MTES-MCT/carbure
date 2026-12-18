@@ -169,7 +169,7 @@ class H2ActionExcelImportSerializer(ActionExcelImportSerializer):
     etd2 = Etd2Field()
 
     class Meta(ActionExcelImportSerializer.Meta):
-        template_title = "Import actions H2"
+        template_title = "Lots H2"
         initial_status = ActionStatus.PENDING
         fields = [
             "lot_id",
