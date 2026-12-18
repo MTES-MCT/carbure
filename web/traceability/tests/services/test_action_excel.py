@@ -15,7 +15,7 @@ class ActionExcelTemplateTest(TestCase):
         file_handle.close()
         self.addCleanup(workbook.close)
 
-        headers = [cell.value for cell in workbook["Import actions H2"][1]]
+        headers = [cell.value for cell in workbook["Actions"][1]]
         self.assertEqual(headers, [field.label for field in handler.excel_import_serializer_class().excel_fields.values()])
 
 

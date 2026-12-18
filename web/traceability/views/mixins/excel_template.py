@@ -1,11 +1,9 @@
-from contextlib import closing
-
-from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed
 
+from core.excel import ExcelResponse
 from traceability.services.excel_template import generate_template
 
 
@@ -27,9 +25,4 @@ class ExcelTemplateActionMixin:
 
         serializer = request.handler.excel_import_serializer_class(context=self.get_serializer_context())
 
-        with closing(generate_template(serializer.excel_fields, serializer.template_title)) as template:
-            response = HttpResponse(template.read(), content_type="application/vnd.ms-excel")
-
-        filename = f"carbure_{request.handler.industry.lower()}_template.xlsx"
-        response["Content-Disposition"] = f'attachment; filename="{filename}"'
-        return response
+        return ExcelResponse(generate_template(serializer.excel_fields, serializer.template_title))

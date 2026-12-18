@@ -19,7 +19,6 @@ class GenericActionImportSerializer(ActionExcelImportSerializer):
         return attrs
 
     class Meta(ActionExcelImportSerializer.Meta):
-        template_title = "Import actions H2"
         initial_status = ActionStatus.PENDING
         fields = [
             "pos_id",

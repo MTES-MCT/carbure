@@ -1,11 +1,13 @@
 import re
 from typing import NotRequired, TypedDict
+from uuid import uuid4
 
 import xlsxwriter
 from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
 from django.urls import path, reverse
 from import_export.admin import ImportExportModelAdmin
+from xlsxwriter.utility import xl_col_to_name
 
 from core.excel import ExcelResponse
 
@@ -145,7 +147,7 @@ def _add_dropdown(main_sheet, reference_sheet, col, spec, first_data_row, data_f
     if not options:
         return
 
-    column_letter = chr(ord("A") + col)
+    column_letter = xl_col_to_name(col)
     main_sheet.data_validation(
         f"{column_letter}{first_data_row}:{column_letter}{LAST_DATA_ROW}",
         {
@@ -160,7 +162,7 @@ def _add_dropdown(main_sheet, reference_sheet, col, spec, first_data_row, data_f
 
 
 def create_import_template(title: str, columns: list[TemplateColumns]):
-    path = f"/tmp/{to_snake_case(title)}_import_template.xlsx"
+    path = f"/tmp/{to_snake_case(title)}_import_template_{uuid4()}.xlsx"
     workbook = xlsxwriter.Workbook(path)
     main_sheet = workbook.add_worksheet(title)
     reference_sheet = workbook.add_worksheet("References")
