@@ -71,7 +71,7 @@ def _get_avoided_emissions_expression(corrected=False):
     energy_expr = energy_mj_expression(
         F("volume"),
         F("operation__renewable_energy_share"),
-        F("lot__biofuel__pci_litre"),
+        F("operation__biofuel__pci_litre"),
     )
     return avoided_emissions_tco2_expression(
         energy_expr,

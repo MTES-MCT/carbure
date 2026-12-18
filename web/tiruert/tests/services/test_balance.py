@@ -226,7 +226,8 @@ class OperationDetailAvoidedEmissionsTest(TestCase):
         mock_detail = Mock(spec=OperationDetail)
         mock_detail.volume = 100.0
         mock_detail.operation.renewable_energy_share = 0.4
-        mock_detail.lot.biofuel.pci_litre = 10.0
+        mock_detail.operation.biofuel.pci_litre = 10.0
+        mock_detail.lot.biofuel.pci_litre = 20.0
 
         result = OperationDetail.energy.fget(mock_detail)
 

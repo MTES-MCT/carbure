@@ -21,7 +21,7 @@ class OperationDetailsManager(models.Manager):
         return (
             super()
             .get_queryset()
-            .select_related("lot", "operation", "lot__biofuel")
+            .select_related("lot", "operation", "lot__biofuel", "operation__biofuel")
             .only(
                 "id",
                 "volume",
@@ -30,6 +30,7 @@ class OperationDetailsManager(models.Manager):
                 "lot__volume",
                 "operation__id",
                 "lot__biofuel__pci_litre",
+                "operation__biofuel__pci_litre",
                 "lot__ghg_reduction_red_ii",
                 "operation__renewable_energy_share",
             )
@@ -53,7 +54,7 @@ class OperationDetail(models.Model):
         renewable_energy_share = getattr(self.operation, "renewable_energy_share", 1)
         return energy_mj(
             self.volume,
-            self.lot.biofuel.pci_litre,
+            self.operation.biofuel.pci_litre,
             renewable_energy_share,
         )
 

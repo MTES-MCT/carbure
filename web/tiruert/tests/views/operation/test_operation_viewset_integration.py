@@ -18,6 +18,7 @@ from core.utils import truncate
 from entity.models import EntityScopeDepot
 from tiruert.factories.operation import OperationDetailFactory, OperationFactory
 from tiruert.models import Operation, OperationDetail
+from tiruert.services.balance import BalanceService
 from tiruert.services.correction import CorrectionService
 from tiruert.views.operation.operation import OperationViewSet
 from transactions.factories import CarbureLotFactory
@@ -452,6 +453,39 @@ class OperationViewSetIntegrationTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         data = response.json()
         return data if detail else next(item for item in data["results"] if item["id"] == operation.pk)
+
+    def test_teneur_emissions_use_operation_biofuel_when_lot_biofuel_differs(self):
+        """Test that the operation uses the biofuel from the operation when it differs from the lot's biofuel."""
+        biofuel = Biocarburant.objects.get(code="EMAG")
+        biofuel.pci_litre = 10
+        biofuel.save(update_fields=["pci_litre"])
+        self.biofuel_eth.pci_litre = 20
+        self.biofuel_eth.save(update_fields=["pci_litre"])
+        operation = Operation.objects.create(
+            type=Operation.TENEUR,
+            status=Operation.PENDING,
+            customs_category=self.feedstock_conv.category,
+            biofuel=biofuel,
+            debited_entity=self.entity,
+            renewable_energy_share=1,
+            corrected=True,
+        )
+        detail = OperationDetail.objects.create(
+            operation=operation, lot=self.lot1, volume=10000, emission_rate_per_mj=20, emission_rate_per_mj_delta=5
+        )
+
+        self.assertAlmostEqual(detail.energy, 100000)
+        self.assertAlmostEqual(detail.avoided_emissions, 7.4)
+        self.assertAlmostEqual(detail.corrected_avoided_emissions, 6.9)
+        balance = BalanceService.calculate_balance(
+            Operation.objects.filter(pk=operation.pk), self.entity.id, BalanceService.GROUP_BY_SECTOR, "mj"
+        )
+        self.assertAlmostEqual(balance[Operation.GAZOLE]["pending_saved_emissions"], 6.9)
+        for is_detail in (False, True):
+            with self.subTest(detail=is_detail):
+                data = self._get_operation_data(operation, detail=is_detail)
+                self.assertEqual(data["avoided_emissions"], 7.4)
+                self.assertEqual(data["corrected_avoided_emissions"], 6.9)
 
     def test_corrected_emissions_include_the_unchanged_lot(self):
         """List and detail sum corrected lot1 and historical lot2, without replacing history."""

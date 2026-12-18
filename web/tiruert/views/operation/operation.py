@@ -142,7 +142,7 @@ class OperationViewSet(ModelViewSet, ActionMixin):
                         energy_mj_expression(
                             F("volume"),
                             F("operation__renewable_energy_share"),
-                            F("lot__biofuel__pci_litre"),
+                            F("operation__biofuel__pci_litre"),
                         ),
                         F("emission_rate_per_mj"),
                         GHG_REFERENCE_RED_II,
@@ -160,7 +160,7 @@ class OperationViewSet(ModelViewSet, ActionMixin):
                         energy_mj_expression(
                             F("volume"),
                             F("operation__renewable_energy_share"),
-                            F("lot__biofuel__pci_litre"),
+                            F("operation__biofuel__pci_litre"),
                         ),
                         effective_emission_rate_per_mj_expression(
                             F("emission_rate_per_mj"), F("emission_rate_per_mj_delta")
