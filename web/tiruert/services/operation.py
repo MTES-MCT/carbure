@@ -31,29 +31,26 @@ class OperationService:
     @staticmethod
     @transaction.atomic
     def create_operations(request, validated_data, selected_lots, declaration_year) -> list[Operation]:
-        """
-        Check then create the operation requested through the API.
-
-        One operation, or one per repaid debt for a DEBT_REPAYMENT (the lots are spread over the debts).
-        """
+        """Check then create the operation requested through the API."""
         entity_id = request.entity.id
         debt_type = validated_data.pop("debt_type", TiruertDebt.VOLUME)
         validated_data["renewable_energy_share"] = validated_data["biofuel"].renewable_energy_share
         OperationService.lock_lots_for_update([lot["id"] for lot in selected_lots])
 
-        if validated_data["type"] == Operation.DEBT_REPAYMENT:
-            # Planned before the checks: it locks the debts, so everything read afterwards is up to date
-            if debt_type == TiruertDebt.TCO2:
-                OperationService.check_debited_entity(entity_id, validated_data)
-                repayments = DebtService.plan_tco2_repayment(validated_data, selected_lots)
-            else:
-                repayments = DebtService.plan_volume_repayment(
-                    request.entity, validated_data["biofuel"], validated_data["customs_category"], selected_lots
-                )
-        else:
-            repayments = [(None, selected_lots)]
+        OperationService.check_debited_entity(entity_id, validated_data)
+        OperationService._lock_transfer_entities(entity_id, validated_data)
+        operation_batches = OperationService._build_operation_batches(
+            request.entity, validated_data, selected_lots, debt_type
+        )
 
-        OperationService.perform_checks_before_create(request, entity_id, selected_lots, validated_data, declaration_year)
+        OperationService.perform_checks_before_create(
+            request,
+            entity_id,
+            selected_lots,
+            validated_data,
+            declaration_year,
+            validate_debited_entity=False,
+        )
 
         # Fetch emission rates from the oldest OperationDetail for each lot
         emissions_by_lot = OperationService.get_emission_rates_by_lot([lot["id"] for lot in selected_lots])
@@ -61,15 +58,37 @@ class OperationService:
         OperationService.define_operation_status(validated_data)
 
         operations = []
-        for debt, lots in repayments:
+        for debt, lots in operation_batches:
             details = OperationService.build_details_data(lots, emissions_by_lot)
-            operations.append(
-                OperationService.create_operation_with_details(
-                    {**validated_data, **({"debt": debt} if debt else {})},
-                    details,
-                )
-            )
+            operation_data = {**validated_data, **({"debt": debt} if debt else {})}
+            operations.append(OperationService.create_operation_with_details(operation_data, details))
         return operations
+
+    @staticmethod
+    def _lock_transfer_entities(entity_id, data):
+        if data["type"] != Operation.TRANSFERT:
+            return
+
+        credited_entity = data.get("credited_entity")
+        entity_ids = {entity_id}
+        if credited_entity is not None:
+            entity_ids.add(credited_entity.id)
+        DebtService.lock_entities(entity_ids)
+
+    @staticmethod
+    def _build_operation_batches(entity, data, selected_lots, debt_type):
+        if data["type"] != Operation.DEBT_REPAYMENT:
+            return [(None, selected_lots)]
+
+        # Plan before the checks: the plan locks the debts so subsequent reads are up to date.
+        if debt_type == TiruertDebt.TCO2:
+            planned_batches = DebtService.plan_tco2_repayment(data, selected_lots)
+        else:
+            planned_batches = DebtService.plan_volume_repayment(
+                entity, data["biofuel"], data["customs_category"], selected_lots
+            )
+
+        return planned_batches
 
     @staticmethod
     def lock_lots_for_update(lot_ids: list[int]) -> list[int]:
@@ -100,9 +119,12 @@ class OperationService:
         return emission_rates_by_lot
 
     @staticmethod
-    def perform_checks_before_create(request, entity_id, selected_lots, data, declaration_year):
+    def perform_checks_before_create(
+        request, entity_id, selected_lots, data, declaration_year, *, validate_debited_entity=True
+    ):
         OperationService.check_declaration_year(declaration_year, data)
-        OperationService.check_debited_entity(entity_id, data)
+        if validate_debited_entity:
+            OperationService.check_debited_entity(entity_id, data)
         OperationService.check_open_debt(entity_id, data)
         OperationService.check_volumes(selected_lots, data)
         OperationService.check_objectives_compliance(request, selected_lots, data, entity_id, declaration_year)
@@ -385,6 +407,16 @@ class OperationService:
 
         valid_lots = list(valid_lots)
 
+        OperationService.lock_lots_for_update([lot.id for lot in valid_lots])
+        credited_entity_ids = {
+            entity_id for lot in valid_lots if (entity_id := lot.carbure_client_id or lot.carbure_supplier_id) is not None
+        }
+        if credited_entity_ids:
+            DebtService.lock_entities(credited_entity_ids)
+        valid_lots = OperationService._exclude_existing_locked_lots(valid_lots)
+        if not valid_lots:
+            return []
+
         valid_lots = OperationService.convert_lots_for_operations(valid_lots)
 
         # Group validated_lots by delivery_type, feedstock, biofuel and depot
@@ -422,6 +454,15 @@ class OperationService:
             details_data = OperationService.build_details_data(lot_volumes, emissions_by_lot)
 
             OperationService.create_operation_with_details(operation_data, details_data)
+
+    @staticmethod
+    def _exclude_existing_locked_lots(lots: list[CarbureLot]) -> list[CarbureLot]:
+        existing_ids = set(
+            OperationDetail.objects.select_for_update()
+            .filter(lot_id__in=[lot.id for lot in lots])
+            .values_list("lot_id", flat=True)
+        )
+        return [lot for lot in lots if lot.id not in existing_ids]
 
     @staticmethod
     def filter_valid_lots(lots: list[CarbureLot]):
