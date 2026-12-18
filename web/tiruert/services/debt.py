@@ -16,9 +16,8 @@ from tiruert.services.energy import (
 )
 from tiruert.services.teneur import TeneurService
 
-# Volumes and TCO2 debts carry 2 decimals: anything below is float residue of `value - repaid`
+# Volume debts carry 2 decimals: anything below is float residue of `value - repaid`.
 MIN_OPEN_VOLUME = 0.005
-MIN_OPEN_TCO2 = 0.005
 
 
 class DebtService:
@@ -32,10 +31,10 @@ class DebtService:
     ):
         """Open debts, oldest first; select one type (VOLUME by default) or both with None."""
         debts = TiruertDebt.objects.with_remaining(repayment_statuses=repayment_statuses).filter(
-            Q(type=TiruertDebt.VOLUME, remaining__gte=MIN_OPEN_VOLUME)
-            | Q(type=TiruertDebt.TCO2, remaining__gte=MIN_OPEN_TCO2),
+            Q(type=TiruertDebt.VOLUME, remaining__gte=MIN_OPEN_VOLUME) | Q(type=TiruertDebt.TCO2, remaining__gt=0),
             entity_id=entity_id,
         )
+        print("Initial debts query:", debts)
         if debt_type is not None:
             debts = debts.filter(type=debt_type)
         if biofuel_id is not None:
@@ -52,7 +51,7 @@ class DebtService:
         Returns [{"biofuel": Biocarburant, "customs_category", "remaining_volume", "remaining_tco2"}].
         """
         rows = list(
-            DebtService.get_open_debts(entity_id, repayment_statuses=[Operation.VALIDATED])
+            DebtService.get_open_debts(entity_id, repayment_statuses=[Operation.VALIDATED], debt_type=None)
             .order_by()
             .values("biofuel_id", "customs_category")
             .annotate(
@@ -84,6 +83,7 @@ class DebtService:
         list(
             TiruertDebt.objects.select_for_update()
             .filter(entity=entity, biofuel=biofuel, customs_category=customs_category, type=debt_type)
+            .order_by("id")
             .values_list("id", flat=True)
         )
 
@@ -117,7 +117,7 @@ class DebtService:
             if rate is None or lot_id not in lots:
                 continue
             contribution = DebtService._tco2_per_liter(
-                lots[lot_id].biofuel.pci_litre,
+                data["biofuel"].pci_litre,
                 data["biofuel"].renewable_energy_share,
                 rate,
             )
@@ -133,7 +133,7 @@ class DebtService:
         plans = []
         applied_by_debt = {}
         for debt in debts:
-            remaining = Decimal(str(debt.remaining))
+            remaining = Decimal(str(truncate(debt.remaining)))
             lots = {}
             for lot_id, (_volume, rate) in stock.items():
                 if remaining <= 0:
@@ -157,11 +157,13 @@ class DebtService:
         repaid_total = Decimal(0)
         remaining_total = Decimal(0)
         for debt in debts:
-            debt_remaining = Decimal(str(debt.remaining))
+            debt_value = Decimal(str(truncate(debt.value)))
+            already_repaid = Decimal(str(debt.repaid))
             added = added_contributions.get(debt.id, Decimal(0))
-            repaid = min(debt_remaining, added)
-            repaid_total += repaid
-            remaining_total += debt_remaining - repaid
+            before = Decimal(str(truncate(debt.remaining)))
+            after = max(debt_value - Decimal(str(truncate(already_repaid + added))), Decimal(0))
+            repaid_total += before - after
+            remaining_total += after
         return repaid_total, remaining_total
 
     @staticmethod
@@ -173,7 +175,10 @@ class DebtService:
         """Preview repayment of open tCO2 debts using the available lots."""
         debts = list(
             DebtService.get_open_debts(
-                data["debited_entity"].id, data["biofuel"].id, data["customs_category"], TiruertDebt.TCO2
+                data["debited_entity"].id,
+                data["biofuel"].id,
+                data["customs_category"],
+                debt_type=TiruertDebt.TCO2,
             )
         )
         if not debts:
@@ -186,7 +191,7 @@ class DebtService:
         plans, applied_by_debt, _ = DebtService._allocate_tco2(debts, stock)
 
         repaid_tco2, remaining_tco2 = DebtService._tco2_repayment_totals(debts, applied_by_debt)
-        if repaid_tco2 <= 0:
+        if sum(applied_by_debt.values(), Decimal(0)) <= 0:
             raise serializers.ValidationError({"lots": "NO_TCO2_REPAYMENT_AT_PRECISION"})
 
         selected = defaultdict(Decimal)
@@ -209,8 +214,17 @@ class DebtService:
         entity = data["debited_entity"]
         DebtService.lock_entities([entity.id])
         DebtService.lock_debts(entity, data["biofuel"], data["customs_category"], TiruertDebt.TCO2)
-
-        debts = list(DebtService.get_open_debts(entity.id, data["biofuel"].id, data["customs_category"], TiruertDebt.TCO2))
+        print("Locked entity:", entity.id)
+        print("Data for planning TCO2 repayment:", data["biofuel"].id)
+        debts = list(
+            DebtService.get_open_debts(
+                entity.id,
+                data["biofuel"].id,
+                data["customs_category"],
+                debt_type=TiruertDebt.TCO2,
+            ).select_related("lot")
+        )
+        print("Debts:", debts)
         if not debts:
             raise serializers.ValidationError(
                 {"debt": [_("Aucune dette à acquitter pour ce biocarburant et cette catégorie.")]}
@@ -224,9 +238,15 @@ class DebtService:
 
         requested = DebtService._merge_lots(lots)
         rates = OperationDetail.objects.get_effective_emission_rates_by_lot(requested.keys())
+        lots_by_id = CarbureLot.objects.select_related("biofuel").in_bulk(requested.keys())
         selected_stock = {}
         for lot_id, volume in requested.items():
             rate = rates.get(lot_id)
+            lot = lots_by_id.get(lot_id)
+            if lot is None:
+                raise serializers.ValidationError({f"lot_id: {lot_id}": "LOT_EMISSION_RATE_NOT_FOUND"})
+            if lot.biofuel_id is None:
+                raise serializers.ValidationError({f"lot_id: {lot_id}": f"LOT_BIOFUEL_NOT_FOUND: {lot_id}"})
             if rate is None:
                 raise serializers.ValidationError({f"lot_id: {lot_id}": "LOT_EMISSION_RATE_NOT_FOUND"})
 
@@ -241,10 +261,15 @@ class DebtService:
 
         plans, applied_by_debt, unallocated = DebtService._allocate_tco2(debts, selected_stock)
         if any(vol_left > 0 for vol_left in unallocated.values()):
-            raise serializers.ValidationError({"volume": [_("Le volume à acquitter dépasse la dette restante.")]})
+            debt, lot_volumes = plans[-1]
+            extra = sum((volume * selected_stock[lot_id][1] for lot_id, volume in unallocated.items()), Decimal(0))
+            if truncate(applied_by_debt[debt.id] + extra) != truncate(debt.remaining):
+                raise serializers.ValidationError({"volume": [_("Le volume à acquitter dépasse la dette restante.")]})
+            for lot_id, volume in unallocated.items():
+                if volume:
+                    lot_volumes[lot_id] = float(Decimal(str(lot_volumes.get(lot_id, 0))) + volume)
 
-        repaid_tco2, _remaining_tco2 = DebtService._tco2_repayment_totals(debts, applied_by_debt)
-        if repaid_tco2 <= 0:
+        if sum(applied_by_debt.values(), Decimal(0)) <= 0:
             raise serializers.ValidationError({"lots": "NO_TCO2_REPAYMENT_AT_PRECISION"})
         return plans
 
@@ -258,6 +283,7 @@ class DebtService:
         Must run inside a transaction: the debts are locked first so that two concurrent repayments cannot
         spend the same remaining volume.
         """
+        DebtService.lock_entities([entity.id])
         DebtService.lock_debts(entity, biofuel, customs_category, TiruertDebt.VOLUME)
 
         requested = DebtService._merge_lots(lots)
