@@ -9,6 +9,7 @@ import { ExcelImportErrors } from "common/molecules/excel-import-errors"
 import { Text } from "common/components/text"
 import useEntity from "common/hooks/entity"
 import { ModeEnum } from "api-schema"
+import { formatTCO2Number } from "accounting/utils/formatters"
 import { useOperationsExcelImportDialog } from "./operations-excel-import-dialog.hooks"
 
 export const OperationsExcelImportDialog = ({
@@ -142,15 +143,26 @@ export const OperationsExcelImportDialog = ({
                   {operations.map((op, idx) => (
                     <li key={idx}>
                       {[
-                        op.type,
+                        op.debt_type === "VOLUME"
+                          ? t("Acquittement dette volume")
+                          : op.debt_type === "TCO2"
+                            ? t("Acquittement dette tCO₂")
+                            : op.type,
                         op.sector,
                         `${op.total_volume} L`,
+                        op.avoided_emissions != null &&
+                          t("{{amount}} tCO₂ évitées", {
+                            amount: formatTCO2Number(op.avoided_emissions, {
+                              fractionDigits: 2,
+                              appendZeros: true,
+                            }),
+                          }),
                         op.biofuel,
                         op.customs_category,
                         op.credited_entity?.name,
                         op.debt &&
                           t("Dette du lot {{carbure_id}}", {
-                            carbure_id: op.debt.lot.carbure_id,
+                            carbure_id: op.debt.lot.id,
                           }),
                         t("{{count}} lot(s)", { count: op.lot_count }),
                       ]

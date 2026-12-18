@@ -1,6 +1,6 @@
 import { Meta, StoryObj } from "@storybook/react"
 import { COMMON_MOCKS } from "@storybook/mocks/common"
-import { expect, fn, userEvent, waitFor, within } from "@storybook/test"
+import { expect, fn, userEvent, waitFor, within } from "storybook/test"
 import { balance } from "accounting/__test__/data/balances"
 import {
   baseHandlers as quantityHandlers,
