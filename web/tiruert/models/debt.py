@@ -3,6 +3,7 @@ from django.db.models import Case, F, FloatField, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 
 from core.models import MatierePremiere
+from core.utils import truncate_tco2
 from tiruert.services.energy import (
     GHG_REFERENCE_RED_II,
     avoided_emissions_tco2_expression,
@@ -23,11 +24,12 @@ class TiruertDebtQuerySet(models.QuerySet):
             energy_mj_expression(
                 F("volume"),
                 F("operation__renewable_energy_share"),
-                F("lot__biofuel__pci_litre"),
+                F("operation__biofuel__pci_litre"),
             ),
             F("emission_rate_per_mj"),
             GHG_REFERENCE_RED_II,
         )
+
         repaid = (
             OperationDetail.objects.filter(
                 operation__debt=OuterRef("pk"),
@@ -46,12 +48,18 @@ class TiruertDebtQuerySet(models.QuerySet):
             )
             .values("total")
         )
-        return self.annotate(repaid=Coalesce(Subquery(repaid, output_field=FloatField()), 0.0)).annotate(
+
+        return self.annotate(
+            repaid=Coalesce(Subquery(repaid, output_field=FloatField()), 0.0),
+        ).annotate(
             remaining=Case(
-                When(type="TCO2", then=Greatest(F("value") - F("repaid"), Value(0.0))),
+                When(
+                    type="TCO2",
+                    then=Greatest(truncate_tco2(F("value")) - truncate_tco2(F("repaid")), Value(0.0)),
+                ),
                 default=F("value") - F("repaid"),
                 output_field=FloatField(),
-            )
+            ),
         )
 
 

@@ -1,9 +1,13 @@
+from decimal import Decimal
+from types import SimpleNamespace
+
 from django.test import SimpleTestCase, TestCase
 from rest_framework.exceptions import ValidationError
 
 from core.models import MatierePremiere
 from tiruert.models import Operation, TiruertDebt
 from tiruert.services.debt import DebtService
+from tiruert.services.declaration_period import DeclarationPeriodService
 from tiruert.tests.debt_utils import DebtTestMixin
 
 
@@ -61,6 +65,100 @@ class DebtServiceSummarizeTest(DebtTestMixin, TestCase):
         """No open debt gives an empty summary."""
         self.assertEqual(DebtService.summarize_open_debts(self.entity.id), [])
 
+    def test_summary_truncates_tco2_repayments_before_calculating_balance(self):
+        """A repayment below one cent does not yet reduce the displayed balance."""
+        lot = self.create_lot()
+        debt = TiruertDebt.objects.create(
+            type=TiruertDebt.TCO2,
+            value=0.01,
+            entity=self.entity,
+            biofuel=self.biofuel,
+            customs_category=MatierePremiere.CONV,
+            lot=lot,
+        )
+        operation = Operation.objects.create(
+            type=Operation.DEBT_REPAYMENT,
+            status=Operation.VALIDATED,
+            debited_entity=self.entity,
+            biofuel=self.biofuel,
+            customs_category=MatierePremiere.CONV,
+            renewable_energy_share=1,
+            debt=debt,
+        )
+        rate = 94 - 0.004 * 1_000_000 / (100 * lot.biofuel.pci_litre)
+        operation.details.create(lot=lot, volume=100, emission_rate_per_mj=rate)
+        annotated = TiruertDebt.objects.with_remaining().get(id=debt.id)
+        self.assertAlmostEqual(annotated.repaid, 0.004)
+        self.assertAlmostEqual(annotated.remaining, 0.01)
+        with self.assertNumQueries(2):
+            summary = DebtService.summarize_open_debts(self.entity.id)
+        self.assertEqual(summary[0]["remaining_tco2"], 0.01)
+        self.assertEqual(summary[0]["remaining_volume"], 0)
+
+
+class TCO2DebtPrecisionTest(DebtTestMixin, TestCase):
+    def setUp(self):
+        self.lot = self.create_lot(volume=200_000)
+
+    def create_tco2_debt(self, value):
+        return TiruertDebt.objects.create(
+            type=TiruertDebt.TCO2,
+            value=value,
+            entity=self.entity,
+            biofuel=self.biofuel,
+            customs_category=MatierePremiere.CONV,
+            lot=self.lot,
+        )
+
+    def add_repayment(self, debt, amount):
+        volume = 100_000
+        rate = 94 - amount * 1_000_000 / (volume * self.biofuel.pci_litre * self.biofuel.renewable_energy_share)
+        operation = Operation.objects.create(
+            type=Operation.DEBT_REPAYMENT,
+            status=Operation.VALIDATED,
+            debited_entity=self.entity,
+            biofuel=self.biofuel,
+            customs_category=MatierePremiere.CONV,
+            renewable_energy_share=self.biofuel.renewable_energy_share,
+            debt=debt,
+        )
+        operation.details.create(lot=self.lot, volume=volume, emission_rate_per_mj=rate)
+
+    def test_debt_remains_open_when_truncated_repayment_is_below_value(self):
+        """A repayment of 2.469 tCO2 counts as 2.46 against a debt of 2.47."""
+        debt = self.create_tco2_debt(2.47)
+        self.add_repayment(debt, 2.469)
+
+        self.assertEqual(list(DebtService.get_open_debts(self.entity.id, debt_type=TiruertDebt.TCO2)), [debt])
+        self.assertEqual(DebtService.summarize_open_debts(self.entity.id)[0]["remaining_tco2"], 0.01)
+
+    def test_partial_repayments_are_summed_before_truncation(self):
+        """Two 0.006 tCO2 repayments count as 0.01, not as zero."""
+        debt = self.create_tco2_debt(0.02)
+        self.add_repayment(debt, 0.006)
+        self.assertEqual(DebtService.summarize_open_debts(self.entity.id)[0]["remaining_tco2"], 0.02)
+
+        self.add_repayment(debt, 0.006)
+        self.assertEqual(DebtService.summarize_open_debts(self.entity.id)[0]["remaining_tco2"], 0.01)
+
+
+class TCO2DebtPrecisionPlanningTest(SimpleTestCase):
+    def test_allocation_uses_displayed_remaining_amount(self):
+        """Allocate 0.01 tCO2 when the displayed remaining debt is 0.01."""
+        debt = SimpleNamespace(id=1, value=2.47, repaid=2.469, remaining=0.01)
+        plans, applied, _ = DebtService._allocate_tco2([debt], {1: (Decimal("100"), Decimal("0.0001"))})
+
+        self.assertEqual(plans, [(debt, {1: 100.0})])
+        self.assertEqual(applied[1], Decimal("0.01"))
+        self.assertEqual(DebtService._tco2_repayment_totals([debt], applied), (Decimal("0.01"), Decimal(0)))
+
+    def test_simulation_totals_truncate_the_combined_repayments(self):
+        """A new repayment combines with the previously accrued fraction."""
+        debt = SimpleNamespace(id=1, value=0.02, repaid=0.006, remaining=0.02)
+        result = DebtService._tco2_repayment_totals([debt], {1: Decimal("0.006")})
+
+        self.assertEqual(result, (Decimal("0.01"), Decimal("0.01")))
+
 
 class DebtServiceSplitLotsBetweenDebtsTest(SimpleTestCase):
     split = staticmethod(DebtService._split_lots_between_debts)
@@ -113,6 +211,10 @@ class DebtRepaymentCreationTest(DebtTestMixin, TestCase):
         first, second = operations
         self.assertEqual(first.debt_id, debt_1.id)
         self.assertEqual(second.debt_id, debt_2.id)
+        self.assertEqual(
+            [operation.declaration_year for operation in operations],
+            [DeclarationPeriodService.get_current_declaration_year()] * 2,
+        )
         self.assertEqual({d.lot_id: d.volume for d in first.details.all()}, {lot_a.id: 250, lot_b.id: 50})
         self.assertEqual({d.lot_id: d.volume for d in second.details.all()}, {lot_b.id: 200})
         self.assertEqual(self.remaining(debt_1), 0)
@@ -132,7 +234,7 @@ class DebtRepaymentCreationTest(DebtTestMixin, TestCase):
         self.assertEqual(operation.customs_category, MatierePremiere.CONV)
         self.assertEqual(operation.biofuel, self.biofuel)
         self.assertEqual(operation.renewable_energy_share, self.biofuel.renewable_energy_share)
-        self.assertIsNotNone(operation.declaration_year)
+        self.assertEqual(operation.declaration_year, DeclarationPeriodService.get_current_declaration_year())
         self.assertEqual(operation.details.get().emission_rate_per_mj, 12.5)
 
     def test_repay_is_capped_to_the_remaining_debt(self):

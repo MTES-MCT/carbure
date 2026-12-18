@@ -9,6 +9,9 @@ from django import forms
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.db import connection, transaction
+from django.db.models import Case, FloatField, Value, When
+from django.db.models.functions import Abs, Floor, Round, Sign
+from django.db.models.lookups import LessThanOrEqual
 from django.utils.formats import date_format
 from django.utils.translation import override
 from rest_framework.pagination import PageNumberPagination
@@ -319,3 +322,13 @@ def truncate(value: float, decimal_places: int = 2) -> float:
             truncated_value = int((value + epsilon) * factor) / factor
 
     return 0 if truncated_value == 0 else truncated_value
+
+
+def truncate_tco2(expression):
+    # sql equivalent of core.utils.truncate
+    rounded = Round(expression, 2)
+    return Case(
+        When(LessThanOrEqual(Abs(expression - rounded), Value(0.000001)), then=rounded),
+        default=Sign(expression) * Floor((Abs(expression) + Value(0.000000001)) * Value(100.0)) / Value(100.0),
+        output_field=FloatField(),
+    )
