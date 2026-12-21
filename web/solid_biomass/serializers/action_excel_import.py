@@ -8,6 +8,7 @@ from rest_framework import serializers
 from core.excel import ExcelColor
 from core.serializer_fields import LabelChoiceField
 from core.serializers import check_fields_required
+from solid_biomass.services.emissions import EMISSION_FIELDS, get_default_emissions
 from traceability.models import Action, ActionStatus
 from traceability.serializers.excel import (
     ActionExcelImportSerializer,
@@ -15,9 +16,8 @@ from traceability.serializers.excel import (
     EmissionField,
     MaterialField,
     QuantityField,
-    ShippingDistanceField,
 )
-from traceability.serializers.fields import LookupSlugRelatedField
+from traceability.serializers.fields import LookupSlugRelatedField, ShippingDistanceRangeField
 
 SBMaterialField = partial(
     MaterialField,
@@ -44,9 +44,12 @@ SupplyCountryField = partial(
 )
 
 TravelledDistanceField = partial(
-    ShippingDistanceField,
+    ShippingDistanceRangeField,
+    allowed_ranges=[(1, 500), (500, 2500), (2500, 10000), (10000, None)],
+    source="*",
+    style={"background": ExcelColor.ORANGE},
     label="Distance parcourue (km)",
-    help_text="",
+    help_text="Liste de choix",
 )
 
 SBEmissionField = partial(
@@ -65,15 +68,13 @@ UseDefaultEmissionsField = partial(
     error_messages={"invalid_choice": _("La valeur doit être Oui ou Non.")},
 )
 
-EMISSION_FIELDS = ("eec", "el", "ep", "etd", "eu", "esca", "eccs", "eccr")
-
 
 class SolidBiomassActionExcelImportSerializer(ActionExcelImportSerializer):
     material = SBMaterialField()
     quantity = DeliveredQuantityField()
     delivery_year = DeliveryYearField()
     supply_country = SupplyCountryField()
-    shipping_distance_max = TravelledDistanceField()
+    shipping_distance = TravelledDistanceField()
     use_default_emissions = UseDefaultEmissionsField()
 
     eec = SBEmissionField(label="EEC")
@@ -93,7 +94,7 @@ class SolidBiomassActionExcelImportSerializer(ActionExcelImportSerializer):
             "quantity",
             "delivery_year",
             "supply_country",
-            "shipping_distance_max",
+            "shipping_distance",
             "use_default_emissions",
             "eec",
             "el",
@@ -117,6 +118,14 @@ class SolidBiomassActionExcelImportSerializer(ActionExcelImportSerializer):
 
         if errors:
             raise serializers.ValidationError(errors)
+
+        attrs.update(
+            get_default_emissions(
+                attrs["material"],
+                attrs["shipping_distance_min"],
+                attrs["shipping_distance_max"],
+            )
+        )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

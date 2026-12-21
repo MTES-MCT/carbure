@@ -13,9 +13,10 @@ from core.models import Entity, Pays, StoredFile
 from core.tests_utils import setup_current_user
 from solid_biomass.handlers import lookups
 from solid_biomass.handlers.action import SolidBiomassActionHandler
-from solid_biomass.serializers.action_excel_import import EMISSION_FIELDS, SolidBiomassActionExcelImportSerializer
+from solid_biomass.serializers.action_excel_import import SolidBiomassActionExcelImportSerializer
+from solid_biomass.services.emissions import EMISSION_FIELDS
 from traceability.factories import MaterialFactory
-from traceability.models import Action, ActionStatus, Industry, Tag
+from traceability.models import Action, ActionStatus, Industry, MaterialGhgDefault, RedMaterial, Tag
 from traceability.tests.excel import fill_action_template
 
 
@@ -37,7 +38,19 @@ class SolidBiomassActionLookupsTest(TestCase):
 
 class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
     def setUp(self):
-        self.material = SimpleNamespace(name="Plaquettes forestières")
+        self.default = SimpleNamespace(
+            distance_min=1,
+            distance_max=500,
+            eec=Decimal("1.1"),
+            ep=Decimal("0.4"),
+            etd=Decimal("3.6"),
+            eu=Decimal("0.5"),
+        )
+        self.defaults = [self.default]
+        self.material = SimpleNamespace(
+            name="Plaquettes forestières",
+            red_material=SimpleNamespace(ghg_defaults=Mock(all=Mock(return_value=self.defaults))),
+        )
         self.country = SimpleNamespace(name="France")
         self.context = {
             "handler": SimpleNamespace(
@@ -52,7 +65,7 @@ class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
             "quantity": "12.345678",
             "delivery_year": 2026,
             "supply_country": self.country.name,
-            "shipping_distance_max": 320,
+            "shipping_distance": "1-500",
             "use_default_emissions": "Non",
             **dict.fromkeys(EMISSION_FIELDS, 0),
         }
@@ -84,7 +97,7 @@ class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
             ("quantity", 0),
             ("quantity", "0.0000009"),
             ("delivery_year", "2026-01-01"),
-            ("shipping_distance_max", -1),
+            ("shipping_distance", -1),
             ("eec", -1),
         ):
             with self.subTest(field=field, value=value):
@@ -100,12 +113,47 @@ class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
         self.assertEqual(attrs["ep"], Decimal("0"))
         self.assertEqual(attrs["etd"], Decimal("15.3390000000"))
 
-    def test_yes_accepts_empty_emissions_without_computing_default_values(self):
+    def test_yes_fills_empty_emissions_with_default_values(self):
         attrs = self.serialize(use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS))
 
         self.assertIs(attrs["use_default_emissions"], True)
-        for field in EMISSION_FIELDS:
-            self.assertNotIn(field, attrs)
+        for field in ("eec", "ep", "etd", "eu"):
+            self.assertEqual(attrs[field], getattr(self.default, field))
+        for field in ("el", "ei", "esca", "eccs", "eccr"):
+            self.assertEqual(attrs[field], Decimal("0"))
+
+    def test_selected_range_unpacks_both_bounds_and_selects_default_emissions(self):
+        for minimum, maximum, choice in (
+            (1, 500, "1-500"),
+            (500, 2500, "500-2500"),
+            (2500, 10000, "2500-10000"),
+            (10000, None, "10000+"),
+        ):
+            with self.subTest(choice=choice):
+                self.default.distance_min = minimum
+                self.default.distance_max = maximum
+                attrs = self.serialize(
+                    use_default_emissions="Oui",
+                    shipping_distance=choice,
+                    **dict.fromkeys(EMISSION_FIELDS),
+                )
+                self.assertEqual(attrs["shipping_distance_min"], minimum)
+                self.assertEqual(attrs["shipping_distance_max"], maximum)
+                self.assertEqual(attrs["etd"], self.default.etd)
+
+    def test_distance_is_required_and_rejects_unlisted_values(self):
+        for value in (None, "", 320, "0", "1-499", "10001+"):
+            with self.subTest(value=value):
+                serializer = SolidBiomassActionExcelImportSerializer(
+                    data={**self.row, "shipping_distance": value}, context=self.context
+                )
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("shipping_distance", serializer.errors)
+        data = self.row.copy()
+        data.pop("shipping_distance")
+        serializer = SolidBiomassActionExcelImportSerializer(data=data, context=self.context)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("shipping_distance", serializer.errors)
 
     def test_emissions_choice_accepts_boolean_values(self):
         for value in (True, False):
@@ -159,12 +207,28 @@ class SolidBiomassActionExcelViewTest(TestCase):
         setup_current_user(self, "biomass@carbure.local", "Tester", "password", [(self.entity, "RW")])
         self.query = {"entity_id": self.entity.pk, "industry": Industry.SOLID_BIOMASS}
         self.material = MaterialFactory(name="Plaquettes forestières", tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
+        self.red_material = RedMaterial.objects.create(code="Plaquettes forestières")
+        self.material.red_material = self.red_material
+        self.material.save()
+        self.default_values = {
+            "eec": Decimal("1.1"),
+            "ep": Decimal("0.4"),
+            "etd": Decimal("3.6"),
+            "eu": Decimal("0.5"),
+        }
+        self.default = MaterialGhgDefault.objects.create(
+            red_material=self.red_material,
+            distance_min=1,
+            distance_max=500,
+            **self.default_values,
+            total=Decimal("5.6"),
+        )
         self.row = {
             "material": self.material.name,
             "quantity": Decimal("12.345678"),
             "delivery_year": 2026,
             "supply_country": "France",
-            "shipping_distance_max": 320,
+            "shipping_distance": "1-500",
             "use_default_emissions": "Non",
             **dict.fromkeys(EMISSION_FIELDS, 0),
             "etd": Decimal("15.339"),
@@ -218,7 +282,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
                 "Cumulé sur une année pour une durabilité équivalente par combustible",
                 None,
                 "Liste des pays à choisir",
-                None,
+                "Liste de choix",
                 "Oui / non",
                 "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
                 "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
@@ -234,6 +298,11 @@ class SolidBiomassActionExcelViewTest(TestCase):
         self.assertEqual(references["A2"].value, self.material.name)
         self.assertIsNone(references["A3"].value)
         self.assertIn("France", [cell.value for cell in references["D"]])
+        self.assertEqual(
+            [references[f"E{row}"].value for row in range(2, 6)],
+            ["1-500", "500-2500", "2500-10000", "10000+"],
+        )
+        self.assertTrue(any("E3" in validation for validation in sheet.data_validations.dataValidation))
         self.assertEqual([references["F2"].value, references["F3"].value], ["Oui", "Non"])
 
     def test_import_stores_consumptions_in_kilograms_without_pos_ids(self):
@@ -253,16 +322,88 @@ class SolidBiomassActionExcelViewTest(TestCase):
             self.assertEqual(action.quantity, Decimal("12345.678"))
             self.assertEqual(action.working_date, date(2026, 12, 31))
             self.assertEqual(action.supply_country.code_pays, "FR")
-            self.assertEqual(action.shipping_distance_max, 320)
+            self.assertEqual(action.shipping_distance_min, 1)
+            self.assertEqual(action.shipping_distance_max, 500)
             self.assertEqual(action.etd, Decimal("15.339"))
             self.assertIsNone(action.pos_id)
             self.assertEqual(action.file.name, "biomasse.xlsx")
 
-    def test_import_accepts_yes_with_blank_emission_cells(self):
+    def test_import_stores_default_emissions_and_keeps_them_when_defaults_change(self):
         response = self.post_import(use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS))
 
         self.assertEqual(response.status_code, 201, response.content)
-        self.assertEqual(Action.objects.count(), 1)
+        action = Action.objects.get()
+        self.default.etd = Decimal("10")
+        self.default.save()
+        self.default.delete()
+        action.refresh_from_db()
+        for field in ("eec", "ep", "etd", "eu"):
+            self.assertEqual(getattr(action, field), self.default_values[field])
+        for field in ("el", "ei", "esca", "eccs", "eccr"):
+            self.assertEqual(getattr(action, field), Decimal("0"))
+
+    def assert_default_import_error(self, field, message):
+        response = self.post_import(use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS))
+
+        self.assertEqual(response.status_code, 400, response.content)
+        errors = response.json()["validation_errors"]
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0]["row"], 3)
+        self.assertEqual(errors[0]["errors"], {field: [message]})
+        self.assertEqual(Action.objects.count(), 0)
+        self.assertEqual(StoredFile.objects.count(), 0)
+
+    def test_default_import_rejects_material_without_red_material(self):
+        self.material.red_material = None
+        self.material.save()
+
+        self.assert_default_import_error(
+            "material", "Aucune valeur d'émission de GES par défaut n'est disponible pour ce combustible."
+        )
+
+    def test_default_import_rejects_material_without_defaults(self):
+        self.default.delete()
+
+        self.assert_default_import_error(
+            "material", "Aucune valeur d'émission de GES par défaut n'est disponible pour ce combustible."
+        )
+
+    def test_default_import_rejects_distance_without_matching_range(self):
+        self.default.distance_max = 300
+        self.default.save()
+
+        self.assert_default_import_error(
+            "shipping_distance", "Aucune valeur d'émission de GES par défaut ne couvre la distance parcourue."
+        )
+
+    def test_default_import_selects_exact_range_despite_overlapping_defaults(self):
+        MaterialGhgDefault.objects.create(
+            red_material=self.red_material,
+            distance_min=100,
+            distance_max=1000,
+            **{**self.default_values, "etd": Decimal("99")},
+            total=Decimal("101"),
+        )
+
+        response = self.post_import(use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS))
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(Action.objects.get().etd, self.default_values["etd"])
+
+    def test_import_stores_open_ended_distance_range(self):
+        self.default.distance_min = 10000
+        self.default.distance_max = None
+        self.default.save()
+
+        response = self.post_import(
+            shipping_distance="10000+", use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS)
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        action = Action.objects.get()
+        self.assertEqual(action.shipping_distance_min, 10000)
+        self.assertIsNone(action.shipping_distance_max)
+        self.assertEqual(action.etd, self.default_values["etd"])
 
     def test_import_reports_emission_errors_on_the_excel_row_and_saves_nothing(self):
         for overrides, expected in (
