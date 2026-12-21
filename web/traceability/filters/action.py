@@ -52,7 +52,7 @@ class ActionFilter(RecursiveFilterSet):
             ("material__name", "material"),
             ("quantity", "quantity"),
             ("site__name", "site"),
-            ("shipping_distance", "shipping_distance"),
+            ("shipping_distance_max", "shipping_distance_max"),
             ("status", "status"),
             ("working_date", "working_date"),
             # Date of the current status row, not the status code.

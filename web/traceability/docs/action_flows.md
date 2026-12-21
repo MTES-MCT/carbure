@@ -115,9 +115,9 @@ Ajouter une règle pour un autre champ :
 
 ```python
 def field_checks(self):
-    return {**super().field_checks(), "shipping_distance": self.check_shipping_distance}
+    return {**super().field_checks(), "shipping_distance_max": self.check_shipping_distance_max}
 
-def check_shipping_distance(self, distance, attrs):
+def check_shipping_distance_max(self, distance, attrs):
     ...
     return distance
 ```

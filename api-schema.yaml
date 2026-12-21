@@ -13776,7 +13776,7 @@ paths:
                 - -material
                 - -pos_id
                 - -quantity
-                - -shipping_distance
+                - -shipping_distance_max
                 - -site
                 - -status
                 - -working_date
@@ -13786,7 +13786,7 @@ paths:
                 - material
                 - pos_id
                 - quantity
-                - shipping_distance
+                - shipping_distance_max
                 - site
                 - status
                 - working_date
@@ -13805,8 +13805,8 @@ paths:
             * `-quantity` - Quantity (décroissant)
             * `site` - Site
             * `-site` - Site (décroissant)
-            * `shipping_distance` - Shipping distance
-            * `-shipping_distance` - Shipping distance (décroissant)
+            * `shipping_distance_max` - Shipping distance max
+            * `-shipping_distance_max` - Shipping distance max (décroissant)
             * `status` - Status
             * `-status` - Status (décroissant)
             * `working_date` - Working date
@@ -14229,7 +14229,7 @@ paths:
                 - -material
                 - -pos_id
                 - -quantity
-                - -shipping_distance
+                - -shipping_distance_max
                 - -site
                 - -status
                 - -working_date
@@ -14239,7 +14239,7 @@ paths:
                 - material
                 - pos_id
                 - quantity
-                - shipping_distance
+                - shipping_distance_max
                 - site
                 - status
                 - working_date
@@ -14258,8 +14258,8 @@ paths:
             * `-quantity` - Quantity (décroissant)
             * `site` - Site
             * `-site` - Site (décroissant)
-            * `shipping_distance` - Shipping distance
-            * `-shipping_distance` - Shipping distance (décroissant)
+            * `shipping_distance_max` - Shipping distance max
+            * `-shipping_distance_max` - Shipping distance max (décroissant)
             * `status` - Status
             * `-status` - Status (décroissant)
             * `working_date` - Working date
@@ -14616,7 +14616,7 @@ paths:
                 - -material
                 - -pos_id
                 - -quantity
-                - -shipping_distance
+                - -shipping_distance_max
                 - -site
                 - -status
                 - -working_date
@@ -14626,7 +14626,7 @@ paths:
                 - material
                 - pos_id
                 - quantity
-                - shipping_distance
+                - shipping_distance_max
                 - site
                 - status
                 - working_date
@@ -14645,8 +14645,8 @@ paths:
             * `-quantity` - Quantity (décroissant)
             * `site` - Site
             * `-site` - Site (décroissant)
-            * `shipping_distance` - Shipping distance
-            * `-shipping_distance` - Shipping distance (décroissant)
+            * `shipping_distance_max` - Shipping distance max
+            * `-shipping_distance_max` - Shipping distance max (décroissant)
             * `status` - Status
             * `-status` - Status (décroissant)
             * `working_date` - Working date
@@ -14981,12 +14981,20 @@ components:
           format: date
           nullable: true
           title: Date d'expédition
-        shipping_distance:
+        shipping_distance_min:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 4294967295
+          minimum: 0
+          format: int64
           nullable: true
-          title: Distance de livraison
+          title: Distance de livraison minimale
+        shipping_distance_max:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+          title: Distance de livraison maximale
         shipping_method:
           allOf:
             - $ref: "#/components/schemas/ActionShippingMethodEnum"
@@ -15125,12 +15133,20 @@ components:
           format: date
           nullable: true
           title: Date d'expédition
-        shipping_distance:
+        shipping_distance_min:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 4294967295
+          minimum: 0
+          format: int64
           nullable: true
-          title: Distance de livraison
+          title: Distance de livraison minimale
+        shipping_distance_max:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+          title: Distance de livraison maximale
         shipping_method:
           allOf:
             - $ref: "#/components/schemas/ActionShippingMethodEnum"

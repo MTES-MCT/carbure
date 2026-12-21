@@ -3697,8 +3697,16 @@ export interface components {
              * Format: date
              */
             shipping_date?: string | null;
-            /** Distance de livraison */
-            shipping_distance?: number | null;
+            /**
+             * Distance de livraison minimale
+             * Format: int64
+             */
+            shipping_distance_min?: number | null;
+            /**
+             * Distance de livraison maximale
+             * Format: int64
+             */
+            shipping_distance_max?: number | null;
             /** Mode de transport */
             shipping_method?: components["schemas"]["ActionShippingMethodEnum"] | null;
             /**
@@ -3768,8 +3776,16 @@ export interface components {
              * Format: date
              */
             shipping_date?: string | null;
-            /** Distance de livraison */
-            shipping_distance?: number | null;
+            /**
+             * Distance de livraison minimale
+             * Format: int64
+             */
+            shipping_distance_min?: number | null;
+            /**
+             * Distance de livraison maximale
+             * Format: int64
+             */
+            shipping_distance_max?: number | null;
             /** Mode de transport */
             shipping_method?: components["schemas"]["ActionShippingMethodEnum"] | null;
             /** Format: date */
@@ -16527,8 +16543,8 @@ export interface operations {
                  *     * `-quantity` - Quantity (décroissant)
                  *     * `site` - Site
                  *     * `-site` - Site (décroissant)
-                 *     * `shipping_distance` - Shipping distance
-                 *     * `-shipping_distance` - Shipping distance (décroissant)
+                 *     * `shipping_distance_max` - Shipping distance max
+                 *     * `-shipping_distance_max` - Shipping distance max (décroissant)
                  *     * `status` - Status
                  *     * `-status` - Status (décroissant)
                  *     * `working_date` - Working date
@@ -16788,8 +16804,8 @@ export interface operations {
                  *     * `-quantity` - Quantity (décroissant)
                  *     * `site` - Site
                  *     * `-site` - Site (décroissant)
-                 *     * `shipping_distance` - Shipping distance
-                 *     * `-shipping_distance` - Shipping distance (décroissant)
+                 *     * `shipping_distance_max` - Shipping distance max
+                 *     * `-shipping_distance_max` - Shipping distance max (décroissant)
                  *     * `status` - Status
                  *     * `-status` - Status (décroissant)
                  *     * `working_date` - Working date
@@ -16996,8 +17012,8 @@ export interface operations {
                  *     * `-quantity` - Quantity (décroissant)
                  *     * `site` - Site
                  *     * `-site` - Site (décroissant)
-                 *     * `shipping_distance` - Shipping distance
-                 *     * `-shipping_distance` - Shipping distance (décroissant)
+                 *     * `shipping_distance_max` - Shipping distance max
+                 *     * `-shipping_distance_max` - Shipping distance max (décroissant)
                  *     * `status` - Status
                  *     * `-status` - Status (décroissant)
                  *     * `working_date` - Working date
@@ -17582,7 +17598,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinusmaterial = "-material",
     ValueMinuspos_id = "-pos_id",
     ValueMinusquantity = "-quantity",
-    ValueMinusshipping_distance = "-shipping_distance",
+    ValueMinusshipping_distance_max = "-shipping_distance_max",
     ValueMinussite = "-site",
     ValueMinusstatus = "-status",
     ValueMinusworking_date = "-working_date",
@@ -17592,7 +17608,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     material = "material",
     pos_id = "pos_id",
     quantity = "quantity",
-    shipping_distance = "shipping_distance",
+    shipping_distance_max = "shipping_distance_max",
     site = "site",
     status = "status",
     working_date = "working_date"
