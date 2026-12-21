@@ -127,13 +127,13 @@ export function useActionColumns() {
       },
     },
 
-    shipping_distance: {
-      key: "shipping_distance",
+    shipping_distance_max: {
+      key: "shipping_distance_max",
       header: t("Distance de transport"),
       cell: (action) => (
         <Cell
-          text={action.shipping_distance?.toString() ?? "-"}
-          sub={action.shipping_distance != null ? "km" : undefined}
+          text={action.shipping_distance_max?.toString() ?? "-"}
+          sub={action.shipping_distance_max != null ? "km" : undefined}
         />
       ),
     },

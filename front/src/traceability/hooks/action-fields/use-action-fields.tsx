@@ -150,14 +150,14 @@ export function useActionFields() {
       ),
     },
 
-    shipping_distance: {
-      key: "shipping_distance",
+    shipping_distance_max: {
+      key: "shipping_distance_max",
       label: t("Distance de livraison"),
       field: ({ form, props }) => (
         <NumberInput
           hintText={t("En km")}
           {...props}
-          {...form.bind("shipping_distance")}
+          {...form.bind("shipping_distance_max")}
         />
       ),
     },

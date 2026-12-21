@@ -49,7 +49,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
 
       { ...columns.material, header: t("Combustible") },
       columns.quantity,
-      columns.shipping_distance,
+      columns.shipping_distance_max,
       { ...columns.working_date, header: t("Date de consommation") },
     ],
     fieldsets: [
@@ -65,7 +65,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         legend: t("Transport"),
         fields: [
           fields.shipping_method,
-          fields.shipping_distance,
+          fields.shipping_distance_max,
           fields.shipping_date,
         ],
       },

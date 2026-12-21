@@ -90,7 +90,7 @@ export function useH2LotsPage(): {
           legend: t("Transport"),
           fields: [
             fields.shipping_method,
-            fields.shipping_distance,
+            fields.shipping_distance_max,
             fields.shipping_date,
           ],
         },
