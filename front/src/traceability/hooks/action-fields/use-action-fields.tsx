@@ -21,6 +21,10 @@ import { ActionDecimalInput } from "traceability/components/action-decimal-input
 import { useGhgEmissionTitles } from "traceability/hooks/use-ghg-emission-titles"
 import { materialField } from "./material-field"
 import {
+  ShippingDistanceSelect,
+  ShippingDistanceOptions,
+} from "traceability/components/action-fields"
+import {
   ACTION_EMISSIONS_UNIT,
   formatUnitActionDecimal,
 } from "traceability/utils/formatters"
@@ -32,7 +36,7 @@ export type ActionFieldConfig = {
 }
 
 export type ActionField = {
-  key: keyof Partial<Action> | InheritedFieldKey
+  key: keyof Partial<Action> | InheritedFieldKey | "shipping_distance_range"
   label: string
   field: (config: ActionFieldConfig) => React.ReactNode
   condition?: (entity: EntityManager) => boolean
@@ -160,6 +164,28 @@ export function useActionFields() {
           {...form.bind("shipping_distance_max")}
         />
       ),
+    },
+
+    shipping_distance_range: {
+      key: "shipping_distance_range",
+      label: t("Distance de transport"),
+      field: ({ form, props, options }) => {
+        const ranges = (options as ShippingDistanceOptions | undefined)?.ranges
+        const { shipping_distance_min, shipping_distance_max } = form.value
+
+        return (
+          <ShippingDistanceSelect
+            {...props}
+            min={shipping_distance_min}
+            max={shipping_distance_max}
+            ranges={ranges ?? []}
+            onChange={(range) => {
+              form.setField("shipping_distance_min", range.min)
+              form.setField("shipping_distance_max", range.max)
+            }}
+          />
+        )
+      },
     },
 
     shipping_method: {
