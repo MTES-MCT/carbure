@@ -133,7 +133,7 @@ class H2ActionExcelImportViewTest(APITestCase):
         self.assertTrue(any("consumed_on_production_site" in row["errors"] for row in response.data["validation_errors"]))
 
     def test_import_requires_shipping_when_not_consumed_on_production_site(self):
-        for field in ("shipping_method", "shipping_distance", "shipping_date", "etd1"):
+        for field in ("shipping_method", "shipping_distance_max", "shipping_date", "etd1"):
             with self.subTest(field=field):
                 response = self._post(
                     filled_h2_template(
@@ -205,7 +205,7 @@ class H2ActionExcelImportViewTest(APITestCase):
                 certificate_id=self.certificate.certificate_id,
                 consumed_on_production_site="Oui",
                 shipping_method="Transport routier",
-                shipping_distance=None,
+                shipping_distance_max=None,
                 shipping_date=None,
                 shipping_fuel_type=None,
                 etd1=None,

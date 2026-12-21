@@ -218,7 +218,7 @@ class ActionExcelImportSerializer(serializers.ModelSerializer):
     quantity = QuantityField()
     site = SiteField()
     shipping_date = ShippingDateField()
-    shipping_distance = ShippingDistanceField()
+    shipping_distance_max = ShippingDistanceField()
     shipping_method = ShippingMethodField()
     working_date = WorkingDateField()
     eec = EecField()

@@ -141,7 +141,7 @@ Etd2Field = partial(
     style={"background": ExcelColor.GREEN},
 )
 
-TRANSPORT_FIELDS = ("shipping_method", "shipping_distance", "shipping_date", "etd1")
+TRANSPORT_FIELDS = ("shipping_method", "shipping_distance_max", "shipping_date", "etd1")
 
 
 def _not_consumed_on_production_site(attrs):
@@ -183,7 +183,7 @@ class H2ActionExcelImportSerializer(ActionExcelImportSerializer):
             "ep",
             "consumed_on_production_site",
             "shipping_method",
-            "shipping_distance",
+            "shipping_distance_max",
             "shipping_mass",
             "shipping_fuel_type",
             "shipping_date",
