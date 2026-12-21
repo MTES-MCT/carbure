@@ -3,6 +3,7 @@ import { SiteTypeEnum } from "api-schema"
 import { Cell } from "common/components/table2"
 import { Unit } from "common/types"
 import { ActionsPageProps } from "traceability/components/actions-page"
+import type { ShippingDistanceOptions } from "traceability/components/action-fields"
 import { useActionColumns } from "traceability/hooks/action-columns"
 import {
   ActionSiteFieldOptions,
@@ -18,6 +19,15 @@ const SOLID_BIOMASS_LOT_QUERY: Partial<ActionQuery> = {
 
 const SOLID_BIOMASS_SITE_FIELD_OPTIONS: ActionSiteFieldOptions = {
   siteTypes: [SiteTypeEnum.ENERGY_INSTALLATION],
+}
+
+const SOLID_BIOMASS_DISTANCE_OPTIONS: ShippingDistanceOptions = {
+  ranges: [
+    { min: 0, max: 500 },
+    { min: 500, max: 2500 },
+    { min: 2500, max: 10000 },
+    { min: 10000, max: null },
+  ],
 }
 
 export function useSolidBiomassLotsPage(): ActionsPageProps {
@@ -65,7 +75,10 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         legend: t("Transport"),
         fields: [
           fields.shipping_method,
-          fields.shipping_distance_max,
+          {
+            ...fields.shipping_distance_range,
+            options: SOLID_BIOMASS_DISTANCE_OPTIONS,
+          },
           fields.shipping_date,
         ],
       },
