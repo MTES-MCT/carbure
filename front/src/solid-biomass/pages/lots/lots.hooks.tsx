@@ -71,7 +71,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
     ],
     columns: [
       { header: t("Durabilité"), cell: () => <Cell text="-" /> },
-      { ...columns.pos_id, header: t("N° de lot") },
+      { ...columns.carbure_id, header: t("N° de lot") },
 
       { ...columns.material, header: t("Combustible") },
       columns.quantity,
@@ -82,9 +82,9 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
       {
         legend: t("Production"),
         fields: [
+          { ...fields.carbure_id, label: t("N° de lot") },
           fields.certificate,
           { ...fields.material, label: t("Combustible") },
-          { ...fields.pos_id, label: t("N° de lot") },
         ],
       },
       {
