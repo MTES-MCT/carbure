@@ -1,11 +1,13 @@
 from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from traceability.factories import ActionFactory
-from traceability.models import Action
+from traceability.models import Action, ActionStatus
 from traceability.models.action import Industry
 from traceability.serializers.action import ActionParentSerializer
 
@@ -17,11 +19,21 @@ def carbure_prefix(action):
 class ActionIdentifierTest(TestCase):
     fixtures = ["json/countries.json"]
 
-    def test_annotation_matches_the_base36_label(self):
-        action = ActionFactory.create(id=36, industry=Industry.H2)
-        annotated = Action.objects.get(pk=action.pk)
+    def test_carbure_id_is_stored_with_a_random_alphanumeric_code(self):
+        action = ActionFactory.create(industry=Industry.H2)
+        stored = Action.unannotated.get(pk=action.pk)
 
-        self.assertEqual(annotated.carbure_id, f"C{annotated.created_at.year}-H2-00000010")
+        self.assertEqual(action.carbure_id, stored.carbure_id)
+        self.assertRegex(stored.carbure_id, rf"^C{stored.created_at.year}-H2-[a-zA-Z0-9]{{12}}$")
+
+    def test_carbure_id_survives_updates_without_regeneration(self):
+        action = ActionFactory.create(industry=Industry.H2)
+        carbure_id = action.carbure_id
+        action.industry = Industry.SOLID_BIOMASS
+        with patch("traceability.models.action.secrets.choice") as choice:
+            action.save(update_fields=["industry"])
+        choice.assert_not_called()
+        self.assertEqual(Action.unannotated.get(pk=action.pk).carbure_id, carbure_id)
 
     def test_created_at_is_set_on_save_and_kept(self):
         action = ActionFactory.create(pos_id="POS-1")
@@ -32,9 +44,11 @@ class ActionIdentifierTest(TestCase):
         self.assertEqual(fetched.pos_id, "POS-1")
 
         created_at = fetched.created_at
+        carbure_id = fetched.carbure_id
         fetched.save()
         fetched = Action.objects.get(pk=action.pk)
         self.assertEqual(fetched.created_at, created_at)
+        self.assertEqual(fetched.carbure_id, carbure_id)
         self.assertTrue(fetched.carbure_id.startswith(carbure_prefix(fetched)))
 
     def test_blank_pos_id_is_stored_as_null(self):
@@ -75,32 +89,46 @@ class ActionIdentifierTest(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             duplicate.save()
 
+    def test_carbure_id_stays_unique(self):
+        first = ActionFactory.create()
+        duplicate = ActionFactory.create()
+        duplicate.carbure_id = first.carbure_id
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            duplicate.save()
+
     def test_bulk_create_assigns_carbure_id_without_pos_id(self):
         holder = ActionFactory.create(pos_id="POS-HOLDER").holder
-        created = list(
-            Action.bulk_create(
-                [
-                    Action(
-                        pos_id="",
-                        holder=holder,
-                        industry=Industry.H2,
-                        type=Action.CONSUME,
-                        working_date=date(2026, 1, 1),
-                        quantity=Decimal("1.000"),
-                    ),
-                    Action(
-                        pos_id=None,
-                        holder=holder,
-                        industry=Industry.H2,
-                        type=Action.CONSUME,
-                        working_date=date(2026, 1, 1),
-                        quantity=Decimal("2.000"),
-                    ),
-                ]
-            )
-        )
+        with patch.object(Action, "save", side_effect=AssertionError("Actions must be inserted in bulk")):
+            with CaptureQueriesContext(connection) as queries:
+                created = list(
+                    Action.bulk_create(
+                        [
+                            Action(
+                                pos_id="",
+                                holder=holder,
+                                industry=Industry.H2,
+                                type=Action.CONSUME,
+                                working_date=date(2026, 1, 1),
+                                quantity=Decimal("1.000"),
+                            ),
+                            Action(
+                                pos_id=None,
+                                holder=holder,
+                                industry=Industry.H2,
+                                type=Action.CONSUME,
+                                working_date=date(2026, 1, 1),
+                                quantity=Decimal("2.000"),
+                            ),
+                        ]
+                    )
+                )
 
+        action_table = connection.ops.quote_name(Action._meta.db_table)
+        inserts = [query for query in queries if query["sql"].startswith(f"INSERT INTO {action_table} ")]
+        self.assertEqual(len(inserts), 1)
         self.assertEqual(len(created), 2)
+        self.assertEqual(ActionStatus.objects.filter(action__in=created, status=ActionStatus.CREATED).count(), 2)
         self.assertEqual({action.pos_id for action in created}, {None})
         self.assertTrue(all(action.carbure_id.startswith(carbure_prefix(action)) for action in created))
         self.assertNotEqual(created[0].carbure_id, created[1].carbure_id)

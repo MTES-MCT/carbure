@@ -162,10 +162,6 @@ class ActionAdmin(admin.ModelAdmin):
     )
     readonly_fields = ("carbure_id",)
 
-    @admin.display(description="Identifiant Carbure", ordering="id")
-    def carbure_id(self, obj):
-        return obj.carbure_id
-
     search_fields = (
         "carbure_id",
         "pos_id",
