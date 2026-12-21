@@ -5,7 +5,12 @@ from unittest.mock import Mock
 from django.test import SimpleTestCase
 from rest_framework import serializers
 
-from traceability.serializers.fields import EMISSION_DECIMAL, LookupSlugRelatedField, TruncatingDecimalField
+from traceability.serializers.fields import (
+    EMISSION_DECIMAL,
+    LookupSlugRelatedField,
+    ShippingDistanceRangeField,
+    TruncatingDecimalField,
+)
 from traceability.serializers.lookups import CertificateLookupField, MaterialLookupField, SiteLookupField
 from traceability.serializers.total_emissions import ActionTotalEmissionsSerializer
 
@@ -95,3 +100,36 @@ class TruncatingDecimalFieldTest(SimpleTestCase):
         self.assertEqual(field.run_validation("999.1234567890"), Decimal("999.1234567890"))
         with self.assertRaises(serializers.ValidationError):
             field.run_validation("1000")
+
+
+class ShippingDistanceRangeFieldTests(SimpleTestCase):
+    def test_configured_ranges_define_choices_and_bounds(self):
+        field = ShippingDistanceRangeField(allowed_ranges=[(0, 0), (3, 30), (100, None)])
+        self.assertEqual(list(field.choices), ["0", "3-30", "100+"])
+        for value, expected in (
+            ("0", (0, 0)),
+            (0, (0, 0)),
+            (0.0, (0, 0)),
+            ("3-30", (3, 30)),
+            ("100+", (100, None)),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    field.run_validation(value),
+                    {"shipping_distance_min": expected[0], "shipping_distance_max": expected[1]},
+                )
+
+    def test_rejects_unlisted_ranges_and_arbitrary_distances(self):
+        field = ShippingDistanceRangeField(allowed_ranges=[(1, 500), (10000, None)])
+        for value in (0, 42, "42", "1-499", "500-2500", "500-1", "abc", "10001+", "1.5", True):
+            with self.subTest(value=value):
+                with self.assertRaises(serializers.ValidationError):
+                    field.run_validation(value)
+
+    def test_source_star_unpacks_bounds_in_serializer(self):
+        class DistanceSerializer(serializers.Serializer):
+            distance = ShippingDistanceRangeField(allowed_ranges=[(1, 500)], source="*")
+
+        serializer = DistanceSerializer(data={"distance": "1-500"})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(serializer.validated_data, {"shipping_distance_min": 1, "shipping_distance_max": 500})
