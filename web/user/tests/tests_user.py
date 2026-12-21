@@ -85,10 +85,10 @@ class AutomaticEntityAccessTest(TestCase):
 
     def setUp(self):
         """Create an external administrator, eligible targets, and BIOMETHANE mappings."""
-        self.admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
-        self.producer = EntityFactory.create(entity_type=Entity.BIOMETHANE_PRODUCER)
-        self.provider = EntityFactory.create(entity_type=Entity.BIOMETHANE_PROVIDER)
-        self.biofuel_producer = EntityFactory.create(entity_type=Entity.PRODUCER)
+        self.admin = EntityFactory.create(name="Source administration", entity_type=Entity.EXTERNAL_ADMIN)
+        self.producer = EntityFactory.create(name="Biomethane producer", entity_type=Entity.BIOMETHANE_PRODUCER)
+        self.provider = EntityFactory.create(name="Biomethane provider", entity_type=Entity.BIOMETHANE_PROVIDER)
+        self.biofuel_producer = EntityFactory.create(name="Biofuel producer", entity_type=Entity.PRODUCER)
         self.user = setup_current_user(
             self, "external-admin@carbure.local", "External admin", "password", [(self.admin, UserRights.RW)]
         )
@@ -321,23 +321,23 @@ class AutomaticEntityAccessTest(TestCase):
         UserRights.objects.create(user=users["boundary"], entity=self.admin, role=UserRights.RW, expiration_date=now)
         UserRights.objects.create(user=users["read-only"], entity=self.admin, role=UserRights.RO)
 
-        closed_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN, closed_at=now)
+        closed_admin = EntityFactory.create(name="Closed administration", entity_type=Entity.EXTERNAL_ADMIN, closed_at=now)
         ExternalAdminRights.objects.create(entity=closed_admin, right=ExternalAdminRights.BIOMETHANE)
         UserRights.objects.create(user=users["closed"], entity=closed_admin, role=UserRights.RW)
         ExternalAdminRights.objects.create(entity=self.biofuel_producer, right=ExternalAdminRights.BIOMETHANE)
         UserRights.objects.create(user=users["ordinary"], entity=self.biofuel_producer, role=UserRights.RW)
 
-        other_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        other_admin = EntityFactory.create(name="Other administration", entity_type=Entity.EXTERNAL_ADMIN)
         ExternalAdminRights.objects.create(entity=other_admin, right=ExternalAdminRights.H2)
         UserRights.objects.create(user=users["wrong-right"], entity=other_admin, role=UserRights.RW)
         UserRights.objects.create(user=users["read-only"], entity=other_admin, role=UserRights.RW)
 
-        invalid_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        invalid_admin = EntityFactory.create(name="Invalid administration", entity_type=Entity.EXTERNAL_ADMIN)
         ExternalAdminRights.objects.create(entity=invalid_admin, right="INVALID")
         EntityAutoJoinPermission.objects.create(external_admin_right="INVALID", entity_type=self.producer.entity_type)
         UserRights.objects.create(user=users["invalid-right"], entity=invalid_admin, role=UserRights.RW)
 
-        second_admin = EntityFactory.create(entity_type=Entity.EXTERNAL_ADMIN)
+        second_admin = EntityFactory.create(name="Second administration", entity_type=Entity.EXTERNAL_ADMIN)
         ExternalAdminRights.objects.create(entity=second_admin, right=ExternalAdminRights.BIOMETHANE)
         UserRights.objects.create(user=self.user, entity=second_admin, role=UserRights.RW)
 
