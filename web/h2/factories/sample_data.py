@@ -106,7 +106,7 @@ def setup_h2_consume_lots() -> tuple[Action, Action]:
         quantity=Decimal("120000.000"),
         site=paris_station,
         shipping_date=date(2026, 1, 15),
-        shipping_distance=25,
+        shipping_distance_max=25,
         shipping_method=Action.ROAD,
         working_date=date(2026, 1, 15),
     )
@@ -120,7 +120,7 @@ def setup_h2_consume_lots() -> tuple[Action, Action]:
         quantity=Decimal("240000.000"),
         site=lyon_station,
         shipping_date=date(2026, 2, 20),
-        shipping_distance=80,
+        shipping_distance_max=80,
         shipping_method=Action.ROAD,
         working_date=date(2026, 2, 20),
     )
@@ -141,7 +141,7 @@ def valorize_child(parent: Action) -> Action:
             "material": None,
             "site": None,
             "shipping_date": None,
-            "shipping_distance": None,
+            "shipping_distance_max": None,
             "shipping_method": None,
         },
     )
@@ -166,7 +166,7 @@ def setup_h2_certificates() -> tuple[Action, Action]:
         quantity=Decimal("180000.000"),
         site=paris_station,
         shipping_date=date(2026, 3, 15),
-        shipping_distance=40,
+        shipping_distance_max=40,
         shipping_method=Action.ROAD,
         working_date=date(2026, 3, 15),
         ei=Decimal("1"),
@@ -182,7 +182,7 @@ def setup_h2_certificates() -> tuple[Action, Action]:
         quantity=Decimal("300000.000"),
         site=lyon_station,
         shipping_date=date(2026, 4, 20),
-        shipping_distance=120,
+        shipping_distance_max=120,
         shipping_method=Action.ROAD,
         working_date=date(2026, 4, 20),
         ep=Decimal("2"),
@@ -215,7 +215,7 @@ def setup_h2_inherited_material_chain() -> Action:
         quantity=Decimal("80000.000"),
         site=paris_station,
         shipping_date=date(2026, 5, 10),
-        shipping_distance=30,
+        shipping_distance_max=30,
         shipping_method=Action.ROAD,
         working_date=date(2026, 5, 10),
     )
@@ -230,7 +230,7 @@ def setup_h2_inherited_material_chain() -> Action:
         quantity=Decimal("40000.000"),
         site=paris_station,
         shipping_date=date(2026, 6, 12),
-        shipping_distance=45,
+        shipping_distance_max=45,
         shipping_method=Action.ROAD,
         working_date=date(2026, 6, 12),
     )
@@ -245,7 +245,7 @@ def setup_h2_inherited_material_chain() -> Action:
         quantity=Decimal("20000.000"),
         site=paris_station,
         shipping_date=date(2026, 7, 18),
-        shipping_distance=60,
+        shipping_distance_max=60,
         shipping_method=Action.ROAD,
         working_date=date(2026, 7, 18),
     )

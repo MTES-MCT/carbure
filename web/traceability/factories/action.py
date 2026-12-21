@@ -35,7 +35,7 @@ class ActionFactory(factory.django.DjangoModelFactory):
     quantity = factory.Faker("pydecimal", left_digits=4, right_digits=3, positive=True)
     site = factory.SubFactory(SiteFactory)
     shipping_date = factory.Faker("date_this_year")
-    shipping_distance = factory.Faker("random_int", min=1, max=1000)
+    shipping_distance_max = factory.Faker("random_int", min=1, max=1000)
     shipping_method = fuzzy.FuzzyChoice(Action.SHIPPING_METHODS, getter=lambda x: x[0])
     ei = Decimal("0")
     ep = Decimal("0")

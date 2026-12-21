@@ -76,7 +76,7 @@ def setup_lots(producer: Entity, installation: EnergyInstallation) -> None:
             quantity=Decimal(quantity),
             site=installation,
             shipping_date=working_date,
-            shipping_distance=distance,
+            shipping_distance_max=distance,
             shipping_method=Action.ROAD,
             working_date=working_date,
         )

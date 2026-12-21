@@ -105,7 +105,8 @@ class Action(models.Model):
     site = models.ForeignKey("transactions.Site", on_delete=models.PROTECT, verbose_name="Site", null=True)
 
     shipping_date = models.DateField(verbose_name="Date d'expédition", blank=True, null=True)
-    shipping_distance = models.IntegerField(verbose_name="Distance de livraison", blank=True, null=True)
+    shipping_distance_min = models.PositiveIntegerField(verbose_name="Distance de livraison minimale", blank=True, null=True)
+    shipping_distance_max = models.PositiveIntegerField(verbose_name="Distance de livraison maximale", blank=True, null=True)
 
     ROAD = "ROAD"
     PIPELINE = "PIPELINE"
@@ -208,4 +209,12 @@ class Action(models.Model):
         ]
         constraints = [
             models.CheckConstraint(condition=Q(quantity__gt=0), name="action_quantity_positive"),
+            models.CheckConstraint(
+                condition=(
+                    Q(shipping_distance_min__isnull=True)
+                    | Q(shipping_distance_max__isnull=True)
+                    | Q(shipping_distance_min__lte=models.F("shipping_distance_max"))
+                ),
+                name="action_shipping_distance_min_lte_max",
+            ),
         ]
