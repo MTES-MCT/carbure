@@ -11766,7 +11766,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PaginatedMacFossilFuelList"
+                $ref: "#/components/schemas/PaginatedAggregatedMacFossilFuelList"
           description: ""
   /api/tiruert/mac-fossil-fuel/export/:
     get:
@@ -11799,76 +11799,6 @@ paths:
                 ExampleOfExportResponse.:
                   value: mac_export.xlsx
                   summary: Example of export response.
-          description: ""
-  /api/tiruert/mac-fossil-fuel/replace/:
-    put:
-      operationId: tiruert_mac_fossil_fuel_replace_update
-      parameters:
-        - in: query
-          name: entity_id
-          schema:
-            type: integer
-          description: Authorised entity ID.
-          required: true
-        - name: ordering
-          required: false
-          in: query
-          description: Which field to use when ordering the results.
-          schema:
-            type: string
-        - name: page
-          required: false
-          in: query
-          description: A page number within the paginated result set.
-          schema:
-            type: integer
-        - name: page_size
-          required: false
-          in: query
-          description: Number of results to return per page.
-          schema:
-            type: integer
-        - name: search
-          required: false
-          in: query
-          description: A search term.
-          schema:
-            type: string
-        - in: query
-          name: year
-          schema:
-            type: integer
-          description: MAC year.
-          required: true
-      tags:
-        - tiruert
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-          application/x-www-form-urlencoded:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-          multipart/form-data:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-        required: true
-      security:
-        - cookieAuth: []
-        - basicAuth: []
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaginatedMacFossilFuelList"
           description: ""
   /api/tiruert/objectives/:
     get:
@@ -13876,10 +13806,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Road transport
+            * `ROAD` - Transport routier
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Maritime transport
+            * `SEA` - Transport maritime
           explode: true
           style: form
         - in: query
@@ -14317,10 +14247,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Road transport
+            * `ROAD` - Transport routier
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Maritime transport
+            * `SEA` - Transport maritime
           explode: true
           style: form
         - in: query
@@ -14704,10 +14634,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Road transport
+            * `ROAD` - Transport routier
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Maritime transport
+            * `SEA` - Transport maritime
           explode: true
           style: form
         - in: query
@@ -15235,10 +15165,10 @@ components:
         - SEA
       type: string
       description: |-
-        * `ROAD` - Road transport
+        * `ROAD` - Transport routier
         * `PIPELINE` - Pipeline
         * `RAILROAD` - Rail
-        * `SEA` - Maritime transport
+        * `SEA` - Transport maritime
     ActionSite:
       type: object
       properties:
@@ -15462,6 +15392,23 @@ components:
         - is_active
         - role
         - user_id
+    AggregatedMacFossilFuel:
+      type: object
+      properties:
+        fuel:
+          type: string
+        volume:
+          type: number
+          format: double
+        period:
+          type: integer
+        year:
+          type: integer
+      required:
+        - fuel
+        - period
+        - volume
+        - year
     AgreementLists:
       type: object
       properties:
@@ -18248,8 +18195,7 @@ components:
         repaid_tco2:
           type: number
           format: double
-          description: Cumulative tCO2 credited to the debt at 0.001 t precision, used to
-            validate the preview.
+          description: Cumulative tCO2 credited to the debt at 0.01 t precision.
         remaining_tco2:
           type: number
           format: double
@@ -21079,63 +21025,6 @@ components:
         * `OTHER` - Autre
         * `EP2AM` - EP2AM
         * `CAT3` - Graisses de catégorie 3
-    MacFossilFuel:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        fuel:
-          type: string
-        operator:
-          type: string
-        volume:
-          type: number
-          format: double
-        period:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-        year:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-        depot:
-          type: string
-          nullable: true
-        start_date:
-          type: string
-          format: date
-        end_date:
-          type: string
-          format: date
-      required:
-        - depot
-        - end_date
-        - fuel
-        - id
-        - operator
-        - period
-        - start_date
-        - year
-    MacFossilFuelInputRequest:
-      type: object
-      properties:
-        fuel:
-          type: string
-          minLength: 1
-        month:
-          type: integer
-          maximum: 12
-          minimum: 1
-        volume:
-          type: number
-          format: double
-          minimum: 0
-      required:
-        - fuel
-        - month
-        - volume
     MainObjective:
       type: object
       properties:
@@ -21671,6 +21560,16 @@ components:
         total_volume:
           type: number
           format: double
+        avoided_emissions:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Total avoided emissions in tCO2 of the lots allocated to this
+            repayment operation, using their effective emission rates and the
+            ledger biofuel's PCI and renewable share. Truncated to two decimal
+            places and not capped to the debt balance; null for non-repayment
+            operations.
         rows:
           type: array
           items:
@@ -21679,12 +21578,18 @@ components:
           allOf:
             - $ref: "#/components/schemas/OperationDebt"
           nullable: true
+        debt_type:
+          allOf:
+            - $ref: "#/components/schemas/DebtTypeEnum"
+          nullable: true
       required:
+        - avoided_emissions
         - biofuel
         - credited_entity
         - customs_category
         - debited_entity
         - debt
+        - debt_type
         - lot_count
         - operation_id
         - rows
@@ -22008,6 +21913,29 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AdminUserRow"
+    PaginatedAggregatedMacFossilFuelList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/AggregatedMacFossilFuel"
     PaginatedBalanceResponseList:
       type: object
       required:
@@ -22325,29 +22253,6 @@ components:
             $ref: "#/components/schemas/H2Station"
         total_count:
           type: integer
-    PaginatedMacFossilFuelList:
-      type: object
-      required:
-        - count
-        - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: "#/components/schemas/MacFossilFuel"
     PaginatedOperationListList:
       type: object
       required:
@@ -22961,12 +22866,12 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password
+          title: Mot de passe
         password2:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password confirmation
+          title: Confirmation du mot de passe
       required:
         - password1
         - password2
@@ -24360,12 +24265,12 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password
+          title: Mot de passe
         password2:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password confirmation
+          title: Confirmation du mot de passe
       required:
         - email
         - name
@@ -24514,6 +24419,7 @@ components:
           type: string
           format: email
           minLength: 1
+          title: Adresse email
       required:
         - email
     UserRights:
