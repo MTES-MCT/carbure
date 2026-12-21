@@ -11,7 +11,13 @@ from tiruert.tests.debt_utils import DebtTestMixin
 
 class AcceptTransferCorrectionTest(DebtTestMixin, TestCase):
     def setUp(self):
-        setup_current_user(self, "accept-debt@carbure.local", "Tester", "password", [(self.entity, UserRights.ADMIN)])
+        setup_current_user(
+            self,
+            "accept-debt@carbure.local",
+            "Tester",
+            "password",
+            [(self.entity, UserRights.ADMIN), (self.other_entity, UserRights.ADMIN)],
+        )
 
     def transfer(self, lot, volume=100, sender=None, category=MatierePremiere.CONV, rate=12.5, accepted=False):
         operation = Operation.objects.create(
@@ -29,10 +35,10 @@ class AcceptTransferCorrectionTest(DebtTestMixin, TestCase):
         CarbureLot.objects.filter(pk=lot.pk).update(ghg_total=rate)
         CorrectionService.create_correction_operations_for_lot_ghg_update([lot.id])
 
-    def accept(self, operation):
+    def accept(self, operation, entity=None):
         return self.client.post(
             reverse("operations-accept", kwargs={"pk": operation.pk}),
-            query_params={"entity_id": self.entity.id},
+            query_params={"entity_id": (entity or self.other_entity).id},
         )
 
     def debts(self):
@@ -49,6 +55,7 @@ class AcceptTransferCorrectionTest(DebtTestMixin, TestCase):
         self.assertEqual(detail.emission_rate_per_mj_delta, 10)
         self.assertEqual(detail.effective_emission_rate_per_mj, 22.5)
 
+        self.assertEqual(self.accept(transfer, self.entity).status_code, status.HTTP_403_FORBIDDEN)
         response = self.accept(transfer)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
