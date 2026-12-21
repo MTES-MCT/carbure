@@ -4,6 +4,7 @@ from functools import partial
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from core.excel import ExcelColor
 from core.import_export_template import get_data_start_row
 from core.serializer_fields import LabelChoiceField
 from core.serializer_validators import UniqueInListSerializer
@@ -24,7 +25,7 @@ MaterialField = partial(
     slug_field="name",
     label="Matière",
     help_text="Liste de choix",
-    style={"color": "#D9EAF7"},
+    style={"background": ExcelColor.BLUE},
     error_messages={"does_not_exist": _("Matière inconnue")},
 )
 
@@ -34,7 +35,7 @@ CertificateField = partial(
     slug_field="certificate_id",
     label="N° de certificat",
     help_text="Liste de choix",
-    style={"color": "#D9EAF7"},
+    style={"background": ExcelColor.BLUE},
     error_messages={"does_not_exist": _("Certificat inconnu")},
 )
 
@@ -44,7 +45,7 @@ SiteField = partial(
     slug_field="name",
     label="Site",
     help_text="Liste de choix",
-    style={"color": "#E2F0D9"},
+    style={"background": ExcelColor.GREEN},
     error_messages={"does_not_exist": _("Site inconnu")},
 )
 
@@ -55,7 +56,7 @@ QuantityField = partial(
     min_value=Decimal("0.001"),
     label="Quantité",
     help_text="Chiffre strictement supérieur à 0",
-    style={"color": "#E2F0D9"},
+    style={"background": ExcelColor.GREEN},
     error_messages={"min_value": _("La quantité doit être strictement positive.")},
 )
 
@@ -64,7 +65,7 @@ DeliveryYearField = partial(
     label="Année de livraison",
     min_value=1900,
     max_value=9999,
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
 )
 
 EmissionField = partial(
@@ -72,7 +73,7 @@ EmissionField = partial(
     **EMISSION_DECIMAL,
     min_value=Decimal("0"),
     help_text="gCO₂eq/MJ, valeur supérieure ou égale à 0.",
-    style={"color": "#D9EAF7"},
+    style={"background": ExcelColor.BLUE},
 )
 
 PosIdField = partial(
@@ -80,7 +81,7 @@ PosIdField = partial(
     max_length=48,
     label="N° de POS",
     help_text="N° de la preuve de durabilité (max 48 caractères)",
-    style={"color": "#D9EAF7"},
+    style={"background": ExcelColor.BLUE},
 )
 
 WorkingDateField = partial(
@@ -89,7 +90,7 @@ WorkingDateField = partial(
     label="Date de consommation",
     error_messages={"invalid": _("La période doit être au format mois/année.")},
     help_text="Format : MM/AAAA",
-    style={"color": "#E2F0D9"},
+    style={"background": ExcelColor.GREEN},
 )
 
 
@@ -100,7 +101,7 @@ ShippingDateField = partial(
     error_messages={"invalid": _("La date doit être au format jour/mois/année.")},
     label="Date d'expédition",
     help_text="Format : JJ/MM/AAAA",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
 )
 
 ShippingDistanceField = partial(
@@ -110,7 +111,7 @@ ShippingDistanceField = partial(
     allow_null=True,
     label="Distance de livraison (km)",
     help_text="Chiffre supérieur ou égal à 0",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
 )
 
 ShippingMethodField = partial(
@@ -120,7 +121,7 @@ ShippingMethodField = partial(
     allow_blank=True,
     label="Mode de transport",
     help_text="Liste de choix",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
 )
 
 EecField = partial(
@@ -159,7 +160,7 @@ EtdField = partial(
     label="ETD",
     help_text="Emissions liées au transport et à la distribution (gCO2eq/MJ de carburant) - Chiffre supérieur "
     "ou égal à 0",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
 )
 
 EuField = partial(
@@ -167,7 +168,7 @@ EuField = partial(
     required=False,
     label="EU",
     help_text="Émissions résultant du carburant à l'usage (gCO2eq/MJ de carburant) - Chiffre supérieur ou égal à 0",
-    style={"color": "#E2F0D9"},
+    style={"background": ExcelColor.GREEN},
 )
 
 EccsField = partial(
@@ -176,7 +177,7 @@ EccsField = partial(
     label="ECCS",
     help_text="Réductions d'émissions dues au captage et au stockage géologique du carbone (gCO₂éq/MJ de "
     "carburant) - Chiffre supérieur ou égal à 0",
-    style={"color": "#E2F0D9"},
+    style={"background": ExcelColor.GREEN},
 )
 
 EscaField = partial(
@@ -192,7 +193,7 @@ EccrField = partial(
     required=False,
     label="ECCR",
     help_text="Réductions d'émissions dues au piégeage et à la substitution du CO2 - Chiffre supérieur ou égal à 0",
-    style={"color": "#E2F0D9"},
+    style={"background": ExcelColor.GREEN},
 )
 
 

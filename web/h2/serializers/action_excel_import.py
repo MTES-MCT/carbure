@@ -4,6 +4,7 @@ from functools import partial
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from core.excel import ExcelColor
 from core.serializers import check_fields_required_when
 from traceability.models import Action, ActionStatus
 from traceability.serializers.excel import (
@@ -65,7 +66,7 @@ LotIdField = partial(
     serializers.CharField,
     write_only=True,
     label="ID_LOT/Batch ID",
-    style={"color": "#D9EAF7"},
+    style={"background": ExcelColor.BLUE},
     help_text="Peut être répété sur plusieurs lignes si le lot est fractionné entre plusieurs stations / mois",
 )
 
@@ -76,7 +77,7 @@ LotQuantityField = partial(
     min_value=Decimal("0"),
     write_only=True,
     label="Quantite (kg)",
-    style={"color": "#D9EAF7"},
+    style={"background": ExcelColor.BLUE},
     help_text="Quantité TOTALE du lot, constante quelle que soit la ligne (ne pas re-décompter)",
 )
 
@@ -84,7 +85,7 @@ ProducerField = partial(
     serializers.CharField,
     write_only=True,
     label="Producteur",
-    style={"color": "#D9EAF7"},
+    style={"background": ExcelColor.BLUE},
     help_text="Raison sociale du producteur",
 )
 
@@ -94,7 +95,7 @@ ConsumedOnProductionSiteField = partial(
     write_only=True,
     error_messages={"invalid_choice": _("La valeur doit être Oui ou Non.")},
     label="L'H2 est-il consommé sur le site de production",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
     help_text="Si oui, passer directement à la section consommation — Oui/Non",
 )
 
@@ -107,7 +108,7 @@ ShippingMassField = partial(
     allow_null=True,
     write_only=True,
     label="Masse transportée (kg)",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
     help_text="",
 )
 
@@ -120,7 +121,7 @@ ShippingFuelTypeField = partial(
     write_only=True,
     error_messages={"invalid_choice": _("La valeur doit être l’une des options proposées.")},
     label="Type de carburant pour le transport",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
     help_text="Obligatoire si l'H2 n'est pas consommé sur site et que le mode de transport est routier",
 )
 
@@ -130,14 +131,14 @@ Etd1Field = partial(
     allow_null=True,
     write_only=True,
     label="Etd1 : émissions liées au transport du lot et à sa compression en vue de l'expédition (gCO2eq/MJ)",
-    style={"color": "#FCE4D6"},
+    style={"background": ExcelColor.ORANGE},
 )
 
 Etd2Field = partial(
     EmissionField,
     write_only=True,
     label="Etd2 : émissions propres à l'activité de distribution, à ajouter à Etd1 (gCO2eq/MJ)",
-    style={"color": "#E2F0D9"},
+    style={"background": ExcelColor.GREEN},
 )
 
 TRANSPORT_FIELDS = ("shipping_method", "shipping_distance", "shipping_date", "etd1")

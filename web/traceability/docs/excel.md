@@ -11,6 +11,7 @@ Il formate les erreurs avec les numéros de ligne Excel, puis appelle `save()` d
 ```python
 from datetime import date
 
+from core.excel import ExcelColor
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.serializers.excel import (
     ActionExcelImportSerializer,
@@ -26,7 +27,7 @@ class SolidBiomassImportSerializer(ActionExcelImportSerializer):
     quantity = QuantityField(label="Quantité livrée (kg)")
     delivery_year = DeliveryYearField()
     eec = EmissionField(label="EEC")
-    etd = EmissionField(label="ETD", style={"color": "#FCE4D6"})
+    etd = EmissionField(label="ETD", style={"background": ExcelColor.ORANGE})
 
     class Meta(ActionExcelImportSerializer.Meta):
         fields = ["material", "quantity", "delivery_year", "eec", "etd"]
@@ -72,7 +73,8 @@ Métadonnées utilisées :
 
 - `label` : en-tête unique de la colonne ; le nom du champ sert de repli.
 - `help_text` : ligne d'aide, présente si au moins un champ en définit une.
-- `style["color"]` : couleur des en-têtes, aides et cellules.
+- `style["background"]` : couleur de fond des en-têtes, aides et cellules, à choisir dans `core.excel.ExcelColor`
+  (`BLUE`, `ORANGE`, `GREEN`).
 - `choices` : valeurs des listes déroulantes ; `LabelChoiceField` affiche et accepte les libellés.
 - `SlugRelatedField` : options obtenues par `get_queryset()` et `slug_field`.
 

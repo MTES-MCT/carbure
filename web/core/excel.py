@@ -1,5 +1,6 @@
 import os
 from datetime import date, datetime
+from enum import StrEnum
 from io import BufferedReader
 from typing import Any, Callable, Iterable, TypedDict
 
@@ -8,6 +9,12 @@ import xlsxwriter
 from django.http import HttpResponse
 
 from transactions.helpers import try_get_date
+
+
+class ExcelColor(StrEnum):
+    BLUE = "#D9EAF7"
+    ORANGE = "#FCE4D6"
+    GREEN = "#E2F0D9"
 
 
 class Column(TypedDict):

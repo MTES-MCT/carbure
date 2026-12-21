@@ -15,7 +15,13 @@ def build_template_columns(fields):
         if header in headers:
             raise ValueError("Excel field labels must be unique.")
         headers.add(header)
-        columns.append({"header": header, "comment": force_str(field.help_text or ""), "color": field.style.get("color")})
+        columns.append(
+            {
+                "header": header,
+                "comment": force_str(field.help_text or ""),
+                "background": field.style.get("background"),
+            }
+        )
     return columns
 
 

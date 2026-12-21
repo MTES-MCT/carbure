@@ -8,6 +8,7 @@ from django.test import SimpleTestCase
 from openpyxl import load_workbook
 from rest_framework import serializers
 
+from core.excel import ExcelColor
 from core.serializer_fields import LabelChoiceField
 from traceability.models import Action
 from traceability.serializers.excel import (
@@ -26,7 +27,7 @@ class BiomassImportSerializer(ActionExcelImportSerializer):
     quantity = QuantityField(label="Quantité livrée (kg)")
     delivery_year = DeliveryYearField()
     eec = EmissionField(label="EEC")
-    etd = EmissionField(label="ETD", style={"color": "#FCE4D6"})
+    etd = EmissionField(label="ETD", style={"background": ExcelColor.ORANGE})
 
     class Meta:
         model = Action

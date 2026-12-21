@@ -21,7 +21,7 @@ class TemplateColumns(TypedDict):
     header: str
     options: NotRequired[list]
     comment: NotRequired[str]
-    color: NotRequired[str]
+    background: NotRequired[str]
 
 
 class ImportExportWithTemplateModelAdmin(ImportExportModelAdmin):
@@ -111,22 +111,22 @@ def get_data_start_row(columns: list[TemplateColumns]) -> int:
     return DATA_START_ROW
 
 
-def _cell_format(workbook, color=None, **props):
+def _cell_format(workbook, background=None, **props):
     # Excel hides gridlines on filled cells; Numbers also drops column styles on
     # dropdown cells. A thin border on the format keeps the grid visible.
     props.setdefault("border", 1)
     props.setdefault("border_color", "#B4B4B4")
-    if color:
-        props["bg_color"] = color
+    if background:
+        props["bg_color"] = background
     return workbook.add_format(props)
 
 
-def _formats_for_column(workbook, color=None):
-    """Header, hint row and data cells of a column share the same fill color."""
+def _formats_for_column(workbook, background=None):
+    """Header, hint row and data cells of a column share the same background."""
     return {
-        "header": _cell_format(workbook, color, bold=True, text_wrap=True, valign="vcenter"),
-        "comment": _cell_format(workbook, color, italic=True, font_color="#000000", text_wrap=True),
-        "column": _cell_format(workbook, color),
+        "header": _cell_format(workbook, background, bold=True, text_wrap=True, valign="vcenter"),
+        "comment": _cell_format(workbook, background, italic=True, font_color="#000000", text_wrap=True),
+        "column": _cell_format(workbook, background),
     }
 
 
@@ -171,12 +171,12 @@ def create_import_template(title: str, columns: list[TemplateColumns]):
 
     first_data_row = get_data_start_row(columns)
     has_comments = first_data_row == DATA_START_ROW_WITH_COMMENTS
-    main_sheet.set_row(HEADER_ROW - 1, 24)
+    main_sheet.set_row(HEADER_ROW - 1, 30)
     if has_comments:
-        main_sheet.set_row(DATA_START_ROW - 1, 36)
+        main_sheet.set_row(DATA_START_ROW - 1, 60)
 
     for col, spec in enumerate(columns):
-        formats = _formats_for_column(workbook, spec.get("color"))
+        formats = _formats_for_column(workbook, spec.get("background"))
         _write_column(main_sheet, col, spec, formats, has_comments)
         _add_dropdown(main_sheet, reference_sheet, col, spec, first_data_row, formats["column"])
 
