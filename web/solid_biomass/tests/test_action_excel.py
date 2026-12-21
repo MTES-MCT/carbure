@@ -1,0 +1,282 @@
+from datetime import date
+from decimal import Decimal
+from io import BytesIO
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+from openpyxl import load_workbook
+
+from core.models import Entity, Pays, StoredFile
+from core.tests_utils import setup_current_user
+from solid_biomass.handlers import lookups
+from solid_biomass.handlers.action import SolidBiomassActionHandler
+from solid_biomass.serializers.action_excel_import import EMISSION_FIELDS, SolidBiomassActionExcelImportSerializer
+from traceability.factories import MaterialFactory
+from traceability.models import Action, ActionStatus, Industry, Tag
+from traceability.tests.excel import fill_action_template
+
+
+class SolidBiomassActionLookupsTest(TestCase):
+    def test_only_active_solid_biomass_materials_are_available(self):
+        wood = MaterialFactory(tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
+        MaterialFactory(tags=[(Tag.INDUSTRY, Industry.H2)])
+        MaterialFactory(is_active=False, tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
+        MaterialFactory()
+
+        self.assertEqual(list(lookups.material(None)), [wood])
+
+    def test_supply_countries_are_sorted_by_name(self):
+        france = Pays.objects.create(code_pays="FR", name="France", name_en="France")
+        germany = Pays.objects.create(code_pays="DE", name="Allemagne", name_en="Germany")
+
+        self.assertEqual(list(lookups.supply_country(None)), [germany, france])
+
+
+class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
+    def setUp(self):
+        self.material = SimpleNamespace(name="Plaquettes forestières")
+        self.country = SimpleNamespace(name="France")
+        self.context = {
+            "handler": SimpleNamespace(
+                lookups=SimpleNamespace(
+                    material=Mock(return_value=[self.material]),
+                    supply_country=Mock(return_value=[self.country]),
+                )
+            )
+        }
+        self.row = {
+            "material": self.material.name,
+            "quantity": "12.345678",
+            "delivery_year": 2026,
+            "supply_country": self.country.name,
+            "shipping_distance_max": 320,
+            "use_default_emissions": "Non",
+            **dict.fromkeys(EMISSION_FIELDS, 0),
+        }
+
+    def serialize(self, **overrides):
+        serializer = SolidBiomassActionExcelImportSerializer(data={**self.row, **overrides}, context=self.context)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data
+
+    def test_converts_tonnes_to_kilograms_and_year_to_reference_date(self):
+        attrs = self.serialize()
+
+        self.assertEqual(attrs["quantity"], Decimal("12345.678"))
+        self.assertEqual(attrs["working_date"], date(2026, 12, 31))
+        self.assertEqual(attrs["type"], Action.CONSUME)
+        self.assertEqual(attrs["material"], self.material)
+        self.assertEqual(attrs["supply_country"], self.country)
+        self.assertNotIn("delivery_year", attrs)
+        self.assertNotIn("pos_id", attrs)
+
+    def test_converted_quantity_fits_model_precision(self):
+        self.assertEqual(self.serialize(quantity="9999999.999999")["quantity"], Decimal("9999999999.999"))
+
+    def test_rejects_invalid_values(self):
+        for field, value in (
+            ("material", "Hydrogène"),
+            ("supply_country", "Pays inconnu"),
+            ("quantity", "10000000"),
+            ("quantity", 0),
+            ("quantity", "0.0000009"),
+            ("delivery_year", "2026-01-01"),
+            ("shipping_distance_max", -1),
+            ("eec", -1),
+        ):
+            with self.subTest(field=field, value=value):
+                serializer = SolidBiomassActionExcelImportSerializer(data={**self.row, field: value}, context=self.context)
+                self.assertFalse(serializer.is_valid())
+                self.assertIn(field, serializer.errors)
+
+    def test_zero_emissions_are_valid_and_excel_noise_is_truncated(self):
+        attrs = self.serialize(etd=15.339000000000002)
+
+        self.assertIs(attrs["use_default_emissions"], False)
+        self.assertEqual(attrs["eec"], Decimal("0"))
+        self.assertEqual(attrs["ep"], Decimal("0"))
+        self.assertEqual(attrs["etd"], Decimal("15.3390000000"))
+
+    def test_yes_accepts_empty_emissions_without_computing_default_values(self):
+        attrs = self.serialize(use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS))
+
+        self.assertIs(attrs["use_default_emissions"], True)
+        for field in EMISSION_FIELDS:
+            self.assertNotIn(field, attrs)
+
+    def test_emissions_choice_accepts_boolean_values(self):
+        for value in (True, False):
+            with self.subTest(value=value):
+                emissions = dict.fromkeys(EMISSION_FIELDS) if value else {}
+                attrs = self.serialize(use_default_emissions=value, **emissions)
+                self.assertIs(attrs["use_default_emissions"], value)
+
+    def test_yes_rejects_each_emission_including_zero(self):
+        for field in EMISSION_FIELDS:
+            for value in (0, 12.5):
+                with self.subTest(field=field, value=value):
+                    serializer = SolidBiomassActionExcelImportSerializer(
+                        data={
+                            **self.row,
+                            **dict.fromkeys(EMISSION_FIELDS),
+                            "use_default_emissions": "Oui",
+                            field: value,
+                        },
+                        context=self.context,
+                    )
+                    self.assertFalse(serializer.is_valid())
+                    self.assertIn(field, serializer.errors)
+
+    def test_no_requires_all_emissions(self):
+        for field in EMISSION_FIELDS:
+            for missing in (True, False):
+                with self.subTest(field=field, missing=missing):
+                    data = {**self.row, field: None}
+                    if missing:
+                        data.pop(field)
+                    serializer = SolidBiomassActionExcelImportSerializer(data=data, context=self.context)
+                    self.assertFalse(serializer.is_valid())
+                    self.assertIn(field, serializer.errors)
+
+    def test_emissions_choice_is_required_and_only_accepts_yes_or_no(self):
+        for value in (None, "", "Peut-être"):
+            with self.subTest(value=value):
+                serializer = SolidBiomassActionExcelImportSerializer(
+                    data={**self.row, "use_default_emissions": value}, context=self.context
+                )
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("use_default_emissions", serializer.errors)
+
+
+class SolidBiomassActionExcelViewTest(TestCase):
+    fixtures = ["json/countries.json"]
+
+    def setUp(self):
+        self.entity = Entity.objects.create(name="Chaufferie", entity_type=Entity.SOLID_BIOMASS_ENERGY_PRODUCER)
+        setup_current_user(self, "biomass@carbure.local", "Tester", "password", [(self.entity, "RW")])
+        self.query = {"entity_id": self.entity.pk, "industry": Industry.SOLID_BIOMASS}
+        self.material = MaterialFactory(name="Plaquettes forestières", tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
+        self.row = {
+            "material": self.material.name,
+            "quantity": Decimal("12.345678"),
+            "delivery_year": 2026,
+            "supply_country": "France",
+            "shipping_distance_max": 320,
+            "use_default_emissions": "Non",
+            **dict.fromkeys(EMISSION_FIELDS, 0),
+            "etd": Decimal("15.339"),
+        }
+
+    def post_import(self, **overrides):
+        buffer = fill_action_template(SolidBiomassActionHandler(), {**self.row, **overrides})
+        uploaded = SimpleUploadedFile(
+            "biomasse.xlsx",
+            buffer.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        return self.client.post(
+            reverse("traceability-action-import-actions"),
+            {"file": uploaded},
+            query_params=self.query,
+        )
+
+    def test_download_has_the_requested_headers_hints_and_dropdowns(self):
+        MaterialFactory(name="Hydrogène", tags=[(Tag.INDUSTRY, Industry.H2)])
+        MaterialFactory(name="Bois inactif", is_active=False, tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
+        response = self.client.get(reverse("traceability-action-download-import-template"), self.query)
+
+        self.assertEqual(response.status_code, 200)
+        workbook = load_workbook(BytesIO(response.content))
+        self.addCleanup(workbook.close)
+        sheet = workbook["Lots de biomasse solide"]
+        self.assertEqual(
+            [cell.value for cell in sheet[1]],
+            [
+                "Combustible",
+                "Quantité livrée (tonnes)",
+                "Année de livraison",
+                "Pays d'approvisionnement",
+                "Distance parcourue (km)",
+                "Utiliser les valeurs d'émission de GES",
+                "EEC",
+                "EL",
+                "EP",
+                "ETD",
+                "EU",
+                "ESCA",
+                "ECCS",
+                "ECCR",
+            ],
+        )
+        self.assertEqual(
+            [cell.value for cell in sheet[2]],
+            [
+                "Référentiel",
+                "Cumulé sur une année pour une durabilité équivalente par combustible",
+                None,
+                "Liste des pays à choisir",
+                None,
+                "Oui / non",
+                "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
+                "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
+                "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
+                "Transport et distribution",
+                "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
+                "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
+                "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
+                "gCO₂eq/MJ, valeur supérieure ou égale à 0.",
+            ],
+        )
+        references = workbook["References"]
+        self.assertEqual(references["A2"].value, self.material.name)
+        self.assertIsNone(references["A3"].value)
+        self.assertIn("France", [cell.value for cell in references["D"]])
+        self.assertEqual([references["F2"].value, references["F3"].value], ["Oui", "Non"])
+
+    def test_import_stores_consumptions_in_kilograms_without_pos_ids(self):
+        for _ in range(2):
+            response = self.post_import()
+            self.assertEqual(response.status_code, 201, response.content)
+            self.assertEqual(response.json(), {"rows_imported": 1})
+
+        self.assertEqual(Action.objects.count(), 2)
+        self.assertEqual(StoredFile.objects.count(), 2)
+        self.assertEqual(Action.objects.values("carbure_id").distinct().count(), 2)
+        for action in Action.objects.all():
+            self.assertEqual(action.industry, Industry.SOLID_BIOMASS)
+            self.assertEqual(action.type, Action.CONSUME)
+            self.assertEqual(action.status, ActionStatus.CREATED)
+            self.assertEqual(action.holder, self.entity)
+            self.assertEqual(action.quantity, Decimal("12345.678"))
+            self.assertEqual(action.working_date, date(2026, 12, 31))
+            self.assertEqual(action.supply_country.code_pays, "FR")
+            self.assertEqual(action.shipping_distance_max, 320)
+            self.assertEqual(action.etd, Decimal("15.339"))
+            self.assertIsNone(action.pos_id)
+            self.assertEqual(action.file.name, "biomasse.xlsx")
+
+    def test_import_accepts_yes_with_blank_emission_cells(self):
+        response = self.post_import(use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS))
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(Action.objects.count(), 1)
+
+    def test_import_reports_emission_errors_on_the_excel_row_and_saves_nothing(self):
+        for overrides, expected in (
+            ({"use_default_emissions": "Oui"}, set(EMISSION_FIELDS)),
+            ({"use_default_emissions": "Non", **dict.fromkeys(EMISSION_FIELDS)}, set(EMISSION_FIELDS)),
+            ({"material": "Inconnu"}, {"material"}),
+            ({"supply_country": "Inconnu"}, {"supply_country"}),
+        ):
+            with self.subTest(overrides=overrides):
+                response = self.post_import(**overrides)
+                self.assertEqual(response.status_code, 400, response.content)
+                errors = response.json()["validation_errors"]
+                self.assertEqual(len(errors), 1)
+                self.assertEqual(errors[0]["row"], 3)
+                self.assertEqual(set(errors[0]["errors"]), expected)
+                self.assertEqual(Action.objects.count(), 0)
+                self.assertEqual(StoredFile.objects.count(), 0)

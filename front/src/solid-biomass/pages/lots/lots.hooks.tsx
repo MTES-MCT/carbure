@@ -47,6 +47,22 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
       description: t(
         "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous."
       ),
+      fieldLabels: {
+        material: t("Combustible"),
+        quantity: t("Quantité livrée (tonnes)"),
+        delivery_year: t("Année de livraison"),
+        supply_country: t("Pays d'approvisionnement"),
+        shipping_distance_max: t("Distance parcourue (km)"),
+        use_default_emissions: t("Utiliser les valeurs d'émission de GES"),
+        eec: "EEC",
+        el: "EL",
+        ep: "EP",
+        etd: "ETD",
+        eu: "EU",
+        esca: "ESCA",
+        eccs: "ECCS",
+        eccr: "ECCR",
+      },
     },
     filters: [
       filters.year,
