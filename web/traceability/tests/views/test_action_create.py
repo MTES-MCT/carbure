@@ -8,7 +8,7 @@ from rest_framework.relations import PrimaryKeyRelatedField
 from rest_framework.test import APIRequestFactory, force_authenticate
 from rest_framework.validators import UniqueValidator
 
-from core.models import Entity
+from core.models import Entity, Pays
 from core.permissions import HasEntityWriteRights
 from core.tests_utils import setup_current_user
 from traceability.handlers.action import ActionIndustryHandler
@@ -129,10 +129,43 @@ class ActionCreateIntegrationTest(TestCase):
         self.assertEqual(action.industry, GenericActionHandler.industry)
         self.assertEqual(action.holder, self.holder)
         self.assertIsNone(action.parent)
+        self.assertIsNone(action.supply_country)
+        self.assertIsNone(response.data["supply_country"])
         self.assertEqual(action.status, ActionStatus.PENDING)
         self.assertEqual(response.data["status"], ActionStatus.PENDING)
         self.assertTrue(response.data["carbure_id"].startswith(f"C{action.created_at.year}-{action.industry}-"))
         self.assertEqual(ActionStatus.objects.filter(action=action).count(), 1)
+
+    def test_creates_action_with_supply_country(self):
+        country = Pays.objects.get(code_pays="FR")
+        response = self.post({**self.payload, "supply_country": country.pk})
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        action = Action.objects.get(pk=response.data["id"])
+        self.assertEqual(action.supply_country, country)
+        self.assertEqual(
+            response.data["supply_country"],
+            {
+                "name": country.name,
+                "name_en": country.name_en,
+                "code_pays": country.code_pays,
+                "is_in_europe": country.is_in_europe,
+            },
+        )
+
+    def test_creates_action_with_null_supply_country(self):
+        response = self.post({**self.payload, "supply_country": None})
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIsNone(Action.objects.get(pk=response.data["id"]).supply_country_id)
+        self.assertIsNone(response.data["supply_country"])
+
+    def test_rejects_unknown_supply_country(self):
+        response = self.post({**self.payload, "supply_country": -1})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("supply_country", response.data)
+        self.assertFalse(Action.objects.exists())
 
     def test_creates_action_without_pos_id(self):
         payload = {key: value for key, value in self.payload.items() if key != "pos_id"}

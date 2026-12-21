@@ -45,6 +45,7 @@ class ActionManager(models.Manager):
                 "parent",
                 "parent__holder",
                 "certificate",
+                "supply_country",
             )
             .annotate(status=latest_status())
             .annotate(latest_status_at=latest_status_at())
@@ -105,6 +106,9 @@ class Action(models.Model):
     site = models.ForeignKey("transactions.Site", on_delete=models.PROTECT, verbose_name="Site", null=True)
 
     shipping_date = models.DateField(verbose_name="Date d'expédition", blank=True, null=True)
+    supply_country = models.ForeignKey(
+        "core.Pays", on_delete=models.PROTECT, verbose_name="Pays d'approvisionnement", blank=True, null=True
+    )
     shipping_distance_min = models.PositiveIntegerField(verbose_name="Distance de livraison minimale", blank=True, null=True)
     shipping_distance_max = models.PositiveIntegerField(verbose_name="Distance de livraison maximale", blank=True, null=True)
 

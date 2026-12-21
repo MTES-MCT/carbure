@@ -10,6 +10,7 @@ class ConsumptionSerializer(ActionCreationSerializer):
             "quantity",
             "site",
             "shipping_date",
+            "supply_country",
             "shipping_distance_min",
             "shipping_distance_max",
             "shipping_method",

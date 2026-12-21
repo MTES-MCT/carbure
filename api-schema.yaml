@@ -14939,6 +14939,11 @@ components:
             - $ref: "#/components/schemas/ActionCertificate"
           readOnly: true
           nullable: true
+        supply_country:
+          allOf:
+            - $ref: "#/components/schemas/Country"
+          readOnly: true
+          nullable: true
         total_emissions:
           allOf:
             - $ref: "#/components/schemas/ActionTotalEmissions"
@@ -15059,6 +15064,7 @@ components:
         - quantity_available
         - site
         - status
+        - supply_country
         - total_emissions
         - type
         - working_date
@@ -15133,6 +15139,10 @@ components:
           format: date
           nullable: true
           title: Date d'expédition
+        supply_country:
+          type: integer
+          nullable: true
+          title: Pays d'approvisionnement
         shipping_distance_min:
           type: integer
           maximum: 4294967295

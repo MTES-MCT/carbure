@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from core.serializers import EntityPreviewSerializer
+from core.serializers import CountrySerializer, EntityPreviewSerializer
 from traceability.models import Action, Industry
 from traceability.models.action_status import ActionStatus
 from traceability.serializers.certificate import ActionCertificateSerializer
@@ -27,6 +27,7 @@ class ActionSerializer(serializers.ModelSerializer):
     material = MaterialSerializer(read_only=True, allow_null=True)
     site = ActionSiteSerializer(read_only=True)
     certificate = ActionCertificateSerializer(read_only=True, allow_null=True)
+    supply_country = CountrySerializer(read_only=True, allow_null=True)
 
     total_emissions = ActionTotalEmissionsSerializer(read_only=True, allow_null=True)
     inherited_fields = ActionInheritedFieldsSerializer(read_only=True)

@@ -3672,6 +3672,7 @@ export interface components {
             readonly material: components["schemas"]["Material"] | null;
             readonly site: components["schemas"]["ActionSite"];
             readonly certificate: components["schemas"]["ActionCertificate"] | null;
+            readonly supply_country: components["schemas"]["Country"] | null;
             readonly total_emissions: components["schemas"]["ActionTotalEmissions"] | null;
             readonly inherited_fields: components["schemas"]["ActionInheritedFields"];
             /**
@@ -3776,6 +3777,8 @@ export interface components {
              * Format: date
              */
             shipping_date?: string | null;
+            /** Pays d'approvisionnement */
+            supply_country?: number | null;
             /**
              * Distance de livraison minimale
              * Format: int64
