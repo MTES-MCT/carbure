@@ -8,6 +8,7 @@ import { Action } from "traceability/types"
 import {
   ACTION_EMISSIONS_UNIT,
   formatActionDecimal,
+  formatShippingDistance,
   formatUnitActionDecimal,
 } from "traceability/utils/formatters"
 import i18next from "i18next"
@@ -130,12 +131,14 @@ export function useActionColumns() {
     shipping_distance_max: {
       key: "shipping_distance_max",
       header: t("Distance de transport"),
-      cell: (action) => (
-        <Cell
-          text={action.shipping_distance_max?.toString() ?? "-"}
-          sub={action.shipping_distance_max != null ? "km" : undefined}
-        />
-      ),
+      cell: (action) => {
+        const distance = formatShippingDistance(
+          action.shipping_distance_min,
+          action.shipping_distance_max
+        )
+
+        return <Cell text={distance || "-"} sub={distance ? "km" : undefined} />
+      },
     },
 
     working_date: {

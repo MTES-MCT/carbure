@@ -22,6 +22,15 @@ export function formatUnitActionDecimal(
   return formatUnit(Number(value), unit, { fractionDigits: 3 })
 }
 
+export function formatShippingDistance(
+  min: number | null | undefined,
+  max: number | null | undefined
+) {
+  if (min == null) return max?.toString() ?? ""
+  if (max == null) return `${min}+`
+  return `${min}-${max}`
+}
+
 export function formatActionTotalEmissions(
   totalEmissions: ActionTotalEmissions | null | undefined
 ) {
