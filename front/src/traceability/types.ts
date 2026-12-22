@@ -14,6 +14,7 @@ export type Action = apiTypes["Action"]
 export type ActionCreateRequest = apiTypes["ActionCreateRequestRequest"]
 export type InheritedFieldKey = keyof Action["inherited_fields"]
 export type ActionTotalEmissions = NonNullable<Action["total_emissions"]>
+export type ActionEmissionField = Exclude<keyof ActionTotalEmissions, "total">
 export type ActionHolder = NonNullable<Action["holder"]>
 export type ActionMaterial = NonNullable<Action["material"]>
 export type ActionSite = NonNullable<Action["site"]>

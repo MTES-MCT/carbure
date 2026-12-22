@@ -1,0 +1,11 @@
+.emissions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-3w);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2w);
+}
