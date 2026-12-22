@@ -38,6 +38,7 @@ export function useH2CertificatesPage() {
           side: ActionSide.recipient,
         },
 
+    listTitle: t("Certificats d'hydrogène"),
     detailTitle: t("Certificat d'hydrogène n˚"),
 
     commands: [transferCommand],
