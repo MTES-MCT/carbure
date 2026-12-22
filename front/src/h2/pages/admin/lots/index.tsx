@@ -4,7 +4,7 @@ import { useActionColumns } from "traceability/hooks/action-columns"
 import { useActionFilters } from "traceability/hooks/use-action-filters"
 
 const AdminLotsPage = () => {
-  const { page } = useH2LotsPage()
+  const page = useH2LotsPage()
   const columns = useActionColumns()
   const filters = useActionFilters()
 

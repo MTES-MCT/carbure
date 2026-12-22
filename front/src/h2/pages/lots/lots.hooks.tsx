@@ -22,103 +22,82 @@ const H2_SITE_FIELD_OPTIONS: ActionSiteFieldOptions = {
   siteTypes: [SiteTypeEnum.H2_REFUELING_STATION],
 }
 
-type H2LotsPageConfig = Pick<
-  ActionsPageProps,
-  | "industry"
-  | "listTitle"
-  | "detailTitle"
-  | "fixedQuery"
-  | "filters"
-  | "columns"
-  | "fieldsets"
-  | "renderQuantityTotal"
-  | "emptyLabel"
->
-
-export function useH2LotsPage(): {
-  page: H2LotsPageConfig
-  excelImport: NonNullable<ActionsPageProps["excelImport"]>
-  renderDetailActions: NonNullable<ActionsPageProps["renderDetailActions"]>
-} {
+export function useH2LotsPage(): ActionsPageProps {
   const { t } = useTranslation()
 
   const filters = useActionFilters()
   const columns = useActionColumns()
   const fields = useActionFields()
 
-  const pageColumns = [
-    columns.status,
-    columns.period,
-    columns.pos_id,
-    { ...columns.site, header: t("Station") },
-    { ...columns.origin_material, header: t("Nature d'H2") },
-    columns.quantity,
-    columns.total_emissions,
-  ]
-
   return {
-    page: {
-      industry: ActionIndustry.H2,
-      listTitle: t("Lots d'hydrogène"),
-      detailTitle: t("Lot d'hydrogène n˚"),
-      fixedQuery: H2_LOT_QUERY,
-      filters: [
-        filters.year,
-        filters.status,
-        { ...filters.origin_material, label: t("Nature d'H2") },
-        filters.period,
-        filters.site,
-        filters.shipping_method,
-      ],
-      columns: pageColumns,
-      emptyLabel: t("Aucun lot"),
-      renderQuantityTotal: (count, total) =>
-        t("{{count}} lots pour un total de {{total}}", {
-          count,
-          total: formatUnitActionDecimal(total ?? 0, Unit.kg),
-        }),
-      fieldsets: [
-        {
-          legend: t("Production"),
-          fields: [
-            fields.certificate,
-            { ...fields.origin_material, label: t("Nature d'hydrogène") },
-            fields.pos_id,
-          ],
-        },
-        {
-          legend: t("Transport"),
-          fields: [
-            fields.shipping_method,
-            fields.shipping_distance,
-            fields.shipping_date,
-          ],
-        },
-        {
-          legend: t("Consommation"),
-          fields: [
-            {
-              ...fields.site,
-              label: t("Station"),
-              options: H2_SITE_FIELD_OPTIONS,
-            },
-            { ...fields.quantity, label: t("Quantité consommée") },
-            { ...fields.working_date, label: t("Date de consommation") },
-          ],
-        },
-        {
-          legend: t("Émissions/réductions"),
-          fields: [
-            fields.ei,
-            fields.ep,
-            fields.etd,
-            fields.eu,
-            fields.eccs,
-            fields.total_emissions,
-          ],
-        },
-      ],
-    },
+    industry: ActionIndustry.H2,
+    fixedQuery: H2_LOT_QUERY,
+
+    listTitle: t("Lots d'hydrogène"),
+    detailTitle: t("Lot d'hydrogène n˚"),
+    emptyLabel: t("Aucun lot"),
+
+    filters: [
+      filters.year,
+      filters.status,
+      { ...filters.origin_material, label: t("Nature d'H2") },
+      filters.period,
+      filters.site,
+      filters.shipping_method,
+    ],
+
+    columns: [
+      columns.status,
+      columns.period,
+      columns.pos_id,
+      { ...columns.site, header: t("Station") },
+      { ...columns.origin_material, header: t("Nature d'H2") },
+      columns.quantity,
+      columns.total_emissions,
+    ],
+
+    fieldsets: [
+      {
+        legend: t("Production"),
+        fields: [
+          fields.certificate,
+          { ...fields.origin_material, label: t("Nature d'hydrogène") },
+          fields.pos_id,
+        ],
+      },
+      {
+        legend: t("Transport"),
+        fields: [
+          fields.shipping_method,
+          fields.shipping_distance,
+          fields.shipping_date,
+        ],
+      },
+      {
+        legend: t("Consommation"),
+        fields: [
+          {
+            ...fields.site,
+            label: t("Station"),
+            options: H2_SITE_FIELD_OPTIONS,
+          },
+          { ...fields.quantity, label: t("Quantité consommée") },
+          { ...fields.working_date, label: t("Date de consommation") },
+        ],
+      },
+      {
+        legend: t("Émissions/réductions"),
+        fields: [
+          fields.ei,
+          fields.ep,
+          fields.etd,
+          fields.eu,
+          fields.eccs,
+          fields.total_emissions,
+        ],
+      },
+    ],
+
     excelImport: {
       buttonLabel: t("Importer des lots"),
       description: (
@@ -142,6 +121,13 @@ export function useH2LotsPage(): {
         working_date: t("Mois d'utilisation / consommation"),
       },
     },
+
     renderDetailActions: (action) => <DeleteActionButton action={action} />,
+
+    renderQuantityTotal: (count, total) =>
+      t("{{count}} lots pour un total de {{total}}", {
+        count,
+        total: formatUnitActionDecimal(total ?? 0, Unit.kg),
+      }),
   }
 }
