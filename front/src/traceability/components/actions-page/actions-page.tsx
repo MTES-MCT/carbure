@@ -132,7 +132,6 @@ export const ActionsPage = ({
       {actionTabs.hasTabs && (
         <Tabs
           keepSearch
-          sticky
           focus={actionTabs.activeTab?.key}
           tabs={actionTabs.links ?? []}
         />
