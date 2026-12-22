@@ -30,6 +30,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
 
   return {
     industry: ActionIndustry.SB,
+    emissionFields: ["eec", "el", "ep", "etd", "eu", "esca", "eccs", "eccr"],
     listTitle: t("Lots"),
     detailTitle: t("Lot de biomasse solide n˚"),
     fixedQuery: SOLID_BIOMASS_LOT_QUERY,
@@ -87,20 +88,6 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
             options: SOLID_BIOMASS_DISTANCE_OPTIONS,
           },
           { ...fields.working_year, label: t("Année de livraison") },
-        ],
-      },
-      {
-        legend: t("Émissions/réductions"),
-        fields: [
-          fields.eec,
-          fields.el,
-          fields.ep,
-          fields.etd,
-          fields.eu,
-          fields.esca,
-          fields.eccs,
-          fields.eccr,
-          fields.total_emissions,
         ],
       },
     ],

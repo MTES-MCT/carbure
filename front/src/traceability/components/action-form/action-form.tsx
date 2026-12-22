@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { ReactNode, useEffect } from "react"
 
 import { Form, useForm } from "common/components/form2"
 
@@ -10,12 +10,14 @@ export type ActionFormProps = {
   action?: Action
   readOnly?: boolean
   fieldsets: ActionFieldset[]
+  children?: ReactNode
 }
 
 export const ActionForm = ({
   action,
   fieldsets,
   readOnly = true,
+  children,
 }: ActionFormProps) => {
   const form = useForm<Partial<Action>>(action ?? {})
   const { setValue } = form
@@ -34,6 +36,7 @@ export const ActionForm = ({
           fieldset={fieldset}
         />
       ))}
+      {children}
     </Form>
   )
 }

@@ -5,7 +5,12 @@ import { ActionColumn } from "traceability/hooks/action-columns"
 import { ActionFieldset } from "traceability/hooks/action-fields"
 import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
 import { ActionTab } from "traceability/hooks/use-action-tabs"
-import { Action, ActionIndustry, ActionQuery } from "traceability/types"
+import {
+  Action,
+  ActionEmissionField,
+  ActionIndustry,
+  ActionQuery,
+} from "traceability/types"
 
 export type { ActionTab }
 
@@ -34,6 +39,8 @@ export type ActionsPageProps = {
   filters: ActionFilterDisplay[]
   columns: ActionColumn[]
   fieldsets?: ActionFieldset[]
+  // Detail posts, in order within each emission/reduction column. Omit for all; [] shows only the total.
+  emissionFields?: readonly ActionEmissionField[]
   industry: ActionIndustry
   createAction?: ActionButton
   emptyState?: ReactNode

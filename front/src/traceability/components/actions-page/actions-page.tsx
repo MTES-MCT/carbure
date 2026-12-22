@@ -41,6 +41,7 @@ export const ActionsPage = ({
   filters,
   columns,
   fieldsets,
+  emissionFields,
   industry,
   emptyState,
   emptyLabel,
@@ -234,6 +235,7 @@ export const ActionsPage = ({
             <ActionModal
               title={detailTitle}
               fieldsets={fieldsets}
+              emissionFields={emissionFields}
               renderDetailActions={renderDetailActions}
               industry={industry}
             />

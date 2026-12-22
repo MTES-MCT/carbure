@@ -31,6 +31,7 @@ type H2LotsPageConfig = Pick<
   | "filters"
   | "columns"
   | "fieldsets"
+  | "emissionFields"
   | "renderQuantityTotal"
   | "emptyLabel"
 >
@@ -72,6 +73,7 @@ export function useH2LotsPage(): {
       ],
       columns: pageColumns,
       emptyLabel: t("Aucun lot"),
+      emissionFields: ["ei", "ep", "etd", "eu", "eccs"],
       renderQuantityTotal: (count, total) =>
         t("{{count}} lots pour un total de {{total}}", {
           count,
@@ -106,17 +108,6 @@ export function useH2LotsPage(): {
             { ...fields.working_date, label: t("Date de consommation") },
           ],
         },
-        {
-          legend: t("Émissions/réductions"),
-          fields: [
-            fields.ei,
-            fields.ep,
-            fields.etd,
-            fields.eu,
-            fields.eccs,
-            fields.total_emissions,
-          ],
-        },
       ],
     },
     excelImport: {
@@ -137,8 +128,14 @@ export function useH2LotsPage(): {
         shipping_mass: t("Masse transportée (kg)"),
         shipping_fuel_type: t("Type de carburant pour le transport"),
         certificate: t("N° du certificat du producteur"),
-        etd1: t("Etd1"),
-        etd2: t("Etd2"),
+        etd1: t("ETD1"),
+        etd2: t("ETD2"),
+        ei: t("EI"),
+        ep: t("EP"),
+        etd: t("ETD"),
+        eu: t("EU"),
+        eccs: t("ECCS"),
+        total_emissions: t("Emissions"),
         quantity: t("Quantité consommée (kg)"),
         working_date: t("Mois d'utilisation / consommation"),
       },

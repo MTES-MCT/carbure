@@ -10,12 +10,14 @@ import useEntity from "common/hooks/entity"
 
 import { getActionDetail } from "traceability/api"
 import { ActionForm } from "traceability/components/action-form"
+import { ActionEmissionReductions } from "traceability/components/action-emission-reductions"
 import { ActionFieldset } from "traceability/hooks/action-fields"
-import { Action, ActionIndustry } from "traceability/types"
+import { Action, ActionEmissionField, ActionIndustry } from "traceability/types"
 
 export type ActionModalProps = {
   title: string
   fieldsets: ActionFieldset[]
+  emissionFields?: readonly ActionEmissionField[]
   industry: ActionIndustry
   renderDetailActions?: (action: Action) => ReactNode
 }
@@ -23,6 +25,7 @@ export type ActionModalProps = {
 export const ActionModal = ({
   title,
   fieldsets,
+  emissionFields,
   industry,
   renderDetailActions,
 }: ActionModalProps) => {
@@ -57,7 +60,14 @@ export const ActionModal = ({
             : undefined
         }
       >
-        <ActionForm action={action} fieldsets={fieldsets} />
+        <ActionForm action={action} fieldsets={fieldsets}>
+          {action && (
+            <ActionEmissionReductions
+              action={action}
+              emissionFields={emissionFields}
+            />
+          )}
+        </ActionForm>
 
         {actionResponse.loading && <LoaderOverlay />}
       </Dialog>

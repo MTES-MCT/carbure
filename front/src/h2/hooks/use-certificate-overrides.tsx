@@ -75,9 +75,11 @@ export function useCertificateOverrides() {
     | "columns"
     | "filters"
     | "fieldsets"
+    | "emissionFields"
     | "renderQuantityTotal"
   > = {
     industry: ActionIndustry.H2,
+    emissionFields: ["ei", "ep", "etd", "eu", "eccs"],
     detailTitle: t("Certificat d'hydrogène n˚"),
     fixedQuery: {},
     // Columns and filters live on each tab. These stay empty so they are not prepended.
@@ -96,17 +98,6 @@ export function useCertificateOverrides() {
           { ...fields.holder, label: t("Société") },
           { ...fields.quantity, label: t("Quantité") },
           { ...fields.working_date, label: t("Date de création") },
-        ],
-      },
-      {
-        legend: t("Émissions/réductions"),
-        fields: [
-          fields.ei,
-          fields.ep,
-          fields.etd,
-          fields.eu,
-          fields.eccs,
-          fields.total_emissions,
         ],
       },
     ],
