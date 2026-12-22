@@ -16,6 +16,7 @@ describe("useCertificatesPage", () => {
 
     expect(result.current.columns.map((column) => column.header)).toEqual([
       "Émetteur",
+      "Destinataire",
       "N° d'identifiant Carbure",
       "Dernière matière déclarée",
       "Période",
@@ -27,17 +28,18 @@ describe("useCertificatesPage", () => {
       ActionFilter.period,
       ActionFilter.origin_material,
       ActionFilter.sender,
+      ActionFilter.recipient,
     ])
     expect(result.current.tabs).toEqual([
       expect.objectContaining({
         key: "available",
         query: { quantity_available: true },
-        trailingColumns: [expect.objectContaining({ header: "Statut" })],
+        leadingColumns: [expect.objectContaining({ header: "Statut" })],
       }),
       expect.objectContaining({
         key: "history",
         query: { quantity_available: false },
-        trailingColumns: [expect.objectContaining({ header: "Statut" })],
+        leadingColumns: [expect.objectContaining({ header: "Statut" })],
       }),
     ])
   })
