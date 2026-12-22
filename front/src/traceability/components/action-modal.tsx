@@ -48,8 +48,7 @@ export const ActionModal = ({
         onClose={closeDialog}
         header={
           <Dialog.Title>
-            {title}
-            {action?.id ?? "..."}
+            {title} {action?.carbure_id ?? "..."}
           </Dialog.Title>
         }
         footer={
