@@ -75,8 +75,8 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
 
       { ...columns.material, header: t("Combustible") },
       columns.quantity,
-      columns.shipping_distance_max,
-      { ...columns.working_date, header: t("Date de consommation") },
+      columns.shipping_distance_range,
+      { ...columns.working_year, header: t("Année de livraison") },
     ],
     fieldsets: [
       {

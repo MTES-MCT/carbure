@@ -128,7 +128,7 @@ export function useActionColumns() {
       },
     },
 
-    shipping_distance_max: {
+    shipping_distance_range: {
       key: "shipping_distance_max",
       header: t("Distance de transport"),
       cell: (action) => {
@@ -145,6 +145,12 @@ export function useActionColumns() {
       key: "working_date",
       header: t("Date de référence"),
       cell: (action) => <Cell text={formatDate(action.working_date)} />,
+    },
+
+    working_year: {
+      key: "working_date",
+      header: t("Année de référence"),
+      cell: (action) => <Cell text={formatDate(action.working_date, "yyyy")} />,
     },
 
     site: {
