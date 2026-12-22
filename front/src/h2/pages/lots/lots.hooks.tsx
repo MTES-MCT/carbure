@@ -26,9 +26,21 @@ export function useH2LotsPage(): ActionsPageProps {
   const { t } = useTranslation()
   const deleteCommand = useDeleteActionCommand()
 
-  const filters = useActionFilters()
-  const columns = useActionColumns()
-  const fields = useActionFields()
+  const filters = useActionFilters({
+    origin_material: { label: t("Nature d'H2") },
+  })
+
+  const columns = useActionColumns({
+    site: { header: t("Station") },
+    origin_material: { header: t("Nature d'H2") },
+  })
+
+  const fields = useActionFields({
+    origin_material: { label: t("Nature d'hydrogène") },
+    site: { label: t("Station"), options: H2_SITE_FIELD_OPTIONS },
+    quantity: { label: t("Quantité consommée") },
+    working_date: { label: t("Date de consommation") },
+  })
 
   return {
     industry: ActionIndustry.H2,
@@ -41,7 +53,7 @@ export function useH2LotsPage(): ActionsPageProps {
     filters: [
       filters.year,
       filters.status,
-      { ...filters.origin_material, label: t("Nature d'H2") },
+      filters.origin_material,
       filters.period,
       filters.site,
       filters.shipping_method,
@@ -51,8 +63,8 @@ export function useH2LotsPage(): ActionsPageProps {
       columns.status,
       columns.period,
       columns.pos_id,
-      { ...columns.site, header: t("Station") },
-      { ...columns.origin_material, header: t("Nature d'H2") },
+      columns.site,
+      columns.origin_material,
       columns.quantity,
       columns.total_emissions,
     ],
@@ -60,11 +72,7 @@ export function useH2LotsPage(): ActionsPageProps {
     fieldsets: [
       {
         legend: t("Production"),
-        fields: [
-          fields.certificate,
-          { ...fields.origin_material, label: t("Nature d'hydrogène") },
-          fields.pos_id,
-        ],
+        fields: [fields.certificate, fields.origin_material, fields.pos_id],
       },
       {
         legend: t("Transport"),
@@ -76,15 +84,7 @@ export function useH2LotsPage(): ActionsPageProps {
       },
       {
         legend: t("Consommation"),
-        fields: [
-          {
-            ...fields.site,
-            label: t("Station"),
-            options: H2_SITE_FIELD_OPTIONS,
-          },
-          { ...fields.quantity, label: t("Quantité consommée") },
-          { ...fields.working_date, label: t("Date de consommation") },
-        ],
+        fields: [fields.site, fields.quantity, fields.working_date],
       },
       {
         legend: t("Émissions/réductions"),
