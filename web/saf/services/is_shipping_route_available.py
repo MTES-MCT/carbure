@@ -10,6 +10,7 @@ def is_shipping_route_available(
     destination_airport: Airport,
     shipping_method: str,
     has_intermediary_depot: bool,
+    route_keys: set[tuple[int, int, str, bool]] | None = None,
 ):
     # ignorer cette validation si la fonctionnalité est désactivée
     if not settings.ENABLE_SAF_LOGISTICS:
@@ -27,6 +28,9 @@ def is_shipping_route_available(
     # les camions peuvent aller vraiment depuis n'importe où vers n'importe où
     if shipping_method == SafLogistics.TRUCK:
         return True
+
+    if route_keys is not None:
+        return (origin_depot.pk, destination_airport.pk, shipping_method, has_intermediary_depot) in route_keys
 
     shipping_routes = SafLogistics.objects.filter(
         origin_depot=origin_depot,
