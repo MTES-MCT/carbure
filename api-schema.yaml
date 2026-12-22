@@ -9698,6 +9698,77 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: ""
+  /api/saf/ticket-sources/import/:
+    post:
+      operationId: saf_ticket_sources_import_create
+      parameters:
+        - in: query
+          name: entity_id
+          schema:
+            type: integer
+          description: Entity ID
+          required: true
+        - in: query
+          name: year
+          schema:
+            type: integer
+          required: true
+      tags:
+        - saf
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/SafTicketExcelImportRequestRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/SafTicketExcelImportRequestRequest"
+        required: true
+      security:
+        - cookieAuth: []
+        - basicAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SafTicketExcelImportResponse"
+          description: ""
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SafTicketExcelImportError"
+          description: Erreurs de lignes ; les erreurs de requête ou de fichier utilisent
+            les champs DRF.
+  /api/saf/ticket-sources/import/template/:
+    get:
+      operationId: saf_ticket_sources_import_template_retrieve
+      parameters:
+        - in: query
+          name: entity_id
+          schema:
+            type: integer
+          description: Entity ID
+          required: true
+        - in: query
+          name: year
+          schema:
+            type: integer
+          required: true
+      tags:
+        - saf
+      security:
+        - cookieAuth: []
+        - basicAuth: []
+      responses:
+        "200":
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: Modèle XLSX
   /api/saf/tickets/:
     get:
       operationId: saf_tickets_list
@@ -11766,7 +11837,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PaginatedMacFossilFuelList"
+                $ref: "#/components/schemas/PaginatedAggregatedMacFossilFuelList"
           description: ""
   /api/tiruert/mac-fossil-fuel/export/:
     get:
@@ -11799,76 +11870,6 @@ paths:
                 ExampleOfExportResponse.:
                   value: mac_export.xlsx
                   summary: Example of export response.
-          description: ""
-  /api/tiruert/mac-fossil-fuel/replace/:
-    put:
-      operationId: tiruert_mac_fossil_fuel_replace_update
-      parameters:
-        - in: query
-          name: entity_id
-          schema:
-            type: integer
-          description: Authorised entity ID.
-          required: true
-        - name: ordering
-          required: false
-          in: query
-          description: Which field to use when ordering the results.
-          schema:
-            type: string
-        - name: page
-          required: false
-          in: query
-          description: A page number within the paginated result set.
-          schema:
-            type: integer
-        - name: page_size
-          required: false
-          in: query
-          description: Number of results to return per page.
-          schema:
-            type: integer
-        - name: search
-          required: false
-          in: query
-          description: A search term.
-          schema:
-            type: string
-        - in: query
-          name: year
-          schema:
-            type: integer
-          description: MAC year.
-          required: true
-      tags:
-        - tiruert
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-          application/x-www-form-urlencoded:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-          multipart/form-data:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-        required: true
-      security:
-        - cookieAuth: []
-        - basicAuth: []
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaginatedMacFossilFuelList"
           description: ""
   /api/tiruert/objectives/:
     get:
@@ -13889,10 +13890,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Road transport
+            * `ROAD` - Transport routier
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Maritime transport
+            * `SEA` - Transport maritime
           explode: true
           style: form
         - in: query
@@ -14330,10 +14331,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Road transport
+            * `ROAD` - Transport routier
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Maritime transport
+            * `SEA` - Transport maritime
           explode: true
           style: form
         - in: query
@@ -14717,10 +14718,10 @@ paths:
                 - ROAD
                 - SEA
           description: |-
-            * `ROAD` - Road transport
+            * `ROAD` - Transport routier
             * `PIPELINE` - Pipeline
             * `RAILROAD` - Rail
-            * `SEA` - Maritime transport
+            * `SEA` - Transport maritime
           explode: true
           style: form
         - in: query
@@ -15248,10 +15249,10 @@ components:
         - SEA
       type: string
       description: |-
-        * `ROAD` - Road transport
+        * `ROAD` - Transport routier
         * `PIPELINE` - Pipeline
         * `RAILROAD` - Rail
-        * `SEA` - Maritime transport
+        * `SEA` - Transport maritime
     ActionSite:
       type: object
       properties:
@@ -15475,6 +15476,23 @@ components:
         - is_active
         - role
         - user_id
+    AggregatedMacFossilFuel:
+      type: object
+      properties:
+        fuel:
+          type: string
+        volume:
+          type: number
+          format: double
+        period:
+          type: integer
+        year:
+          type: integer
+      required:
+        - fuel
+        - period
+        - volume
+        - year
     AgreementLists:
       type: object
       properties:
@@ -21013,63 +21031,6 @@ components:
         * `OTHER` - Autre
         * `EP2AM` - EP2AM
         * `CAT3` - Graisses de catégorie 3
-    MacFossilFuel:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        fuel:
-          type: string
-        operator:
-          type: string
-        volume:
-          type: number
-          format: double
-        period:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-        year:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-        depot:
-          type: string
-          nullable: true
-        start_date:
-          type: string
-          format: date
-        end_date:
-          type: string
-          format: date
-      required:
-        - depot
-        - end_date
-        - fuel
-        - id
-        - operator
-        - period
-        - start_date
-        - year
-    MacFossilFuelInputRequest:
-      type: object
-      properties:
-        fuel:
-          type: string
-          minLength: 1
-        month:
-          type: integer
-          maximum: 12
-          minimum: 1
-        volume:
-          type: number
-          format: double
-          minimum: 0
-      required:
-        - fuel
-        - month
-        - volume
     MainObjective:
       type: object
       properties:
@@ -21918,6 +21879,29 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AdminUserRow"
+    PaginatedAggregatedMacFossilFuelList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/AggregatedMacFossilFuel"
     PaginatedBalanceResponseList:
       type: object
       required:
@@ -22235,29 +22219,6 @@ components:
             $ref: "#/components/schemas/H2Station"
         total_count:
           type: integer
-    PaginatedMacFossilFuelList:
-      type: object
-      required:
-        - count
-        - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: "#/components/schemas/MacFossilFuel"
     PaginatedOperationListList:
       type: object
       required:
@@ -22871,12 +22832,12 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password
+          title: Mot de passe
         password2:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password confirmation
+          title: Confirmation du mot de passe
       required:
         - password1
         - password2
@@ -23214,6 +23175,78 @@ components:
         - supplier
         - volume
         - year
+    SafTicketExcelImportError:
+      type: object
+      properties:
+        validation_errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/SafTicketExcelImportRowError"
+        total_errors:
+          type: integer
+        total_rows_processed:
+          type: integer
+      required:
+        - total_errors
+        - total_rows_processed
+        - validation_errors
+    SafTicketExcelImportRequestRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        mode:
+          $ref: "#/components/schemas/ModeEnum"
+      required:
+        - file
+        - mode
+    SafTicketExcelImportResponse:
+      type: object
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: "#/components/schemas/SafTicketExcelImportTicket"
+        created_count:
+          type: integer
+      required:
+        - tickets
+    SafTicketExcelImportRowError:
+      type: object
+      properties:
+        row:
+          type: integer
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - errors
+        - row
+    SafTicketExcelImportTicket:
+      type: object
+      properties:
+        ticket_source_id:
+          type: integer
+        client:
+          type: string
+        volume:
+          type: number
+          format: double
+        assignment_period:
+          type: integer
+        reception_airport:
+          type: string
+          nullable: true
+      required:
+        - assignment_period
+        - client
+        - reception_airport
+        - ticket_source_id
+        - volume
     SafTicketPreview:
       type: object
       properties:
@@ -24270,12 +24303,12 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password
+          title: Mot de passe
         password2:
           type: string
           writeOnly: true
           minLength: 1
-          title: Password confirmation
+          title: Confirmation du mot de passe
       required:
         - email
         - name
@@ -24424,6 +24457,7 @@ components:
           type: string
           format: email
           minLength: 1
+          title: Adresse email
       required:
         - email
     UserRights:
