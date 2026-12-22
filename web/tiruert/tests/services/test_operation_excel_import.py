@@ -99,9 +99,10 @@ class OperationExcelImportServiceHelpersTest(TestCase):
             {"lot_id": 3, "volume": "", "operation_type": "TRANSFERT"},
         ]
 
-        rows = OperationExcelImportService._parse_rows(Mock())
+        rows, row_numbers = OperationExcelImportService._parse_rows(Mock())
 
         self.assertEqual(len(rows), 1)
+        self.assertEqual(row_numbers, [3])
         self.assertEqual(rows[0]["lot_id"], 1)
         self.assertEqual(rows[0]["operation_type"], "TENEUR")
         self.assertNotIn("carbure_id", rows[0])
@@ -144,7 +145,7 @@ class OperationExcelImportServiceHelpersTest(TestCase):
             for volume in (40.0, 60.0)
         ]
 
-        groups = OperationExcelImportService._build_groups(validated_rows, debited)
+        groups = OperationExcelImportService._build_groups(validated_rows, [3, 4], debited)
 
         self.assertEqual(len(groups), 1)
         group = groups[0]
@@ -169,7 +170,7 @@ class OperationExcelImportServiceHelpersTest(TestCase):
             },
         ]
 
-        (group,) = OperationExcelImportService._build_groups(validated_rows, debited)
+        (group,) = OperationExcelImportService._build_groups(validated_rows, [3], debited)
 
         self.assertEqual(group.biofuel, ledger_biofuel)
         self.assertEqual(group.biofuel_id, 2)
@@ -447,7 +448,7 @@ class OperationExcelImportServiceExecuteTest(TestCase):
         """Should validate rows and build response in validate mode without creating operations."""
         debited = SimpleNamespace(id=1, name="Debited")
         parsed_rows = [{"lot_id": 1, "volume": 100, "operation_type": Operation.TENEUR}]
-        mock_parse_rows.return_value = parsed_rows
+        mock_parse_rows.return_value = parsed_rows, [3]
 
         mock_row_serializer = Mock()
         mock_row_serializer.validated_data = [{"ok": True}]
@@ -499,7 +500,7 @@ class OperationExcelImportServiceExecuteTest(TestCase):
         mock_validate_groups.side_effect = lambda *args: calls.append("validate")
         debited = SimpleNamespace(id=1, name="Debited")
         parsed_rows = [{"lot_id": 1, "volume": 100, "operation_type": Operation.TENEUR}]
-        mock_parse_rows.return_value = parsed_rows
+        mock_parse_rows.return_value = parsed_rows, [3]
 
         mock_row_serializer = Mock()
         mock_row_serializer.validated_data = [{"ok": True}]
@@ -638,6 +639,51 @@ class OperationExcelImportServiceDebtRepaymentTest(DebtTestMixin, TestCase):
         with self.assertRaises(ExcelValidationError) as context:
             self._execute(rows)
         return [message for error in context.exception.validation_errors for message in error["errors"]["validation"]]
+
+    def _excel_file(self, rows_by_number):
+        file = BytesIO()
+        with xlsxwriter.Workbook(file, {"in_memory": True}) as workbook:
+            sheet = workbook.add_worksheet()
+            keys = list(next(iter(rows_by_number.values())))
+            for col, key in enumerate(keys):
+                sheet.write(0, col, key)
+                sheet.write(1, col, key)
+                for row_number, row in rows_by_number.items():
+                    if row.get(key) is not None:
+                        sheet.write(row_number - 1, col, row[key])
+        file.seek(0)
+        return file
+
+    def test_excel_errors_keep_original_row_numbers_after_filtering(self):
+        lot = self.create_lot(1000)
+        rows = {
+            3: self._row(lot, None),
+            5: self._row(lot, 10),
+            20: self._row(lot, 10, operation_type=None),
+            23: self._row(lot, 10, operation_type="INVALID"),
+        }
+
+        for mode in ("validate", "create"):
+            with self.subTest(mode=mode), self.assertRaises(ExcelValidationError) as context:
+                OperationExcelImportService.execute(self._excel_file(rows), mode, self.entity)
+            self.assertEqual([error["row"] for error in context.exception.validation_errors], [20, 23])
+            self.assertTrue(all("operation_type" in error["errors"] for error in context.exception.validation_errors))
+            self.assertEqual(context.exception.total_rows_processed, 3)
+
+    def test_excel_group_rows_keep_original_row_numbers_after_filtering(self):
+        lot = self.create_lot(1000)
+        self.create_debt(lot, 300)
+        rows = {
+            3: self._row(lot, None),
+            5: self._row(lot, 10),
+            12: self._row(lot, None),
+            20: self._row(lot, 20),
+        }
+
+        for mode in ("validate", "create"):
+            with self.subTest(mode=mode):
+                result = OperationExcelImportService.execute(self._excel_file(rows), mode, self.entity)
+                self.assertEqual(result["operations"][0]["rows"], [5, 20])
 
     def test_creates_a_draft_repayment_linked_to_the_debt(self):
         """Should create a DRAFT DEBT_REPAYMENT carrying the debt, which reserves its volume."""

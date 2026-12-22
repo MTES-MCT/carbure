@@ -75,12 +75,13 @@ class OperationGroup:
 
 class OperationExcelImportService:
     @staticmethod
-    def _parse_rows(file) -> list[dict]:
+    def _parse_rows(file) -> tuple[list[dict], list[int]]:
         """Parse the uploaded Excel file, keeping only rows with a requested volume."""
         parsed_data = ExcelImporter.parse(file, **EXCEL_IMPORT_CONFIG)
 
         rows = []
-        for row in parsed_data:
+        row_numbers = []
+        for row_number, row in enumerate(parsed_data, start=FIRST_DATA_ROW_NUMBER):
             if row.get("volume") in (None, ""):
                 continue
 
@@ -88,8 +89,9 @@ class OperationExcelImportService:
                 row.pop(column, None)
 
             rows.append(row)
+            row_numbers.append(row_number)
 
-        return rows
+        return rows, row_numbers
 
     @staticmethod
     def _extract_ids(rows: list[dict], field: str) -> set[int]:
@@ -174,11 +176,11 @@ class OperationExcelImportService:
         )
 
     @staticmethod
-    def _build_groups(validated_rows: list[dict], debited_entity: Entity) -> list[OperationGroup]:
+    def _build_groups(validated_rows: list[dict], row_numbers: list[int], debited_entity: Entity) -> list[OperationGroup]:
         """Group validated rows by operation type, debt type, category, biofuel and recipient."""
         grouped: dict[tuple, list[dict]] = defaultdict(list)
 
-        for row_number, row in enumerate(validated_rows, start=FIRST_DATA_ROW_NUMBER):
+        for row_number, row in zip(row_numbers, validated_rows, strict=True):
             key = OperationExcelImportService._group_key(row)
             grouped[key].append({"row_number": row_number, **row})
 
@@ -487,14 +489,19 @@ class OperationExcelImportService:
         if declaration_year is None:
             raise serializers.ValidationError({"declaration_year": "Current declaration year is not set"})
 
-        data = OperationExcelImportService._parse_rows(file)
+        data, row_numbers = OperationExcelImportService._parse_rows(file)
 
         row_serializer = OperationExcelRowSerializer(
             data=data, many=True, context=OperationExcelImportService._build_lookup_caches(data)
         )
-        ExcelImporter.validate_retrieved_data(row_serializer, EXCEL_IMPORT_CONFIG, len(data))
+        try:
+            ExcelImporter.validate_retrieved_data(row_serializer, EXCEL_IMPORT_CONFIG, len(data))
+        except ExcelValidationError as exc:
+            for error in exc.validation_errors:
+                error["row"] = row_numbers[error["row"] - FIRST_DATA_ROW_NUMBER]
+            raise
 
-        groups = OperationExcelImportService._build_groups(row_serializer.validated_data, debited_entity)
+        groups = OperationExcelImportService._build_groups(row_serializer.validated_data, row_numbers, debited_entity)
 
         # One transaction from the debt locks to the creation: the validated repayment plan is the one persisted
         with transaction.atomic():
