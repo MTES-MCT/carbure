@@ -54,8 +54,10 @@ class SafTicketSourceViewSet(ListModelMixin, RetrieveModelMixin, GenericViewSet,
     ]
 
     def get_permissions(self):
-        if self.action in ["grouped_assign", "assign"]:
+        if self.action in ["grouped_assign", "assign", "import_tickets_from_excel"]:
             return [(HasSafOperatorWriteRights | HasSafTraderWriteRights)()]
+        if self.action == "download_import_template":
+            return [(HasSafOperatorRights | HasSafTraderRights)()]
         return super().get_permissions()
 
     def get_serializer_class(self):
