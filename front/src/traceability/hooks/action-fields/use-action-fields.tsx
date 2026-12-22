@@ -6,8 +6,10 @@ import { FormManager } from "common/components/form2"
 import { DateInput, NumberInput, TextInput } from "common/components/inputs2"
 import { Select } from "common/components/selects2"
 import { EntityManager } from "common/hooks/entity"
+import { AutoCompleteCountries } from "common/molecules/autocomplete-countries"
 import { EntityPreview } from "common/types"
 import { normalizeEntityPreview } from "common/utils/normalizers"
+import { formatDate } from "common/utils/formatters"
 import { SiteTypeEnum } from "api-schema"
 import {
   Action,
@@ -171,6 +173,22 @@ export function useActionFields() {
       ),
     },
 
+    supply_country: {
+      key: "supply_country",
+      label: t("Pays d'approvisionnement"),
+      field: ({ form, props }) => {
+        const bound = form.bind("supply_country")
+
+        return (
+          <AutoCompleteCountries
+            {...props}
+            {...bound}
+            defaultOptions={bound.value ? [bound.value] : undefined}
+          />
+        )
+      },
+    },
+
     shipping_distance_max: {
       key: "shipping_distance_max",
       label: t("Distance de livraison"),
@@ -231,11 +249,27 @@ export function useActionFields() {
       ),
     },
 
+    working_year: {
+      key: "working_date",
+      label: t("Année de référence"),
+      field: ({ form, props }) => (
+        <TextInput
+          {...props}
+          readOnly
+          value={formatDate(form.value.working_date ?? null, "yyyy")}
+        />
+      ),
+    },
+
+    eec: emissionField("eec", t("EEC")),
+    el: emissionField("el", t("EL")),
     ei: emissionField("ei", t("EI")),
     ep: emissionField("ep", t("EP")),
     etd: emissionField("etd", t("ETD")),
     eu: emissionField("eu", t("EU")),
+    esca: emissionField("esca", t("ESCA")),
     eccs: emissionField("eccs", t("ECCS")),
+    eccr: emissionField("eccr", t("ECCR")),
 
     total_emissions: {
       key: "total_emissions",

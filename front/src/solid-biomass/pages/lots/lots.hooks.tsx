@@ -1,24 +1,16 @@
 import { useTranslation } from "react-i18next"
-import { SiteTypeEnum } from "api-schema"
 import { Cell } from "common/components/table2"
 import { Unit } from "common/types"
 import { ActionsPageProps } from "traceability/components/actions-page"
 import type { ShippingDistanceOptions } from "traceability/components/action-fields"
 import { useActionColumns } from "traceability/hooks/action-columns"
-import {
-  ActionSiteFieldOptions,
-  useActionFields,
-} from "traceability/hooks/action-fields"
+import { useActionFields } from "traceability/hooks/action-fields"
 import { useActionFilters } from "traceability/hooks/use-action-filters"
 import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
 import { formatUnitActionDecimal } from "traceability/utils/formatters"
 
 const SOLID_BIOMASS_LOT_QUERY: Partial<ActionQuery> = {
   type: [ActionType.CONSUME],
-}
-
-const SOLID_BIOMASS_SITE_FIELD_OPTIONS: ActionSiteFieldOptions = {
-  siteTypes: [SiteTypeEnum.ENERGY_INSTALLATION],
 }
 
 const SOLID_BIOMASS_DISTANCE_OPTIONS: ShippingDistanceOptions = {
@@ -80,44 +72,34 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
     ],
     fieldsets: [
       {
-        legend: t("Production"),
+        legend: t("Produit"),
         fields: [
-          { ...fields.carbure_id, label: t("N° de lot") },
-          fields.certificate,
           { ...fields.material, label: t("Combustible") },
+          fields.quantity,
         ],
       },
       {
-        legend: t("Transport"),
+        legend: t("Livraison"),
         fields: [
-          fields.shipping_method,
+          fields.supply_country,
           {
             ...fields.shipping_distance_range,
             options: SOLID_BIOMASS_DISTANCE_OPTIONS,
           },
-          fields.shipping_date,
-        ],
-      },
-      {
-        legend: t("Consommation"),
-        fields: [
-          {
-            ...fields.site,
-            label: t("Installation"),
-            options: SOLID_BIOMASS_SITE_FIELD_OPTIONS,
-          },
-          { ...fields.quantity, label: t("Quantité consommée") },
-          { ...fields.working_date, label: t("Date de consommation") },
+          { ...fields.working_year, label: t("Année de livraison") },
         ],
       },
       {
         legend: t("Émissions/réductions"),
         fields: [
-          fields.ei,
+          fields.eec,
+          fields.el,
           fields.ep,
           fields.etd,
           fields.eu,
+          fields.esca,
           fields.eccs,
+          fields.eccr,
           fields.total_emissions,
         ],
       },
