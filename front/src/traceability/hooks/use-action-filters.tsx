@@ -105,6 +105,8 @@ function useActionFilterCatalog() {
 
 export type ActionFilters = ReturnType<typeof useActionFilterCatalog>
 
-export function useActionFilters(overrides?: CatalogOverrides<ActionFilters>) {
+export function useActionFilters(
+  overrides?: CatalogOverrides<ActionFilters, ActionFilterDisplay>
+) {
   return applyCatalogOverrides(useActionFilterCatalog(), overrides)
 }

@@ -1,12 +1,12 @@
 import { mergeDeepRight } from "ramda"
 
-export type CatalogOverrides<Catalog> = {
-  [Key in keyof Catalog]?: Partial<Catalog[Key]>
+export type CatalogOverrides<Catalog, Item = Catalog[keyof Catalog]> = {
+  [Key in keyof Catalog]?: Partial<Item>
 }
 
-export function applyCatalogOverrides<Catalog extends object>(
+export function applyCatalogOverrides<Catalog extends object, Item>(
   catalog: Catalog,
-  overrides?: CatalogOverrides<Catalog>
+  overrides?: CatalogOverrides<Catalog, Item>
 ): Catalog {
   if (!overrides) return catalog
   return mergeDeepRight(catalog, overrides) as unknown as Catalog

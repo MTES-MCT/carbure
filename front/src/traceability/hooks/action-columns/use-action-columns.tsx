@@ -41,26 +41,28 @@ function renderMaterial(material: Action["material"] | undefined) {
 function useActionColumnCatalog() {
   const { t } = useTranslation()
 
-  const recipientColumn: ActionColumn = {
-    key: "holder",
-    header: t("Destinataire"),
-    cell: (action) => renderHolder(action.holder),
-  }
-
   return {
     status: {
       key: "status",
       header: t("Statut"),
       cell: (action) => <ActionStatusBadge status={action.status} />,
     },
+
     sender: {
       header: t("Émetteur"),
       cell: (action) => renderHolder(action.parent?.holder),
     },
-    recipient: recipientColumn,
+
+    recipient: {
+      key: "holder",
+      header: t("Destinataire"),
+      cell: (action) => renderHolder(action.holder),
+    },
+
     holder: {
-      ...recipientColumn,
+      key: "holder",
       header: t("Société"),
+      cell: (action) => renderHolder(action.holder),
     },
 
     material: {
@@ -113,7 +115,6 @@ function useActionColumnCatalog() {
       header: t("Quantité restante"),
       cell: (action) => {
         const quantityAvailable = formatActionDecimal(action.quantity_available)
-
         const unit =
           action.material?.unit ??
           action.inherited_fields?.previous_material?.unit
@@ -189,6 +190,8 @@ function useActionColumnCatalog() {
 
 export type ActionColumns = ReturnType<typeof useActionColumnCatalog>
 
-export function useActionColumns(overrides?: CatalogOverrides<ActionColumns>) {
+export function useActionColumns(
+  overrides?: CatalogOverrides<ActionColumns, ActionColumn>
+) {
   return applyCatalogOverrides(useActionColumnCatalog(), overrides)
 }

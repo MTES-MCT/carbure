@@ -277,6 +277,8 @@ function useActionFieldCatalog() {
 
 export type ActionFields = ReturnType<typeof useActionFieldCatalog>
 
-export function useActionFields(overrides?: CatalogOverrides<ActionFields>) {
+export function useActionFields(
+  overrides?: CatalogOverrides<ActionFields, ActionField>
+) {
   return applyCatalogOverrides(useActionFieldCatalog(), overrides)
 }
