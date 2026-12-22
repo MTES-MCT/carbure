@@ -14,6 +14,7 @@ import {
   ActionHolder,
   ActionShippingMethod,
   ActionSite,
+  ActionTotalEmissions,
   InheritedFieldKey,
 } from "traceability/types"
 import { normalizeActionSite } from "traceability/normalizers"
@@ -56,12 +57,22 @@ export function useActionFields() {
   const { t } = useTranslation()
   const emissionTitles = useGhgEmissionTitles()
 
-  const pos_id: ActionField = {
-    key: "pos_id",
-    label: t("N° de POS"),
-    field: ({ form, props }: ActionFieldConfig) => (
-      <TextInput {...props} {...form.bind("pos_id")} />
-    ),
+  function emissionField(
+    key: Exclude<keyof ActionTotalEmissions, "total">,
+    label: string
+  ): ActionField {
+    return {
+      key,
+      label,
+      field: ({ form, props }) => (
+        <ActionDecimalInput
+          {...props}
+          hasTooltip
+          title={emissionTitles[key]}
+          {...form.bind(key, { value: form.value.total_emissions?.[key] })}
+        />
+      ),
+    }
   }
 
   return {
@@ -125,7 +136,13 @@ export function useActionFields() {
       },
     },
 
-    pos_id,
+    pos_id: {
+      key: "pos_id",
+      label: t("N° de POS"),
+      field: ({ form, props }: ActionFieldConfig) => (
+        <TextInput {...props} {...form.bind("pos_id")} />
+      ),
+    },
 
     carbure_id: {
       key: "carbure_id",
@@ -214,70 +231,11 @@ export function useActionFields() {
       ),
     },
 
-    ei: {
-      key: "ei",
-      label: t("EI"),
-      field: ({ form, props }) => (
-        <ActionDecimalInput
-          {...props}
-          hasTooltip
-          title={emissionTitles.ei}
-          {...form.bind("ei", { value: form.value.total_emissions?.ei })}
-        />
-      ),
-    },
-
-    ep: {
-      key: "ep",
-      label: t("EP"),
-      field: ({ form, props }) => (
-        <ActionDecimalInput
-          {...props}
-          hasTooltip
-          title={emissionTitles.ep}
-          {...form.bind("ep", { value: form.value.total_emissions?.ep })}
-        />
-      ),
-    },
-
-    etd: {
-      key: "etd",
-      label: t("ETD"),
-      field: ({ form, props }) => (
-        <ActionDecimalInput
-          {...props}
-          hasTooltip
-          title={emissionTitles.etd}
-          {...form.bind("etd", { value: form.value.total_emissions?.etd })}
-        />
-      ),
-    },
-
-    eu: {
-      key: "eu",
-      label: t("EU"),
-      field: ({ form, props }) => (
-        <ActionDecimalInput
-          {...props}
-          hasTooltip
-          title={emissionTitles.eu}
-          {...form.bind("eu", { value: form.value.total_emissions?.eu })}
-        />
-      ),
-    },
-
-    eccs: {
-      key: "eccs",
-      label: t("ECCS"),
-      field: ({ form, props }) => (
-        <ActionDecimalInput
-          {...props}
-          hasTooltip
-          title={emissionTitles.eccs}
-          {...form.bind("eccs", { value: form.value.total_emissions?.eccs })}
-        />
-      ),
-    },
+    ei: emissionField("ei", t("EI")),
+    ep: emissionField("ep", t("EP")),
+    etd: emissionField("etd", t("ETD")),
+    eu: emissionField("eu", t("EU")),
+    eccs: emissionField("eccs", t("ECCS")),
 
     total_emissions: {
       key: "total_emissions",
