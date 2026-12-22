@@ -20,7 +20,7 @@ export const useHydrogen = () => {
     },
     certificate: {
       path: h2Routes.CERTIFICATES,
-      title: t("Certificats disponibles"),
+      title: t("Certificats"),
       icon: "ri-send-plane-line",
       iconActive: "ri-send-plane-fill",
     },
