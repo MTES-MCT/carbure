@@ -7,7 +7,7 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from saf.models import SafTicket
+from saf.models import SafTicket, SafTicketSource
 from saf.serializers.schema import CommentSerializer, ErrorResponseSerializer
 
 from .utils import SafTicketError
@@ -33,8 +33,16 @@ class CancelActionMixin:
 
         try:
             with transaction.atomic():
-                ticket.parent_ticket_source.assigned_volume -= ticket.volume
-                ticket.parent_ticket_source.save()
+                source = SafTicketSource.objects.select_for_update().get(pk=ticket.parent_ticket_source_id)
+                ticket = (
+                    SafTicket.objects.select_for_update()
+                    .filter(pk=id, supplier_id=entity_id, parent_ticket_source_id=source.pk)
+                    .first()
+                )
+                if ticket is None:
+                    return Response({"error": SafTicketError.TICKET_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
+                source.assigned_volume -= ticket.volume
+                source.save()
                 ticket.delete()
 
             return Response({}, status=status.HTTP_200_OK)
