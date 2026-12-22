@@ -2615,5 +2615,18 @@
   "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous.": "Pour importer plusieurs lots à la fois, ajoutez votre fichier Excel ci-dessous.",
   "Combustible": "Combustible",
   "Durabilité": "Durabilité",
-  "Distance de transport": "Distance de transport"
+  "Distance de transport": "Distance de transport",
+  "Les tickets SAF ont été créés avec succès.": "Les tickets SAF ont été créés avec succès.",
+  "Créer des tickets SAF depuis un fichier Excel": "Créer des tickets SAF depuis un fichier Excel",
+  "Créer les tickets SAF": "Créer les tickets SAF",
+  "Téléchargez les volumes SAF disponibles pour {{year}}, complétez le fichier puis importez-le pour créer vos tickets.": "Téléchargez les volumes SAF disponibles pour {{year}}, complétez le fichier puis importez-le pour créer vos tickets.",
+  "Télécharger le modèle Excel des tickets SAF": "Télécharger le modèle Excel des tickets SAF",
+  "Vous pouvez dupliquer les lignes pour répartir un volume entre plusieurs clients. Les lignes sans volume à affecter seront ignorées.": "Vous pouvez dupliquer les lignes pour répartir un volume entre plusieurs clients. Les lignes sans volume à affecter seront ignorées.",
+  "ID du ticket source": "ID du ticket source",
+  "Numéro de POS": "Numéro de POS",
+  "Volume à affecter": "Volume à affecter",
+  "Dépôt intermédiaire": "Dépôt intermédiaire",
+  "Tickets SAF à créer": "Tickets SAF à créer",
+  "Aucun ticket n'a encore été créé. Confirmez pour envoyer les tickets aux clients.": "Aucun ticket n'a encore été créé. Confirmez pour envoyer les tickets aux clients.",
+  "Importer des tickets SAF": "Importer des tickets SAF"
 }

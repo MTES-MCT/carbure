@@ -1,7 +1,9 @@
 import { useLocation } from "react-router"
+import { useState } from "react"
 
 import useEntity from "common/hooks/entity"
 
+import { Button } from "common/components/button2"
 import HashRoute from "common/components/hash-route"
 import { SearchInput } from "common/components/inputs2"
 import { ActionBar, Content } from "common/components/scaffold"
@@ -29,6 +31,7 @@ import { RecapQuantity } from "common/molecules/recap-quantity"
 import { formatUnit } from "common/utils/formatters"
 import { Unit } from "common/types"
 import { useQueryBuilder } from "common/hooks/query-builder-2"
+import { TicketsExcelImportDialog } from "./components/tickets-excel-import-dialog/tickets-excel-import-dialog"
 
 export interface TicketSourcesProps {
   year: number
@@ -43,6 +46,7 @@ export const SafTicketSources = ({ year, snapshot }: TicketSourcesProps) => {
 
   const entity = useEntity()
   const status = useAutoStatus()
+  const [showImportDialog, setShowImportDialog] = useState(false)
 
   const { query, state, actions } = useQueryBuilder<
     SafTicketSourceQueryBuilder["config"]
@@ -97,6 +101,16 @@ export const SafTicketSources = ({ year, snapshot }: TicketSourcesProps) => {
               onChange={actions.setSearch}
             />
           </ActionBar.Grow>
+          {entity.canWrite() &&
+            ((entity.isOperator && entity.has_saf) || entity.isSafTrader) && (
+              <Button
+                priority="secondary"
+                iconId="ri-upload-2-line"
+                onClick={() => setShowImportDialog(true)}
+              >
+                {t("Importer des tickets SAF")}
+              </Button>
+            )}
           <ExportButton
             query={query}
             download={api.downloadOperatorTicketSources}
@@ -148,6 +162,13 @@ export const SafTicketSources = ({ year, snapshot }: TicketSourcesProps) => {
         )}
       </Content>
 
+      {showImportDialog && (
+        <TicketsExcelImportDialog
+          key={`${entity.id}-${year}`}
+          year={year}
+          onClose={() => setShowImportDialog(false)}
+        />
+      )}
       <HashRoute
         path="ticket-source/:id"
         element={

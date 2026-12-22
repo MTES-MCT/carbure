@@ -2735,6 +2735,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/saf/ticket-sources/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saf_ticket_sources_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saf/ticket-sources/import/template/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["saf_ticket_sources_import_template_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saf/tickets/": {
         parameters: {
             query?: never;
@@ -3092,22 +3124,6 @@ export interface paths {
         };
         get: operations["tiruert_mac_fossil_fuel_export_retrieve"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tiruert/mac-fossil-fuel/replace/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["tiruert_mac_fossil_fuel_replace_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3823,10 +3839,10 @@ export interface components {
             working_date: string;
         };
         /**
-         * @description * `ROAD` - Road transport
+         * @description * `ROAD` - Transport routier
          *     * `PIPELINE` - Pipeline
          *     * `RAILROAD` - Rail
-         *     * `SEA` - Maritime transport
+         *     * `SEA` - Transport maritime
          * @enum {string}
          */
         ActionShippingMethodEnum: PathsApiTraceabilityActionsGetParametersQueryShipping_method;
@@ -6437,26 +6453,6 @@ export interface components {
          * @enum {string}
          */
         MPCategoriesEnum: PathsApiTiruertOperationsGetParametersQueryCustoms_category;
-        MacFossilFuel: {
-            readonly id: number;
-            fuel: string;
-            operator: string;
-            /** Format: double */
-            volume?: number;
-            period: number;
-            year: number;
-            depot: string | null;
-            /** Format: date */
-            start_date: string;
-            /** Format: date */
-            end_date: string;
-        };
-        MacFossilFuelInputRequest: {
-            fuel: string;
-            month: number;
-            /** Format: double */
-            volume: number;
-        };
         MainObjective: {
             /** Format: double */
             available_balance: number;
@@ -7049,21 +7045,6 @@ export interface components {
             results: components["schemas"]["H2Station"][];
             total_count?: number;
         };
-        PaginatedMacFossilFuelList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["MacFossilFuel"][];
-        };
         PaginatedOperationListList: {
             /** @example 123 */
             count: number;
@@ -7345,9 +7326,9 @@ export interface components {
         ResetPasswordRequest: {
             uidb64: string;
             token: string;
-            /** Password */
+            /** Mot de passe */
             password1: string;
-            /** Password confirmation */
+            /** Confirmation du mot de passe */
             password2: string;
         };
         Response: {
@@ -7477,6 +7458,34 @@ export interface components {
             readonly child_ticket_sources: components["schemas"]["SafRelatedTicketSource"][];
             origin_lot?: components["schemas"]["SafParentLot"];
             origin_lot_site?: components["schemas"]["Site"];
+        };
+        SafTicketExcelImportError: {
+            validation_errors: components["schemas"]["SafTicketExcelImportRowError"][];
+            total_errors: number;
+            total_rows_processed: number;
+        };
+        SafTicketExcelImportRequestRequest: {
+            /** Format: binary */
+            file: File;
+            mode: components["schemas"]["ModeEnum"];
+        };
+        SafTicketExcelImportResponse: {
+            tickets: components["schemas"]["SafTicketExcelImportTicket"][];
+            created_count?: number;
+        };
+        SafTicketExcelImportRowError: {
+            row: number;
+            errors: {
+                [key: string]: string[];
+            };
+        };
+        SafTicketExcelImportTicket: {
+            ticket_source_id: number;
+            client: string;
+            /** Format: double */
+            volume: number;
+            assignment_period: number;
+            reception_airport: string | null;
         };
         SafTicketPreview: {
             readonly id: number;
@@ -7914,9 +7923,9 @@ export interface components {
              */
             email: string;
             name: string;
-            /** Password */
+            /** Mot de passe */
             password1: string;
-            /** Password confirmation */
+            /** Confirmation du mot de passe */
             password2: string;
         };
         UserEntity: {
@@ -7956,7 +7965,10 @@ export interface components {
         };
         /** @description Resend the activation email for the pending account matching this address. */
         UserResendActivationLinkRequest: {
-            /** Format: email */
+            /**
+             * Adresse email
+             * Format: email
+             */
             email: string;
         };
         UserRights: {
@@ -14300,6 +14312,67 @@ export interface operations {
             };
         };
     };
+    saf_ticket_sources_import_create: {
+        parameters: {
+            query: {
+                /** @description Entity ID */
+                entity_id: number;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["SafTicketExcelImportRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SafTicketExcelImportRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafTicketExcelImportResponse"];
+                };
+            };
+            /** @description Erreurs de lignes ; les erreurs de requête ou de fichier utilisent les champs DRF. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafTicketExcelImportError"];
+                };
+            };
+        };
+    };
+    saf_ticket_sources_import_template_retrieve: {
+        parameters: {
+            query: {
+                /** @description Entity ID */
+                entity_id: number;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Modèle XLSX */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": File;
+                };
+            };
+        };
+    };
     saf_tickets_list: {
         parameters: {
             query: {
@@ -15403,44 +15476,6 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
-                };
-            };
-        };
-    };
-    tiruert_mac_fossil_fuel_replace_update: {
-        parameters: {
-            query: {
-                /** @description Authorised entity ID. */
-                entity_id: number;
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                page_size?: number;
-                /** @description A search term. */
-                search?: string;
-                /** @description MAC year. */
-                year: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MacFossilFuelInputRequest"][];
-                "application/x-www-form-urlencoded": components["schemas"]["MacFossilFuelInputRequest"][];
-                "multipart/form-data": components["schemas"]["MacFossilFuelInputRequest"][];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedMacFossilFuelList"];
                 };
             };
         };
@@ -16551,10 +16586,10 @@ export interface operations {
                 search?: string;
                 sender?: string[];
                 /**
-                 * @description * `ROAD` - Road transport
+                 * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
                  *     * `RAILROAD` - Rail
-                 *     * `SEA` - Maritime transport
+                 *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
@@ -16808,10 +16843,10 @@ export interface operations {
                 search?: string;
                 sender?: string[];
                 /**
-                 * @description * `ROAD` - Road transport
+                 * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
                  *     * `RAILROAD` - Rail
-                 *     * `SEA` - Maritime transport
+                 *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
@@ -17016,10 +17051,10 @@ export interface operations {
                 search?: string;
                 sender?: string[];
                 /**
-                 * @description * `ROAD` - Road transport
+                 * @description * `ROAD` - Transport routier
                  *     * `PIPELINE` - Pipeline
                  *     * `RAILROAD` - Rail
-                 *     * `SEA` - Maritime transport
+                 *     * `SEA` - Transport maritime
                  */
                 shipping_method?: PathsApiTraceabilityActionsGetParametersQueryShipping_method[];
                 /**
