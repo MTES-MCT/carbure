@@ -4,7 +4,6 @@ import { Alert } from "common/components/alert2"
 import { Button } from "common/components/button2"
 import { Dialog } from "common/components/dialog2"
 import { Form } from "common/components/form2"
-import { usePortal } from "common/components/portal"
 import { formatUnitOnly } from "common/utils/formatters"
 import { TiruertLiableAutocomplete } from "common/molecules/tiruert-liable-autocomplete"
 import { ActionDecimalInput } from "traceability/components/action-decimal-input"
@@ -109,35 +108,5 @@ export const TransferCertificateDialog = ({
         />
       </Form>
     </Dialog>
-  )
-}
-
-export function TransferCertificateButton({
-  action,
-  lotPath,
-}: {
-  action: Action
-  lotPath?: string
-}) {
-  const { t } = useTranslation()
-  const portal = usePortal()
-
-  return (
-    <Button
-      captive
-      title={t("Céder")}
-      priority="secondary"
-      iconId="ri-send-plane-line"
-      size="small"
-      onClick={() =>
-        portal((close) => (
-          <TransferCertificateDialog
-            action={action}
-            onClose={close}
-            lotPath={lotPath}
-          />
-        ))
-      }
-    />
   )
 }

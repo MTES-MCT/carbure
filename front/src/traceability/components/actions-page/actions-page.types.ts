@@ -1,13 +1,24 @@
-import { FrIconClassName } from "@codegouvfr/react-dsfr"
+import { FrIconClassName, RiIconClassName } from "@codegouvfr/react-dsfr"
 import { ReactNode } from "react"
 
 import { ActionColumn } from "traceability/hooks/action-columns"
 import { ActionFieldset } from "traceability/hooks/action-fields"
 import { ActionFilterDisplay } from "traceability/hooks/use-action-filters"
-import { ActionCommands, ActionTab } from "traceability/hooks/use-action-tabs"
+import { ActionTab } from "traceability/hooks/use-action-tabs"
 import { Action, ActionIndustry, ActionQuery } from "traceability/types"
 
-export type { ActionCommands, ActionTab }
+export type { ActionTab }
+
+export type ActionCommand = {
+  key: string
+  label: string
+  icon?: FrIconClassName | RiIconClassName | undefined
+  condition?: (action: Action) => boolean
+  onAction: (action: Action) => void
+  customPriority?: "danger"
+}
+
+export type ActionCommands = ActionCommand[]
 
 export type ActionButton = {
   icon?: FrIconClassName
@@ -28,10 +39,8 @@ export type ActionsPageProps = {
   detailTitle: string
   fixedQuery: Partial<ActionQuery>
   tabs?: ActionTab[]
-  // Last column of every tab. A tab's commands replaces it.
   commands?: ActionCommands
   mainAction?: ActionButton
-  renderDetailActions?: (action: Action) => ReactNode
   excelImport?: ExcelImportConfig
   filters: ActionFilterDisplay[]
   columns: ActionColumn[]

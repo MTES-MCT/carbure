@@ -1,8 +1,7 @@
-import { renderHook } from "@testing-library/react"
+import { render, renderHook, screen, fireEvent } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-
 import { Action } from "traceability/types"
-
+import { ActionCommandButtons } from "./action-command-buttons"
 import { useColumnCommands } from "./actions-page.hooks"
 
 vi.mock("react-i18next", async (importOriginal) => ({
@@ -10,30 +9,45 @@ vi.mock("react-i18next", async (importOriginal) => ({
   useTranslation: () => ({ t: (value: string) => value }),
 }))
 
-const pageCommands = (action: Action) => action.carbure_id
-const tabCommands = () => "onglet"
+const action = { id: 12 } as Action
 
-describe("useColumnCommands", () => {
-  it("returns nothing when no commands are defined", () => {
-    const { result } = renderHook(() => useColumnCommands(undefined, undefined))
-
+describe("action commands", () => {
+  it("omits the column when there are no commands", () => {
+    const { result } = renderHook(() => useColumnCommands([]))
     expect(result.current).toBeUndefined()
   })
 
-  it("builds the page commands column", () => {
-    const { result } = renderHook(() =>
-      useColumnCommands(undefined, pageCommands)
+  it("renders an accessible icon-only button for the table", () => {
+    const onAction = vi.fn()
+    render(
+      <ActionCommandButtons
+        action={action}
+        variant="icon"
+        commands={[{ key: "transfer", label: "Céder", onAction }]}
+      />
     )
-
-    expect(result.current?.header).toBe("Actions")
-    expect(result.current?.cell).toBe(pageCommands)
+    const button = screen.getByRole("button", { name: "Céder" })
+    expect(button.textContent).toBe("")
+    fireEvent.click(button)
+    expect(onAction).toHaveBeenCalledWith(action)
   })
 
-  it("uses the tab commands instead of the page commands", () => {
-    const { result } = renderHook(() =>
-      useColumnCommands(tabCommands, pageCommands)
+  it("filters commands using the action and enclosing scope and invokes the selected command", () => {
+    const onAction = vi.fn()
+    const entity = { id: 1 }
+    const condition = vi.fn((item: Action) => item.id === 12 && entity.id === 1)
+    render(
+      <ActionCommandButtons
+        action={action}
+        commands={[
+          { key: "visible", label: "Visible", condition, onAction },
+          { key: "hidden", label: "Hidden", condition: () => false, onAction },
+        ]}
+      />
     )
-
-    expect(result.current?.cell).toBe(tabCommands)
+    expect(screen.queryByText("Hidden")).toBeNull()
+    fireEvent.click(screen.getByText("Visible"))
+    expect(condition).toHaveBeenCalledWith(action)
+    expect(onAction).toHaveBeenCalledWith(action)
   })
 })

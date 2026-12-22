@@ -38,7 +38,6 @@ export const ActionsPage = ({
   tabs,
   commands,
   mainAction,
-  renderDetailActions,
   excelImport,
   filters,
   columns,
@@ -56,10 +55,7 @@ export const ActionsPage = ({
   const navigate = useNavigate()
   const actionTabs = useActionTabs(tabs)
   const fixedQuery = useStableQuery(_fixedQuery)
-  const commandColumn = useColumnCommands(
-    actionTabs.activeTab?.commands,
-    commands
-  )
+  const commandColumn = useColumnCommands(commands)
 
   const visibleColumns = [
     ...(actionTabs.activeTab?.leadingColumns ?? []),
@@ -249,7 +245,7 @@ export const ActionsPage = ({
             <ActionModal
               title={detailTitle}
               fieldsets={fieldsets}
-              renderDetailActions={renderDetailActions}
+              commands={commands}
               industry={industry}
             />
           }

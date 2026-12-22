@@ -10,7 +10,7 @@ import {
   ActionSiteFieldOptions,
   useActionFields,
 } from "traceability/hooks/action-fields"
-import { DeleteActionButton } from "traceability/components/delete-action-button"
+import { useDeleteActionCommand } from "traceability/hooks/use-delete-action-command"
 import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
 import { ActionsPageProps } from "traceability/components/actions-page"
 
@@ -24,6 +24,7 @@ const H2_SITE_FIELD_OPTIONS: ActionSiteFieldOptions = {
 
 export function useH2LotsPage(): ActionsPageProps {
   const { t } = useTranslation()
+  const deleteCommand = useDeleteActionCommand()
 
   const filters = useActionFilters()
   const columns = useActionColumns()
@@ -122,7 +123,7 @@ export function useH2LotsPage(): ActionsPageProps {
       },
     },
 
-    renderDetailActions: (action) => <DeleteActionButton action={action} />,
+    commands: [deleteCommand],
 
     renderQuantityTotal: (count, total) =>
       t("{{count}} lots pour un total de {{total}}", {
