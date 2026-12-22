@@ -6,8 +6,18 @@ export function useH2CertificateOverrides(): CertificatesOverrides {
   const { t } = useTranslation()
 
   return {
-    columns: { previous_material: { header: t("Nature d'H2") } },
-    filters: { origin_material: { label: t("Nature d'H2") } },
-    fields: { working_date: { label: t("Date de création") } },
+    columns: {
+      previous_material: { header: t("Nature d'H2") },
+      sender: { condition: (entity) => !entity.isHRS },
+      recipient: { condition: (entity) => !entity.isHRS && !entity.isOperator },
+    },
+    filters: {
+      origin_material: { label: t("Nature d'H2") },
+      sender: { condition: (entity) => !entity.isHRS },
+      recipient: { condition: (entity) => !entity.isHRS && !entity.isOperator },
+    },
+    fields: {
+      working_date: { label: t("Date de création") },
+    },
   }
 }

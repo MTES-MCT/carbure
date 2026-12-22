@@ -39,73 +39,30 @@ export function useH2CertificatesPage() {
     />
   )
 
-  const fixedQuery = entity.isHRS
-    ? {
-        type: [ActionType.VALORIZE],
-        status: [ActionStatus.CREATED],
-      }
-    : {
-        type: [ActionType.TRANSFER],
-        status: [ActionStatus.ACCEPTED],
-        side: ActionSide.recipient,
-      }
+  return {
+    ...certificates,
 
-  const dataColumns = [
-    certificates.columns.carbure_id,
-    certificates.columns.previous_material,
-    certificates.columns.period,
-    certificates.columns.total_emissions,
-    certificates.columns.quantity_available,
-  ]
-  const partyColumns = entity.isHRS ? [] : [certificates.columns.sender]
-  const columns = [...partyColumns, ...dataColumns]
-
-  const baseFilters = [
-    certificates.filters.year,
-    certificates.filters.period,
-    certificates.filters.origin_material,
-  ]
-  const partyFilters = entity.isHRS ? [] : [certificates.filters.sender]
-
-  const tabs = {
-    available: {
-      ...certificates.tabs.available,
-      columns: [certificates.columns.availableStatus, ...columns],
-      commands: canTransferCertificates ? transfer : undefined,
-    },
-    history: {
-      ...certificates.tabs.history,
-      columns: [certificates.columns.emptiedStatus, ...columns],
-    },
-  }
-
-  const page: CertificatesPageProps = {
     industry: ActionIndustry.H2,
+
+    fixedQuery: entity.isHRS
+      ? {
+          type: [ActionType.VALORIZE],
+          status: [ActionStatus.CREATED],
+        }
+      : {
+          type: [ActionType.TRANSFER],
+          status: [ActionStatus.ACCEPTED],
+          side: ActionSide.recipient,
+        },
+
     detailTitle: t("Certificat d'hydrogène n˚"),
-    fixedQuery,
-    filters: [...baseFilters, ...partyFilters],
-    fieldsets: [
-      {
-        legend: t("Certificat"),
-        fields: [
-          certificates.fields.carbure_id,
-          certificates.fields.holder,
-          certificates.fields.quantity,
-          certificates.fields.working_date,
-        ],
-      },
-      {
-        legend: t("Émissions/réductions"),
-        fields: [
-          certificates.fields.ei,
-          certificates.fields.ep,
-          certificates.fields.etd,
-          certificates.fields.eu,
-          certificates.fields.eccs,
-          certificates.fields.total_emissions,
-        ],
-      },
-    ],
+
+    tabs: certificates.tabs?.map((tab) =>
+      tab.key === "available"
+        ? { ...tab, commands: canTransferCertificates ? transfer : undefined }
+        : tab
+    ),
+
     renderQuantityTotal: (count, total, available) =>
       t(
         "{{count}} certificats, {{available}} restants pour un total de {{total}}",
@@ -115,15 +72,5 @@ export function useH2CertificatesPage() {
           total: formatUnitActionDecimal(total ?? 0, Unit.kg),
         }
       ),
-    tabs: [tabs.available, tabs.history],
-  }
-
-  return {
-    page,
-    columns: certificates.columns,
-    dataColumns,
-    filters: certificates.filters,
-    baseFilters,
-    tabs,
-  }
+  } satisfies CertificatesPageProps
 }

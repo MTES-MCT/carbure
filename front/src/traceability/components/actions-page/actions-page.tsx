@@ -62,14 +62,17 @@ export const ActionsPage = ({
   )
 
   const visibleColumns = [
+    ...(actionTabs.activeTab?.leadingColumns ?? []),
     ...columns,
-    ...(actionTabs.activeTab?.columns ?? []),
+    ...(actionTabs.activeTab?.trailingColumns ?? []),
     ...(commandColumn ? [commandColumn] : []),
   ].filter((column) => column.condition?.(entity) ?? true)
 
-  const visibleFilters = (actionTabs.activeTab?.filters ?? filters).filter(
-    (filter) => filter.condition?.(entity) ?? true
-  )
+  const visibleFilters = [
+    ...(actionTabs.activeTab?.leadingFilters ?? []),
+    ...filters,
+    ...(actionTabs.activeTab?.trailingFilters ?? []),
+  ].filter((filter) => filter.condition?.(entity) ?? true)
 
   const filterLabels = Object.fromEntries(
     visibleFilters.map((filter) => [filter.key, filter.label])

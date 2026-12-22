@@ -13,7 +13,7 @@ type CertificatesPageDefault = "listTitle" | "detailTitle"
 
 export type CertificatesPageProps = Omit<
   ActionsPageProps,
-  CertificatesPageDefault | "columns" | "filters" | "fieldsets"
+  CertificatesPageDefault | "filters" | "fieldsets"
 > &
   Partial<Pick<ActionsPageProps, CertificatesPageDefault>> & {
     filters: ActionFilterDisplay[]
@@ -36,9 +36,7 @@ export function CertificatesPage({
       {...pageProps}
       listTitle={listTitle ?? t("Certificats disponibles")}
       detailTitle={detailTitle ?? t("Certificat n˚")}
-      tabs={tabs ?? [defaultTabs.available, defaultTabs.history]}
-      // Columns live on the tabs. An empty list keeps them from being repeated.
-      columns={[]}
+      tabs={tabs ?? defaultTabs}
       filters={filters}
       fieldsets={fieldsets}
     />

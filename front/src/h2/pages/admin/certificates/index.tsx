@@ -3,9 +3,7 @@ import { CertificatesPage } from "traceability/certificates"
 import { ActionStatus, ActionType } from "traceability/types"
 
 const AdminCertificatesPage = () => {
-  const { page, columns, dataColumns, baseFilters, filters, tabs } =
-    useH2CertificatesPage()
-  const parties = [columns.sender, columns.recipient]
+  const page = useH2CertificatesPage()
 
   return (
     <CertificatesPage
@@ -15,17 +13,6 @@ const AdminCertificatesPage = () => {
         type: [ActionType.VALORIZE, ActionType.TRANSFER],
         status: [ActionStatus.CREATED, ActionStatus.ACCEPTED],
       }}
-      filters={[...baseFilters, filters.sender, filters.recipient]}
-      tabs={[
-        {
-          ...tabs.available,
-          columns: [columns.availableStatus, ...parties, ...dataColumns],
-        },
-        {
-          ...tabs.history,
-          columns: [columns.emptiedStatus, ...parties, ...dataColumns],
-        },
-      ]}
     />
   )
 }

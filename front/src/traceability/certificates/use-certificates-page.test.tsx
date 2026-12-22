@@ -11,34 +11,38 @@ vi.mock("react-i18next", async (importOriginal) => ({
 }))
 
 describe("useCertificatesPage", () => {
-  it("exposes each volume tab without columns", () => {
+  it("composes shared columns and filters with the available and history tabs", () => {
     const { result } = renderHook(() => useCertificatesPage())
 
-    expect(result.current.tabs.available).toEqual({
-      key: "available",
-      label: "Disponibles",
-      query: { quantity_available: true },
-      emptyLabel: "Aucun certificat disponible.",
-    })
-    expect(result.current.tabs.history).toEqual({
-      key: "history",
-      label: "Historique",
-      query: { quantity_available: false },
-      emptyLabel: "Aucun certificat vidé.",
-    })
+    expect(result.current.columns.map((column) => column.header)).toEqual([
+      "Émetteur",
+      "N° d'identifiant Carbure",
+      "Dernière matière déclarée",
+      "Période",
+      "Emissions",
+      "Quantité restante",
+    ])
+    expect(result.current.filters.map((filter) => filter.key)).toEqual([
+      ActionFilter.year,
+      ActionFilter.period,
+      ActionFilter.origin_material,
+      ActionFilter.sender,
+    ])
+    expect(result.current.tabs).toEqual([
+      expect.objectContaining({
+        key: "available",
+        query: { quantity_available: true },
+        trailingColumns: [expect.objectContaining({ header: "Statut" })],
+      }),
+      expect.objectContaining({
+        key: "history",
+        query: { quantity_available: false },
+        trailingColumns: [expect.objectContaining({ header: "Statut" })],
+      }),
+    ])
   })
 
-  it("exposes the catalogs so a page can choose its columns and filters", () => {
-    const { result } = renderHook(() => useCertificatesPage())
-
-    expect(result.current.columns.sender.header).toBe("Émetteur")
-    expect(result.current.columns.recipient.header).toBe("Destinataire")
-    expect(result.current.filters.year.key).toBe(ActionFilter.year)
-    expect(result.current.filters.sender.key).toBe(ActionFilter.sender)
-    expect(result.current.filters.recipient.key).toBe(ActionFilter.recipient)
-  })
-
-  it("merges a label override into the columns, filters and fields", () => {
+  it("applies overrides to the composed columns, filters and fields", () => {
     const { result } = renderHook(() =>
       useCertificatesPage({
         columns: { previous_material: { header: "Nature d'H2" } },
@@ -47,14 +51,34 @@ describe("useCertificatesPage", () => {
       })
     )
 
-    const previousMaterial = result.current.columns.previous_material
-    expect(previousMaterial.header).toBe("Nature d'H2")
-    expect(previousMaterial.cell).toEqual(expect.any(Function))
-    expect(result.current.filters.origin_material.label).toBe("Nature d'H2")
-    expect(result.current.filters.year.label).toBe("Année")
-    expect(result.current.fields.working_date.label).toBe("Date de création")
-    expect(result.current.fields.working_date.field).toEqual(
-      expect.any(Function)
+    expect(
+      result.current.columns.find(
+        (column) => column.key === "previous_material"
+      )
+    ).toEqual(
+      expect.objectContaining({
+        header: "Nature d'H2",
+        cell: expect.any(Function),
+      })
+    )
+    expect(
+      result.current.filters.find(
+        (filter) => filter.key === ActionFilter.origin_material
+      )?.label
+    ).toBe("Nature d'H2")
+    expect(
+      result.current.filters.find((filter) => filter.key === ActionFilter.year)
+        ?.label
+    ).toBe("Année")
+    expect(
+      result.current.fieldsets
+        .flatMap((fieldset) => fieldset.fields)
+        .find((field) => field.key === "working_date")
+    ).toEqual(
+      expect.objectContaining({
+        label: "Date de création",
+        field: expect.any(Function),
+      })
     )
   })
 })

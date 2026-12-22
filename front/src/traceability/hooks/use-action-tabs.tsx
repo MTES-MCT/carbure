@@ -12,10 +12,10 @@ export type ActionTab = {
   key: string
   label: string
   query?: Partial<ActionQuery>
-  // Added after the page columns, on this tab only.
-  columns?: ActionColumn[]
-  // Replaces the page filters on this tab only.
-  filters?: ActionFilterDisplay[]
+  leadingColumns?: ActionColumn[]
+  trailingColumns?: ActionColumn[]
+  leadingFilters?: ActionFilterDisplay[]
+  trailingFilters?: ActionFilterDisplay[]
   // Last column of this tab. Replaces the page commands.
   commands?: ActionCommands
   // Shown instead of the table when this tab has no row and no search or filter.
