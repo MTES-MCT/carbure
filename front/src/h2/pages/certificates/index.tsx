@@ -1,6 +1,6 @@
 import { CertificatesPage } from "traceability/certificates"
 
-import { useH2CertificatesPage } from "./use-h2-certificates-page"
+import { useH2CertificatesPage } from "./certificates.hooks"
 
 const H2CertificatesPage = () => {
   const page = useH2CertificatesPage()

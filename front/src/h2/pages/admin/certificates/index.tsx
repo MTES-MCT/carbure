@@ -1,4 +1,4 @@
-import { useH2CertificatesPage } from "h2/pages/certificates/use-h2-certificates-page"
+import { useH2CertificatesPage } from "h2/pages/certificates/certificates.hooks"
 import { CertificatesPage } from "traceability/certificates"
 import { ActionStatus, ActionType } from "traceability/types"
 
