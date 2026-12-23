@@ -25,6 +25,51 @@ describe("action commands", () => {
     expect(result.current).toBeUndefined()
   })
 
+  it("omits the column when every command is hidden", () => {
+    const { result } = renderHook(() =>
+      useColumnCommands([
+        { key: "delete", label: "Supprimer", hidden: true, onAction: vi.fn() },
+      ])
+    )
+    expect(result.current).toBeUndefined()
+  })
+
+  it("sizes the column using only the commands available to the entity", () => {
+    const { result } = renderHook(() =>
+      useColumnCommands([
+        { key: "delete", label: "Supprimer", hidden: true, onAction: vi.fn() },
+        { key: "transfer", label: "Céder", onAction: vi.fn() },
+        { key: "other", label: "Autre", hidden: false, onAction: vi.fn() },
+      ])
+    )
+
+    expect(result.current?.style?.flex).toBe("0 0 6rem")
+    render(<>{result.current?.cell(action)}</>)
+    expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull()
+    expect(screen.getAllByRole("button")).toHaveLength(2)
+  })
+
+  it("hides commands before checking their action condition", () => {
+    const condition = vi.fn(() => true)
+    const { result } = renderHook(() =>
+      useColumnCommands([
+        {
+          key: "delete",
+          label: "Supprimer",
+          hidden: true,
+          condition,
+          onAction: vi.fn(),
+        },
+        { key: "transfer", label: "Céder", onAction: vi.fn() },
+      ])
+    )
+
+    render(<>{result.current?.cell(action)}</>)
+    expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Céder" })).toBeTruthy()
+    expect(condition).not.toHaveBeenCalled()
+  })
+
   it("renders an accessible icon-only button for the table", () => {
     const onAction = vi.fn()
     render(

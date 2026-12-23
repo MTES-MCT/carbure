@@ -39,7 +39,9 @@ export const ActionModal = ({
 
   const action = actionResponse.result?.data
   const visibleCommands = action
-    ? commands?.filter((command) => command.condition?.(action) ?? true)
+    ? commands?.filter(
+        (command) => !command.hidden && (command.condition?.(action) ?? true)
+      )
     : undefined
 
   const closeDialog = () => {

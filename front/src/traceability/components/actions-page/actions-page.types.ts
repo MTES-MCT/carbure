@@ -13,6 +13,7 @@ export type ActionCommand = {
   key: string
   label: string
   icon?: FrIconClassName | RiIconClassName | undefined
+  hidden?: boolean
   condition?: (action: Action) => boolean
   onAction: (action: Action) => void
   customPriority?: "danger"
