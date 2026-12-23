@@ -43,9 +43,9 @@ export function useDeleteActionCommand(): ActionCommand {
     label: t("Supprimer"),
     icon: "fr-icon-close-line",
     customPriority: "danger",
+    hidden: !(entity.isHRS && entity.canWrite()),
 
     condition: (action) =>
-      entity.canWrite() &&
       action.type === ActionType.CONSUME &&
       action.status != null &&
       DELETABLE_STATUSES.has(action.status),
