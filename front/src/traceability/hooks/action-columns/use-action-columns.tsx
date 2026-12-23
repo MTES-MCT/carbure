@@ -31,6 +31,7 @@ function renderMaterial(material: Action["material"] | undefined) {
           defaultValue: material.name,
         })
       }
+      sub={material?.category ?? undefined}
     />
   )
 }
