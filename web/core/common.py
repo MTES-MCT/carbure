@@ -175,7 +175,7 @@ def convert_template_row_to_formdata(entity, prefetched_data, filepath):
     wb = openpyxl.load_workbook(filepath, data_only=True)
     sheet = wb.worksheets[0]
     data = get_sheet_data(sheet, convert_float=True)
-    column_names = data[0]
+    column_names = [name.lower() if isinstance(name, str) else name for name in data[0]]
     data = data[1:]
     df = pd.DataFrame(data, columns=column_names)
     df.fillna("", inplace=True)
