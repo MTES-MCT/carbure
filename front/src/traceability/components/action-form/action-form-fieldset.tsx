@@ -1,6 +1,5 @@
 import { Dialog } from "common/components/dialog2"
 import { FormManager } from "common/components/form2"
-import useEntity from "common/hooks/entity"
 import { Fragment } from "react/jsx-runtime"
 import { ActionFieldset as ActionFieldsetConfig } from "traceability/hooks/action-fields"
 import { Action } from "traceability/types"
@@ -16,11 +15,7 @@ export const ActionFormFieldset = ({
   form,
   fieldset,
 }: ActionFieldsetProps) => {
-  const entity = useEntity()
-
-  const visibleFields = fieldset.fields.filter(
-    (field) => field.condition?.(entity) ?? true
-  )
+  const visibleFields = fieldset.fields.filter((field) => !field.hidden)
 
   return (
     <Dialog.Section label={fieldset.legend}>

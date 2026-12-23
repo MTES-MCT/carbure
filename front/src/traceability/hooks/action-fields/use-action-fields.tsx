@@ -5,7 +5,6 @@ import { Autocomplete } from "common/components/autocomplete2"
 import { FormManager } from "common/components/form2"
 import { DateInput, NumberInput, TextInput } from "common/components/inputs2"
 import { Select } from "common/components/selects2"
-import { EntityManager } from "common/hooks/entity"
 import { EntityPreview } from "common/types"
 import { normalizeEntityPreview } from "common/utils/normalizers"
 import { SiteTypeEnum } from "api-schema"
@@ -39,7 +38,7 @@ export type ActionField = {
   key: keyof Partial<Action> | InheritedFieldKey
   label: string
   field: (config: ActionFieldConfig) => React.ReactNode
-  condition?: (entity: EntityManager) => boolean
+  hidden?: boolean
   options?: Record<string, unknown>
 }
 
