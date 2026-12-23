@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Cell } from "common/components/table2"
 import { Unit } from "common/types"
 import { ActionsPageProps } from "traceability/components/actions-page"
+import { DeleteActionButton } from "traceability/components/delete-action-button"
 import type { ShippingDistanceOptions } from "traceability/components/action-fields"
 import { useActionColumns } from "traceability/hooks/action-columns"
 import { useActionFields } from "traceability/hooks/action-fields"
@@ -30,10 +31,11 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
 
   return {
     industry: ActionIndustry.SB,
-    emissionFields: ["eec", "el", "ep", "etd", "eu", "esca", "eccs", "eccr"],
+    fixedQuery: SOLID_BIOMASS_LOT_QUERY,
+
     listTitle: t("Lots"),
     detailTitle: t("Lot de biomasse solide n˚"),
-    fixedQuery: SOLID_BIOMASS_LOT_QUERY,
+
     excelImport: {
       buttonLabel: t("Importer des lots"),
       description: t(
@@ -56,11 +58,13 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         eccr: "ECCR",
       },
     },
+
     filters: [
       filters.year,
       filters.category,
       { ...filters.material, label: t("Combustible") },
     ],
+
     columns: [
       { header: t("Durabilité"), cell: () => <Cell text="-" /> },
       { ...columns.material, header: t("Combustible") },
@@ -68,6 +72,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
       columns.shipping_distance_range,
       columns.quantity,
     ],
+
     fieldsets: [
       {
         legend: t("Produit"),
@@ -88,10 +93,15 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         ],
       },
     ],
+
+    emissionFields: ["eec", "el", "ep", "etd", "eu", "esca", "eccs", "eccr"],
+
     renderQuantityTotal: (count, total) =>
       t("{{count}} lots pour un total de {{total}}", {
         count,
         total: formatUnitActionDecimal(total ?? 0, Unit.kg),
       }),
+
+    renderDetailActions: (action) => <DeleteActionButton action={action} />,
   }
 }
