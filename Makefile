@@ -1,6 +1,6 @@
 .PHONY: \
 	up down restart logs-django_cmd open restart-backend restart-frontend \
-	test-backend test-frontend \
+	test-backend test-frontend security-audit \
 	makemigrations merge-migrations migrate seed ipython \
 	lint lint-fix translate translate-missing \
 	check-diff check-types generate-and-check-types \
@@ -45,6 +45,10 @@ test-backend:
 
 test-frontend:
 	$(npm_cmd) test
+
+# Security
+security-audit:
+	$(docker_cmd) run --rm --no-deps carbure-trivy
 
 # Backend
 makemigrations:

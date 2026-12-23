@@ -49,15 +49,6 @@ services:
       - ./front:/app
       - /app/node_modules
 
-  carbure-test:
-    image: carbure_test:local
-    container_name: carbure_test
-    profiles: [test]
-    extends: carbure-django
-    environment:
-      TEST: 1
-    command: "uv run python web/manage.py test --keepdb"
-
   carbure-django:
     image: carbure_app:local
     container_name: carbure_app
@@ -91,7 +82,26 @@ services:
     ports:
       - 8090:80
 
+  carbure-test:
+    image: carbure_test:local
+    container_name: carbure_test
+    profiles: [test]
+    extends: carbure-django
+    environment:
+      TEST: 1
+    command: "uv run python web/manage.py test --keepdb"
+
+  carbure-trivy:
+    image: aquasec/trivy:0.76.1
+    profiles: [security]
+    working_dir: /app
+    command: fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
+    volumes:
+      - .:/app:ro
+      - trivycache:/root/.cache/trivy
+
 volumes:
+  trivycache:
   carburedb:
     name: carbure_carburedb
   carbureredis:
