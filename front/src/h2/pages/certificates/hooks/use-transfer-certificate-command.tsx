@@ -26,9 +26,9 @@ export function useTransferCertificateCommand(): ActionCommand {
     key: "transfer",
     label: t("Céder"),
     icon: "ri-send-plane-line",
+    hidden: !canTransferCertificates,
 
-    condition: (action) =>
-      canTransferCertificates && Number(action.quantity_available) > 0,
+    condition: (action) => Number(action.quantity_available) > 0,
 
     onAction: (action) =>
       portal((close) => (
