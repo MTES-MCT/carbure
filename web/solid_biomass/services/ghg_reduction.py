@@ -64,17 +64,7 @@ def annotate_ghg_reduction(
     heat_reference: Decimal = Decimal("80"),
     electricity_reference: Decimal = Decimal("183"),
 ) -> QuerySet[Action]:
-    """Add ghg_reduction_heat and ghg_reduction_electricity percentages in SQL.
-
-    The queryset stays unevaluated and keeps its rows, filters and ordering.
-    Load the entity's installation at most once to prepare constant coefficients.
-    Apply before ordering/filtering/pagination; annotations retain 12 decimals.
-    Unused outputs or incomplete installation parameters produce SQL NULL.
-    Only root solid biomass lots held by entity receive a result; other rows
-    are preserved with NULL reductions. Emission annotations are not required.
-    Exceptional comparators (124 for proven direct coal replacement; 212 for
-    electricity in outermost regions) must be selected explicitly by the caller.
-    """
+    """Annotate solid biomass lots with heat and electricity GHG reductions."""
     if heat_reference not in (80, 124) or electricity_reference not in (183, 212):
         raise ValueError("RED fossil comparators must be 80/124 for heat and 183/212 for electricity.")
 
@@ -88,6 +78,7 @@ def annotate_ghg_reduction(
     def reduction(coefficient: Decimal | None):
         if coefficient is None:
             return Value(None, output_field=output_field)
+
         return Case(
             When(
                 industry=Industry.SOLID_BIOMASS,

@@ -1,73 +1,83 @@
-# Réduction des émissions de GES des lots de biomasse solide
+# Réduction des émissions de GES de la biomasse solide
 
-Le service `solid_biomass.services.ghg_reduction.annotate_ghg_reduction(queryset, entity)`
-ajoute deux annotations SQL : `ghg_reduction_heat` et `ghg_reduction_electricity`.
-Il charge l'installation via `entity.energy_installation` au plus une fois pour
-préparer des coefficients constants, puis laisse SQL calculer les pourcentages.
-Le queryset n'est pas évalué ; ses filtres, son ordre et ses lignes sont conservés.
+La réduction des émissions compare les émissions liées à l'énergie produite à
+partir d'un lot de biomasse solide à celles d'une énergie fossile de référence.
+Le calcul suit l'[annexe VI, partie B, de la directive (UE) 2018/2001](https://eur-lex.europa.eu/legal-content/FR/TXT/PDF/?uri=CELEX%3A02018L2001-20240716#page=144).
 
-```python
-from decimal import Decimal
+## 1. Émissions du combustible
 
-from solid_biomass.services.ghg_reduction import annotate_ghg_reduction
-from traceability.models import Action, Industry
+Les émissions du lot `E`, en gCO₂eq/MJ de combustible, sont calculées ainsi :
 
-lots = Action.objects.filter(industry=Industry.SOLID_BIOMASS, holder=entity)
-lots = annotate_ghg_reduction(lots, entity)
-
-# Filtrer et trier avant de prendre une page.
-lots = lots.filter(ghg_reduction_heat__gte=Decimal("80"))
-page = lots.order_by("-ghg_reduction_heat", "pk")[:25]
-
-for lot in page:
-    heat_percentage = lot.ghg_reduction_heat
-    electricity_percentage = lot.ghg_reduction_electricity
+```text
+E = eec + el + ep + etd + eu - esca - eccs - eccr
 ```
 
-Les résultats sont des `Decimal` en pourcentage, avec 12 décimales SQL pour
-conserver un tri précis même si l'affichage arrondit à deux décimales. Pour la
-chaleur seule, `ghg_reduction_electricity` vaut `None` ; pour l'électricité seule,
-`ghg_reduction_heat` vaut `None`. La cogénération fournit les deux pourcentages.
+- `eec` : émissions liées à l'extraction ou à la culture des matières premières ;
+- `el` : émissions annualisées dues aux changements d'affectation des sols ;
+- `ep` : émissions liées à la transformation ;
+- `etd` : émissions liées au transport et à la distribution ;
+- `eu` : émissions liées à l'utilisation du combustible ;
+- `esca` : réduction due à l'accumulation de carbone dans les sols grâce à une meilleure gestion agricole ;
+- `eccs` : réduction due au captage et au stockage géologique du carbone ;
+- `eccr` : réduction due au captage et à la substitution du carbone.
 
-Un résultat est `NULL` si l'installation, son type de production ou un paramètre
-nécessaire manque ou est invalide. Un rendement nécessaire doit être strictement
-positif et inférieur ou égal à 100 %. La température utile en cogénération doit
-être strictement positive en °C.
+## 2. Émissions de l'énergie produite
 
-Seules les `Action` racines, sans parent, de la filière biomasse solide et détenues
-par l'entité fournie reçoivent un résultat. Les autres lignes sont conservées avec
-des réductions `NULL`. Les annotations `total_emissions` ne sont pas nécessaires :
-les postes du lot sont exprimés en gCO₂eq/MJ de combustible ; `ei`, propre à
-l'hydrogène, est exclu.
+Les émissions du combustible sont rapportées à l'énergie produite en tenant
+compte du rendement de l'installation. Les rendements ci-dessous sont exprimés
+en fractions : par exemple, un rendement de 80 % vaut `0,80`.
 
-Lors du branchement à l'API, appliquer cette annotation avant les filtres et la
-pagination. `Action.annotate_actions(page)` recharge les instances depuis un
-nouveau queryset : les annotations ajoutées au queryset initial doivent aussi
-être conservées ou réappliquées lors de ce rechargement pour être sérialisées.
+Pour une production de **chaleur seule**, avec le rendement thermique `ηh` :
 
-## Formules RED
+```text
+Émissions de la chaleur = E / ηh
+```
 
-Source : [directive (UE) 2018/2001 consolidée au 16 juillet 2024, annexe VI, partie B](https://eur-lex.europa.eu/legal-content/FR/TXT/PDF/?uri=CELEX%3A02018L2001-20240716#page=144).
+Pour une production d'**électricité seule**, avec le rendement électrique `ηel` :
 
-- B.1.a : `E = eec + el + ep + etd + eu - esca - eccs - eccr`.
-- B.1.d : chaleur seule `EC_h = E / η_h`, électricité seule `EC_el = E / η_el`.
-  Les rendements stockés en pourcentage sont divisés par 100.
-- Cogénération : `Ch = T / (T + 273,15)` avec `T` en °C (température utile),
-  `D = η_el + Ch × η_h`, puis `EC_el = E / D` et `EC_h = E × Ch / D`.
-  La température réelle est utilisée ; le service n'applique pas l'option
-  réglementaire de 0,3546, réservée à certaines chaleurs exportées pour les bâtiments.
-- B.3.b : `réduction (%) = 100 × (1 - EC / référence fossile)`.
-- B.19 : référence chaleur 80 et référence électricité 183 gCO₂eq/MJ d'énergie produite.
+```text
+Émissions de l'électricité = E / ηel
+```
 
-Chaque résultat est calculé sous la forme `100 - coefficient × E`, les coefficients
-étant calculés une seule fois en Python à partir des paramètres de l'installation.
+Pour la **cogénération**, les émissions sont réparties entre la chaleur et
+l'électricité en fonction des deux rendements et de la température utile `T`,
+en °C :
 
-Le paramètre nommé `heat_reference=Decimal("124")` est réservé à la substitution
-physique directe du charbon démontrée. `electricity_reference=Decimal("212")`
-est réservé aux régions ultrapériphériques. Ces situations ne sont pas déduites
-de l'installation ; le contexte doit être vérifié par l'appelant. Des comparateurs
-non prévus par la RED lèvent `ValueError`.
+```text
+Ch = T / (T + 273,15)
+D = ηel + Ch × ηh
+Émissions de la chaleur = E × Ch / D
+Émissions de l'électricité = E / D
+```
 
-Aucun résultat n'est borné artificiellement à 0 ou 100 %. Le service ne modifie
-ni le lot ni l'installation. Il ne vérifie pas les seuils minimaux de réduction
-applicables à l'installation ni les autres critères de durabilité de l'article 29.
+La température utile réelle est utilisée dans ce calcul.
+
+Les émissions obtenues sont exprimées en gCO₂eq/MJ de chaleur ou d'électricité
+produite.
+
+## 3. Comparaison à l'énergie fossile
+
+Pour chaque type d'énergie produite, la réduction est :
+
+```text
+Réduction (%) = 100 × (1 - émissions de l'énergie produite / référence fossile)
+```
+
+Les références fossiles habituelles sont de **80 gCO₂eq/MJ pour la chaleur** et
+de **183 gCO₂eq/MJ pour l'électricité**. La directive prévoit aussi une référence
+de 124 pour la substitution physique directe démontrée du charbon et de 212 pour
+l'électricité dans les régions ultrapériphériques.
+
+Par exemple, pour une production de chaleur seule, un lot émettant
+10 gCO₂eq/MJ de combustible et une installation ayant un rendement thermique
+de 80 % donnent :
+
+```text
+Émissions de la chaleur = 10 / 0,80 = 12,5 gCO₂eq/MJ
+Réduction = 100 × (1 - 12,5 / 80) = 84,375 %
+```
+
+La cogénération donne une réduction pour la chaleur et une autre pour
+l'électricité. Une réduction peut être négative si les émissions dépassent la
+référence fossile. Son calcul ne détermine pas à lui seul si l'installation
+respecte les seuils réglementaires ou les autres critères de durabilité.

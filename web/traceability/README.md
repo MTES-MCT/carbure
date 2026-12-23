@@ -45,6 +45,10 @@ Le graphe commun des changements de statut est défini par `ActionStatus.TRANSIT
 
 `inherited_fields` et `total_emissions` sont calculés à la lecture par le même parcours de parents ([`docs/parent_chain.md`](docs/parent_chain.md)).
 
+Le viewset restreint le queryset à la filière du handler et aux actions détenues par l'entité ou dont elle détient le parent. Si l'entité satisfait `handler.admin_permission`, elle voit toutes les actions de cette filière.
+
+Les lectures `GET` et `HEAD` passent ensuite par `handler.enrich_queryset(queryset, entity)`, avant les filtres et la pagination. Le hook est neutre par défaut ; biomasse solide y ajoute ses réductions GES. Il s'applique aussi aux lectures `/filters/` et `/years/`. Pour la liste, le détail et la réponse de création, `ActionViewset.enrich_actions` recharge les actions sélectionnées avec les annotations communes et rappelle le hook du handler pour les annotations métier.
+
 ## Ce que la filière personnalise
 
 Tout passe par `ActionIndustryHandler`, chargé via le query param `industry` (`handlers/registry.py`).
@@ -56,7 +60,7 @@ Tout passe par `ActionIndustryHandler`, chargé via le query param `industry` (`
 | `action_creation_serializers`                             | Serializers de création associés aux types d'action ; ceux de la filière complètent ou remplacent les valeurs par défaut |
 | `action_status_authorizations`                            | Prédicats d'attribution par couple `(type d'action, statut)` ; la filière définit l'ensemble de ses règles               |
 | `read_permission`, `write_permission`, `admin_permission` | Droits pour chaque endpoint. H2 surcharge `get_permissions` pour `create` et `status`                                    |
-| `scope_queryset`                                          | Filtre sur `industry`, puis détenteur ou parent. Si on est admin, on affiche toutes les données de la filière            |
+| `enrich_queryset`                                       | Annotations métier de lecture, après le scoping des droits et avant les filtres, le tri et la pagination               |
 | `action_creation_flow`                                    | Liens de création déclarés par la filière                                                                                |
 
 Le `POST` de création utilise `action_creation_flow` pour valider le lien de création et le statut initial demandé via `status`, puis vérifie le prédicat correspondant directement dans `action_status_authorizations` du handler ; voir [`docs/action_flows.md`](docs/action_flows.md).
