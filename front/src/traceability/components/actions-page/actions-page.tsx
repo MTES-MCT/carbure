@@ -68,7 +68,7 @@ export const ActionsPage = ({
     ...(actionTabs.activeTab?.leadingFilters ?? []),
     ...filters,
     ...(actionTabs.activeTab?.trailingFilters ?? []),
-  ].filter((filter) => filter.condition?.(entity) ?? true)
+  ].filter((filter) => !filter.hidden)
 
   const filterLabels = Object.fromEntries(
     visibleFilters.map((filter) => [filter.key, filter.label])

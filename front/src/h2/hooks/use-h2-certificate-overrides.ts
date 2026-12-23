@@ -15,8 +15,8 @@ export function useH2CertificateOverrides(): CertificatesOverrides {
     },
     filters: {
       origin_material: { label: t("Nature d'H2") },
-      sender: { condition: (entity) => !entity.isHRS },
-      recipient: { condition: (entity) => !entity.isHRS && !entity.isOperator },
+      sender: { hidden: entity.isHRS },
+      recipient: { hidden: entity.isHRS || entity.isOperator },
     },
     fields: {
       working_date: { label: t("Date de création") },

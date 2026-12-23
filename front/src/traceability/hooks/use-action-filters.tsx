@@ -5,7 +5,6 @@ import {
   applyCatalogOverrides,
   CatalogOverrides,
 } from "traceability/hooks/catalog-overrides"
-import { EntityManager } from "common/hooks/entity"
 import { ActionFilter, ActionStatus } from "traceability/types"
 import { getActionStatusLabel } from "traceability/utils/formatters"
 import { normalizeMaterialFilter } from "traceability/normalizers"
@@ -14,7 +13,7 @@ export type ActionFilterDisplay = {
   key: ActionFilter
   label: string
   normalizer?: Normalizer<string, string>
-  condition?: (entity: EntityManager) => boolean
+  hidden?: boolean
 }
 
 function useActionFilterCatalog() {
