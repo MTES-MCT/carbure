@@ -292,7 +292,7 @@ const Org = () => {
         <Route path="*" element={<Navigate replace to="../h2/stations" />} />
       )}
       {canAccessH2Admin && (
-        <Route path="*" element={<Navigate replace to="../h2/admin/lots" />} />
+        <Route path="*" element={<Navigate replace to="../h2/lots" />} />
       )}
 
       {(isAdmin || isExternal) && (

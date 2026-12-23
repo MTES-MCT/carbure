@@ -1,38 +1,28 @@
 import useEntity from "common/hooks/entity"
 import { lazy } from "react"
-import { Navigate, Outlet, Route, Routes } from "react-router"
+import { Navigate, Route, Routes } from "react-router"
 import { useH2Permissions } from "./hooks/use-h2-permissions"
 
 const StationsPage = lazy(() => import("h2/pages/stations"))
 const LotsPage = lazy(() => import("h2/pages/lots"))
 const CertificatesPage = lazy(() => import("h2/pages/certificates"))
 
-const H2AdminRoutes = () => {
-  return (
-    <Routes>
-      <Route path="admin" element={<Outlet />}>
-        <Route path="lots" element={<LotsPage />} />
-        <Route path="stations" element={<StationsPage />} />
-        <Route path="certificates/:tab?" element={<CertificatesPage />} />
-      </Route>
-      <Route path="*" element={<Navigate replace to="../admin/lots" />} />
-    </Routes>
-  )
-}
-
 export const H2Routes = () => {
   const { isHRS, is_tiruert_liable: isLiable } = useEntity()
   const { canAccessAdmin } = useH2Permissions()
 
-  if (canAccessAdmin) return <H2AdminRoutes />
-
-  if (isHRS) {
+  if (canAccessAdmin || isHRS) {
     return (
       <Routes>
         <Route path="stations" element={<StationsPage />} />
         <Route path="lots" element={<LotsPage />} />
         <Route path="certificates/:tab?" element={<CertificatesPage />} />
-        <Route path="*" element={<Navigate replace to="../stations" />} />
+        <Route
+          path="*"
+          element={
+            <Navigate replace to={canAccessAdmin ? "../lots" : "../stations"} />
+          }
+        />
       </Routes>
     )
   }

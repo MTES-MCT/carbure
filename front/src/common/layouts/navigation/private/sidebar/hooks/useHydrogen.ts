@@ -56,17 +56,10 @@ export const useHydrogen = () => {
       children: [
         {
           ...baseMenu.station,
-          path: h2Routes.ADMIN.STATIONS,
           title: t("Stations"),
         },
-        {
-          ...baseMenu.lot,
-          path: h2Routes.ADMIN.LOTS,
-        },
-        {
-          ...baseMenu.certificate,
-          path: h2Routes.ADMIN.CERTIFICATES,
-        },
+        baseMenu.lot,
+        baseMenu.certificate,
       ],
     },
   ]

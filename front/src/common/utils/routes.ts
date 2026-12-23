@@ -173,13 +173,6 @@ export const ROUTE_URLS = {
       LOT: (actionId: number) =>
         `${baseUrl}/lots?year=${year}#action/${actionId}`,
       CERTIFICATES: `${baseUrl}/certificates`,
-      ADMIN: {
-        STATIONS: `${baseUrl}/admin/stations`,
-        LOTS: `${baseUrl}/admin/lots`,
-        LOT: (actionId: number) =>
-          `${baseUrl}/admin/lots?year=${year}#action/${actionId}`,
-        CERTIFICATES: `${baseUrl}/admin/certificates`,
-      },
     }
   },
 
