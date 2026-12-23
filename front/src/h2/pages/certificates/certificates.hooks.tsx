@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import useEntity from "common/hooks/entity"
+import useEntity, { EntityManager } from "common/hooks/entity"
 import { Unit } from "common/types"
 import { useH2CertificateOverrides } from "h2/hooks/use-h2-certificate-overrides"
 import { useTransferCertificateCommand } from "h2/pages/certificates/hooks/use-transfer-certificate-command"
@@ -19,7 +19,10 @@ import { formatUnitActionDecimal } from "traceability/utils/formatters"
 export function useH2CertificatesPage() {
   const { t } = useTranslation()
   const entity = useEntity()
-  const certificates = useCertificatesPage(useH2CertificateOverrides())
+
+  const overrides = useH2CertificateOverrides()
+  const certificates = useCertificatesPage(overrides)
+
   const transferCommand = useTransferCertificateCommand()
 
   return {
@@ -27,16 +30,7 @@ export function useH2CertificatesPage() {
 
     industry: ActionIndustry.H2,
 
-    fixedQuery: entity.isHRS
-      ? {
-          type: [ActionType.VALORIZE],
-          status: [ActionStatus.CREATED],
-        }
-      : {
-          type: [ActionType.TRANSFER],
-          status: [ActionStatus.ACCEPTED],
-          side: ActionSide.recipient,
-        },
+    fixedQuery: getFixedQuery(entity),
 
     listTitle: t("Certificats d'hydrogène"),
     detailTitle: t("Certificat d'hydrogène n˚"),
@@ -53,4 +47,27 @@ export function useH2CertificatesPage() {
         }
       ),
   } satisfies CertificatesPageProps
+}
+
+function getFixedQuery(entity: EntityManager) {
+  if (entity.isHRS) {
+    return {
+      type: [ActionType.VALORIZE],
+      status: [ActionStatus.CREATED],
+      side: ActionSide.recipient,
+    }
+  } else if (entity.isOperator) {
+    return {
+      type: [ActionType.TRANSFER],
+      status: [ActionStatus.ACCEPTED],
+      side: ActionSide.recipient,
+    }
+  } else if (entity.isAdmin || entity.isExternal) {
+    return {
+      type: [ActionType.VALORIZE, ActionType.TRANSFER],
+      status: [ActionStatus.CREATED, ActionStatus.ACCEPTED],
+    }
+  } else {
+    throw new Error("Entity type not supported")
+  }
 }

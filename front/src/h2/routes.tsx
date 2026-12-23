@@ -7,7 +7,6 @@ const StationsPage = lazy(() => import("h2/pages/stations"))
 const LotsPage = lazy(() => import("h2/pages/lots"))
 const CertificatesPage = lazy(() => import("h2/pages/certificates"))
 const AdminLotsPage = lazy(() => import("h2/pages/admin/lots"))
-const AdminCertificatesPage = lazy(() => import("h2/pages/admin/certificates"))
 
 const H2AdminRoutes = () => {
   return (
@@ -15,7 +14,7 @@ const H2AdminRoutes = () => {
       <Route path="admin" element={<Outlet />}>
         <Route path="lots" element={<AdminLotsPage />} />
         <Route path="stations" element={<StationsPage />} />
-        <Route path="certificates/:tab?" element={<AdminCertificatesPage />} />
+        <Route path="certificates/:tab?" element={<CertificatesPage />} />
       </Route>
       <Route path="*" element={<Navigate replace to="../admin/lots" />} />
     </Routes>
