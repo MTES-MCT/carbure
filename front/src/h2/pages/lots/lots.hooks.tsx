@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { SiteTypeEnum } from "api-schema"
 import { Text } from "common/components/text"
 import { Unit } from "common/types"
+import { useH2Permissions } from "h2/hooks/use-h2-permissions"
 import { formatUnitActionDecimal } from "traceability/utils/formatters"
 import { useActionColumns } from "traceability/hooks/action-columns"
 import { useActionFilters } from "traceability/hooks/use-action-filters"
@@ -24,13 +25,16 @@ const H2_SITE_FIELD_OPTIONS: ActionSiteFieldOptions = {
 
 export function useH2LotsPage(): ActionsPageProps {
   const { t } = useTranslation()
-  const deleteCommand = useDeleteActionCommand()
+  const { canAccessAdmin } = useH2Permissions()
 
   const filters = useActionFilters({
     origin_material: { label: t("Nature d'H2") },
+    recipient: { hidden: !canAccessAdmin },
+    sender: { hidden: !canAccessAdmin },
   })
 
   const columns = useActionColumns({
+    holder: { hidden: !canAccessAdmin },
     site: { header: t("Station") },
     origin_material: { header: t("Nature d'H2") },
   })
@@ -41,6 +45,8 @@ export function useH2LotsPage(): ActionsPageProps {
     quantity: { label: t("Quantité consommée") },
     working_date: { label: t("Date de consommation") },
   })
+
+  const deleteCommand = useDeleteActionCommand()
 
   return {
     industry: ActionIndustry.H2,
@@ -53,6 +59,8 @@ export function useH2LotsPage(): ActionsPageProps {
     filters: [
       filters.year,
       filters.status,
+      filters.sender,
+      filters.recipient,
       filters.origin_material,
       filters.period,
       filters.site,
@@ -61,6 +69,7 @@ export function useH2LotsPage(): ActionsPageProps {
 
     columns: [
       columns.status,
+      columns.holder,
       columns.period,
       columns.pos_id,
       columns.site,

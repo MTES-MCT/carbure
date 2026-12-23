@@ -6,13 +6,12 @@ import { useH2Permissions } from "./hooks/use-h2-permissions"
 const StationsPage = lazy(() => import("h2/pages/stations"))
 const LotsPage = lazy(() => import("h2/pages/lots"))
 const CertificatesPage = lazy(() => import("h2/pages/certificates"))
-const AdminLotsPage = lazy(() => import("h2/pages/admin/lots"))
 
 const H2AdminRoutes = () => {
   return (
     <Routes>
       <Route path="admin" element={<Outlet />}>
-        <Route path="lots" element={<AdminLotsPage />} />
+        <Route path="lots" element={<LotsPage />} />
         <Route path="stations" element={<StationsPage />} />
         <Route path="certificates/:tab?" element={<CertificatesPage />} />
       </Route>
