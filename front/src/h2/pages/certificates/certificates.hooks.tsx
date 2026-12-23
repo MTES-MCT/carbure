@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import useEntity, { EntityManager } from "common/hooks/entity"
 import { Unit } from "common/types"
-import { useH2CertificateOverrides } from "h2/hooks/use-h2-certificate-overrides"
+import { useH2CertificateOverrides } from "h2/pages/certificates/hooks/use-h2-certificate-overrides"
 import { useTransferCertificateCommand } from "h2/pages/certificates/hooks/use-transfer-certificate-command"
 import {
   CertificatesPageProps,
