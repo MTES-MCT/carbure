@@ -62,7 +62,7 @@ export const ActionsPage = ({
     ...columns,
     ...(actionTabs.activeTab?.trailingColumns ?? []),
     ...(commandColumn ? [commandColumn] : []),
-  ].filter((column) => column.condition?.(entity) ?? true)
+  ].filter((column) => !column.hidden)
 
   const visibleFilters = [
     ...(actionTabs.activeTab?.leadingFilters ?? []),

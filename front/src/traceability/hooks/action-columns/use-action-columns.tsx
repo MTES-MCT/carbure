@@ -5,7 +5,6 @@ import {
   applyCatalogOverrides,
   CatalogOverrides,
 } from "traceability/hooks/catalog-overrides"
-import { EntityManager } from "common/hooks/entity"
 import { formatDate, formatUnitOnly } from "common/utils/formatters"
 import { ActionStatusBadge } from "traceability/components/action-status-badge"
 import { Action } from "traceability/types"
@@ -16,9 +15,7 @@ import {
 } from "traceability/utils/formatters"
 import i18next from "i18next"
 
-export type ActionColumn = Column<Action> & {
-  condition?: (entity: EntityManager) => boolean
-}
+export type ActionColumn = Column<Action>
 
 function renderHolder(holder: Action["holder"] | null | undefined) {
   return <Cell text={holder?.name ?? "-"} sub={holder?.entity_type} />
