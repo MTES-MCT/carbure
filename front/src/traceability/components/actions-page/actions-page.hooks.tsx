@@ -16,7 +16,9 @@ export function useColumnCommands(
     cell: (action) => (
       <ActionCommandButtons
         action={action}
-        commands={commands}
+        commands={commands.filter(
+          (command) => command.condition?.(action) ?? true
+        )}
         variant="icon"
       />
     ),

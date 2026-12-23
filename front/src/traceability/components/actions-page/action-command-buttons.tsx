@@ -13,30 +13,28 @@ export function ActionCommandButtons({
 }) {
   return (
     <>
-      {commands
-        .filter((command) => command.condition?.(action) ?? true)
-        .map((command) => {
-          const buttonProps = {
-            captive: true,
-            priority: "secondary" as const,
-            customPriority: command.customPriority,
-            iconId: command.icon ?? "fr-icon-arrow-right-line",
-            onClick: () => command.onAction(action),
-          }
+      {commands.map((command) => {
+        const buttonProps = {
+          captive: true,
+          priority: "secondary" as const,
+          customPriority: command.customPriority,
+          iconId: command.icon ?? "fr-icon-arrow-right-line",
+          onClick: () => command.onAction(action),
+        }
 
-          return variant === "icon" ? (
-            <Button
-              key={command.key}
-              {...buttonProps}
-              size="small"
-              title={command.label}
-            />
-          ) : (
-            <Button key={command.key} {...buttonProps}>
-              {command.label}
-            </Button>
-          )
-        })}
+        return variant === "icon" ? (
+          <Button
+            key={command.key}
+            {...buttonProps}
+            size="small"
+            title={command.label}
+          />
+        ) : (
+          <Button key={command.key} {...buttonProps}>
+            {command.label}
+          </Button>
+        )
+      })}
     </>
   )
 }

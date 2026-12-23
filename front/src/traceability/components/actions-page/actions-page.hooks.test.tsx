@@ -1,5 +1,11 @@
-import { render, renderHook, screen, fireEvent } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import {
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  fireEvent,
+} from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { Action } from "traceability/types"
 import { ActionCommandButtons } from "./action-command-buttons"
 import { useColumnCommands } from "./actions-page.hooks"
@@ -10,6 +16,8 @@ vi.mock("react-i18next", async (importOriginal) => ({
 }))
 
 const action = { id: 12 } as Action
+
+afterEach(cleanup)
 
 describe("action commands", () => {
   it("omits the column when there are no commands", () => {
@@ -36,18 +44,17 @@ describe("action commands", () => {
     const onAction = vi.fn()
     const entity = { id: 1 }
     const condition = vi.fn((item: Action) => item.id === 12 && entity.id === 1)
-    render(
-      <ActionCommandButtons
-        action={action}
-        commands={[
-          { key: "visible", label: "Visible", condition, onAction },
-          { key: "hidden", label: "Hidden", condition: () => false, onAction },
-        ]}
-      />
+    const { result } = renderHook(() =>
+      useColumnCommands([
+        { key: "visible", label: "Visible", condition, onAction },
+        { key: "hidden", label: "Hidden", condition: () => false, onAction },
+      ])
     )
-    expect(screen.queryByText("Hidden")).toBeNull()
-    fireEvent.click(screen.getByText("Visible"))
+    render(<>{result.current?.cell(action)}</>)
+    expect(screen.queryByRole("button", { name: "Hidden" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Visible" }))
     expect(condition).toHaveBeenCalledWith(action)
+    expect(condition).toHaveBeenCalledTimes(1)
     expect(onAction).toHaveBeenCalledWith(action)
   })
 })
