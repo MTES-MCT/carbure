@@ -118,6 +118,12 @@ La dashboard à cette adresse liste toutes les requêtes envoyées au serveur, e
 
 Pour plus d'information sur `silk`, une documentation est disponible à l'adresse <https://github.com/jazzband/django-silk>
 
+# Audit de sécurité
+
+Lancer `make security-audit` pour analyser le dépôt avec la même version de Trivy et les mêmes options que le job GitLab CI `security-audit` : vulnérabilités HIGH et CRITICAL disposant d'un correctif, avec un code de sortie de 1 si des vulnérabilités sont détectées.
+
+Le conteneur utilise le profil Compose `security` et se lance uniquement à la demande. Le cache Trivy est conservé dans un volume Docker entre les exécutions.
+
 # Lancer les tests backend
 
 Pour lancer tous les tests : `docker compose run --rm carbure-test`
