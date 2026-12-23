@@ -88,7 +88,7 @@ class SolidBiomassActionExcelImportSerializer(ActionExcelImportSerializer):
 
     class Meta(ActionExcelImportSerializer.Meta):
         template_title = "Lots de biomasse solide"
-        initial_status = ActionStatus.CREATED
+        initial_status = ActionStatus.PENDING
         fields = [
             "material",
             "quantity",

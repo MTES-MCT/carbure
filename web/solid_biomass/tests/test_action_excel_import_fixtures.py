@@ -95,7 +95,7 @@ class SolidBiomassActionExcelImportFixtureTest(APITestCase):
             material, quantity, year, country, minimum, maximum, emissions = values
             with self.subTest(row=row):
                 self.assertEqual(action.type, Action.CONSUME)
-                self.assertEqual(action.status, ActionStatus.CREATED)
+                self.assertEqual(action.status, ActionStatus.PENDING)
                 self.assertEqual(action.industry, Industry.SOLID_BIOMASS)
                 self.assertEqual(action.holder, self.entity)
                 self.assertEqual(action.material, material)

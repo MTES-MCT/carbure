@@ -317,7 +317,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
         for action in Action.objects.all():
             self.assertEqual(action.industry, Industry.SOLID_BIOMASS)
             self.assertEqual(action.type, Action.CONSUME)
-            self.assertEqual(action.status, ActionStatus.CREATED)
+            self.assertEqual(action.status, ActionStatus.PENDING)
             self.assertEqual(action.holder, self.entity)
             self.assertEqual(action.quantity, Decimal("12345.678"))
             self.assertEqual(action.working_date, date(2026, 12, 31))
