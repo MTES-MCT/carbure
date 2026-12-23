@@ -35,7 +35,6 @@ MISSING_VOLUME = "MISSING_VOLUME"
 UNKNOWN_UNIT = "UNKNOWN_UNIT"
 VOLUME_FORMAT_INCORRECT = "VOLUME_FORMAT_INCORRECT"
 WRONG_FLOAT_FORMAT = "WRONG_FLOAT_FORMAT"
-UNKNOWN_DELIVERY_SITE = "UNKNOWN_DELIVERY_SITE"
 UNKNOWN_DELIVERY_COUNTRY = "UNKNOWN_DELIVERY_COUNTRY"
 UNKNOWN_CLIENT = "UNKNOWN_CLIENT"
 
@@ -505,27 +504,18 @@ def fill_usage_data(lot, data):
 
 
 def fill_delivery_data(lot, data, entity, prefetched_data):
-    errors = []
     lot.transport_document_type = data.get("transport_document_type", None)
     if lot.transport_document_type is None:
         lot.transport_document_type = CarbureLot.DAE
     lot.transport_document_reference = data.get("transport_document_reference", None)
 
+    # Sanity checks determine whether a registered depot is required for this delivery.
     dest = data.get("carbure_delivery_site_depot_id", None)
     if dest in prefetched_data["depots"]:
         lot.carbure_delivery_site = prefetched_data["depots"][dest]
         lot.delivery_site_country = lot.carbure_delivery_site.country
     else:
         lot.carbure_delivery_site = None
-        errors.append(
-            GenericError(
-                lot=lot,
-                field="carbure_delivery_site_depot_id",
-                error=UNKNOWN_DELIVERY_SITE,
-                display_to_creator=True,
-                is_blocking=True,
-            )
-        )
     if not lot.carbure_delivery_site:
         lot.unknown_delivery_site = data.get("unknown_delivery_site", None)
         delivery_country_code = data.get("delivery_site_country_code", None)
@@ -538,7 +528,7 @@ def fill_delivery_data(lot, data, entity, prefetched_data):
     if entity.entity_type == Entity.POWER_OR_HEAT_PRODUCER:
         lot.delivery_type = CarbureLot.CONSUMPTION
 
-    return errors
+    return []
 
 
 def fill_dispatch_data(lot, data, prefetched_data):
