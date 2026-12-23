@@ -34,7 +34,6 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
     listTitle: t("Lots"),
     detailTitle: t("Lot de biomasse solide n˚"),
     fixedQuery: SOLID_BIOMASS_LOT_QUERY,
-    tabs: [{ key: "available", label: t("Disponibles") }],
     excelImport: {
       buttonLabel: t("Importer des lots"),
       description: t(
