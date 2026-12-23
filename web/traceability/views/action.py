@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils.decorators import decorator_from_middleware, method_decorator
 from django.utils.translation import gettext_lazy as _
@@ -29,6 +29,8 @@ from traceability.serializers.action_status import (
 from traceability.serializers.creation import ActionCreateRequestSerializer
 from traceability.serializers.creation.authorization import ActionAuthorizationSerializer
 from traceability.services.delete import delete_action
+from traceability.services.inherited_fields import attach_inherited_fields
+from traceability.services.parent_chain import annotate_parent_chain
 from traceability.views.mixins import ExcelImportActionMixin, ExcelTemplateActionMixin, YearsActionMixin
 
 
@@ -88,15 +90,39 @@ class ActionViewset(
         return handler.get_permissions(self.action)
 
     def get_queryset(self):
-        queryset = self.request.handler.scope_queryset(self.request, self.queryset)
+        queryset = self.scope_queryset(self.queryset)
+        if self.request.method in ("GET", "HEAD"):
+            queryset = self.request.handler.enrich_queryset(queryset, self.request.entity)
         if self.action == "status":
             return queryset.select_for_update()
         return queryset
 
+    def scope_queryset(self, queryset):
+        queryset = queryset.filter(industry=self.request.handler.industry)
+        permission = self.request.handler.admin_permission
+        if permission is not None and permission().has_permission(self.request, self):
+            return queryset
+        return queryset.filter(Q(holder=self.request.entity) | Q(parent__holder=self.request.entity))
+
+    def enrich_actions(self, actions: list[Action]) -> list[Action]:
+        """Reload selected actions with common and industry annotations.
+
+        Run the parent walk after pagination: MySQL rejects LIMIT inside it.
+        Only the supplied ids are reloaded, in the same order.
+        """
+        if not actions:
+            return actions
+
+        ids = [action.pk for action in actions]
+        queryset = self.request.handler.enrich_queryset(self.queryset.filter(pk__in=ids), self.request.entity)
+        annotated = {action.pk: action for action in annotate_parent_chain(queryset)}
+        ordered = [annotated[pk] for pk in ids]
+        return attach_inherited_fields(ordered)
+
     def get_object(self):
         action = super().get_object()
         if self.action == "retrieve":
-            return Action.annotate_actions([action])[0]
+            return self.enrich_actions([action])[0]
         return action
 
     def paginate_queryset(self, queryset):
@@ -105,7 +131,7 @@ class ActionViewset(
             return page
 
         # origin_material has already reduced this queryset to the matching ids.
-        return Action.annotate_actions(page)
+        return self.enrich_actions(page)
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -150,7 +176,7 @@ class ActionViewset(
                 action = serializer.save()
                 ActionStatus.objects.create(action=action, status=serializer.validated_data["status"])
 
-        action = Action.annotate_actions([action])[0]
+        action = self.enrich_actions([action])[0]
 
         return Response(ActionSerializer(action, context=context).data, status=status.HTTP_201_CREATED)
 

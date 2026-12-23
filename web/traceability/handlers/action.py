@@ -1,7 +1,5 @@
 from collections.abc import Callable
 
-from django.db.models import Q
-
 import traceability.handlers.lookups as default_lookups
 from core.models import Entity
 from core.permissions import HasEntityReadRights, HasEntityWriteRights
@@ -58,14 +56,6 @@ class ActionIndustryHandler:
         return [permission()]
 
     @classmethod
-    def scope_queryset(cls, request, queryset):
-        queryset = queryset.filter(industry=cls.industry)
-        if cls._is_industry_admin(request):
-            return queryset
-        return queryset.filter(Q(holder=request.entity) | Q(parent__holder=request.entity))
-
-    @classmethod
-    def _is_industry_admin(cls, request):
-        if cls.admin_permission is None:
-            return False
-        return cls.admin_permission().has_permission(request, None)
+    def enrich_queryset(cls, queryset, _entity: Entity):
+        """Prepare the industry queryset for filtering, ordering and serialization."""
+        return queryset
