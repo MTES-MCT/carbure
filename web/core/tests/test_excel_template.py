@@ -2,12 +2,15 @@ import os
 
 from django.test import SimpleTestCase
 from openpyxl import load_workbook
+from rest_framework import serializers
 
 from core.excel_template import (
     DATA_START_ROW,
     DATA_START_ROW_WITH_COMMENTS,
     HEADER_ROW,
     LAST_DATA_ROW,
+    build_serialized_sheet,
+    build_template_columns,
     create_import_template,
     to_snake_case,
 )
@@ -76,6 +79,12 @@ class ImportExportTemplateTests(SimpleTestCase):
 
         self.assertEqual([cell.value for cell in main_sheet[HEADER_ROW]], ["Name", "Status"])
         self.assertEqual([cell.value for cell in main_sheet[DATA_START_ROW]], ["obligatoire", None])
+        self.assertEqual(main_sheet.row_dimensions[HEADER_ROW].height, 30)
+        self.assertEqual(main_sheet.row_dimensions[DATA_START_ROW].height, 60)
+        for row in (HEADER_ROW, DATA_START_ROW):
+            self.assertTrue(main_sheet.cell(row, 1).alignment.wrap_text)
+        self.assertTrue(main_sheet.column_dimensions["A"].alignment.wrap_text)
+        self.assertTrue(main_sheet[f"B{DATA_START_ROW_WITH_COMMENTS}"].alignment.wrap_text)
 
         validations = main_sheet.data_validations.dataValidation
         self.assertEqual(len(validations), 1)
@@ -88,6 +97,32 @@ class ImportExportTemplateTests(SimpleTestCase):
 
         main_sheet = workbook["Only Name"]
         self.assertEqual(len(main_sheet.data_validations.dataValidation), 0)
+
+    def test_serializer_column_widths_apply_to_import_and_data_sheets(self):
+        class RowSerializer(serializers.Serializer):
+            name = serializers.CharField(style={"width": 20})
+            status = serializers.CharField()
+
+        serializer = RowSerializer([{"name": "Example", "status": "Active"}], many=True)
+        columns = build_template_columns(serializer.child.fields)
+        reference = build_serialized_sheet("Data", serializer)
+        file_handle = create_import_template("Import", columns, reference_sheets=[reference])
+        self.addCleanup(self._cleanup_template, file_handle.name)
+        file_handle.close()
+        workbook = load_workbook(file_handle.name)
+        self.addCleanup(workbook.close)
+
+        for sheet_name in ("Import", "Data"):
+            with self.subTest(sheet=sheet_name):
+                dimensions = workbook[sheet_name].column_dimensions
+                # XlsxWriter adds Excel's column-width padding to the stored value.
+                self.assertAlmostEqual(dimensions["A"].width, 20.7109375)
+                self.assertAlmostEqual(dimensions["B"].width, 35.7109375)
+
+        self.assertEqual(workbook["Data"].row_dimensions[1].height, 30)
+        self.assertIsNone(workbook["Data"].row_dimensions[2].height)
+        self.assertTrue(workbook["Data"]["A1"].alignment.wrap_text)
+        self.assertTrue(workbook["Data"]["A2"].alignment.wrap_text)
 
     def test_create_import_template_uses_snake_case_filename(self):
         file_handle = create_import_template("My Fancy-Title!", columns=[])

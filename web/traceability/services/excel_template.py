@@ -26,4 +26,4 @@ def generate_template(fields, title, reference_sheets=(), context=None):
     for serializer_class in reference_sheets:
         serializer = serializer_class(serializer_class.Meta.source.all(), many=True, context=context)
         sheets.append(build_serialized_sheet(serializer_class.Meta.sheet_title, serializer))
-    return create_import_template(title, columns, indent=1, data_row_height=18, valign="vcenter", reference_sheets=sheets)
+    return create_import_template(title, columns, indent=1, valign="vcenter", reference_sheets=sheets)

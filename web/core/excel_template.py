@@ -16,6 +16,7 @@ class TemplateColumns(TypedDict):
     options: NotRequired[list]
     comment: NotRequired[str]
     background: NotRequired[str]
+    width: NotRequired[float]
 
 
 class ExcelSheet(TypedDict):
@@ -37,6 +38,7 @@ def build_template_columns(fields):
                 "header": header,
                 "comment": force_str(field.help_text or ""),
                 "background": field.style.get("background"),
+                "width": field.style.get("width", 35),
             }
         )
     return columns
@@ -75,32 +77,30 @@ def _formats_for_column(workbook, background=None, indent=0, valign=None):
         "comment": _cell_format(
             workbook, background, italic=True, font_color="#000000", text_wrap=True, indent=indent, **alignment
         ),
-        "column": _cell_format(workbook, background, indent=indent, **alignment),
+        "column": _cell_format(workbook, background, text_wrap=True, indent=indent, **alignment),
     }
 
 
-def prepare_sheet(workbook, sheet, columns, indent=0, data_row_height=15, valign=None):
-    sheet.set_default_row(data_row_height)
+def prepare_sheet(workbook, sheet, columns, indent=0, valign=None):
     first_data_row = get_data_start_row(columns)
     has_comments = first_data_row == DATA_START_ROW_WITH_COMMENTS
     sheet.set_row(HEADER_ROW - 1, 30)
     if has_comments:
         sheet.set_row(DATA_START_ROW - 1, 60)
-
     formats = []
     for col, spec in enumerate(columns):
         column_formats = _formats_for_column(workbook, spec.get("background"), indent=indent, valign=valign)
         sheet.write(HEADER_ROW - 1, col, spec["header"], column_formats["header"])
-        sheet.set_column(col, col, 35, column_formats["column"])
+        sheet.set_column(col, col, spec.get("width", 35), column_formats["column"])
         if has_comments:
             sheet.write(DATA_START_ROW - 1, col, spec.get("comment", ""), column_formats["comment"])
         formats.append(column_formats)
     return first_data_row, formats
 
 
-def write_data_sheet(workbook, definition: ExcelSheet, indent=0, data_row_height=15, valign=None):
+def write_data_sheet(workbook, definition: ExcelSheet, indent=0, valign=None):
     sheet = workbook.add_worksheet(definition["title"])
-    data_row, formats = prepare_sheet(workbook, sheet, definition["columns"], indent, data_row_height, valign)
+    data_row, formats = prepare_sheet(workbook, sheet, definition["columns"], indent, valign)
     for row_index, row in enumerate(definition["rows"], start=data_row - 1):
         for col, value in enumerate(row):
             cell_format = formats[col]["column"]
@@ -142,7 +142,6 @@ def create_import_template(
     title: str,
     columns: list[TemplateColumns],
     indent: int = 0,
-    data_row_height: int = 15,
     valign: str | None = None,
     reference_sheets: list[ExcelSheet] | None = None,
 ):
@@ -153,12 +152,12 @@ def create_import_template(
     reference_sheet.hide()
     reference_sheet.protect()
 
-    first_data_row, formats = prepare_sheet(workbook, main_sheet, columns, indent, data_row_height, valign)
+    first_data_row, formats = prepare_sheet(workbook, main_sheet, columns, indent, valign)
     for col, spec in enumerate(columns):
         _add_dropdown(main_sheet, reference_sheet, col, spec, first_data_row, formats[col]["column"])
 
     for reference in reference_sheets or []:
-        write_data_sheet(workbook, reference, indent, data_row_height, valign)
+        write_data_sheet(workbook, reference, indent, valign)
 
     workbook.close()
     return open(path, "rb")
