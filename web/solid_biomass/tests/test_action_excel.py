@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 
 from core.models import Entity, Pays, StoredFile
 from core.tests_utils import setup_current_user
+from feedstocks.models.classification import Classification
 from solid_biomass.handlers import lookups
 from solid_biomass.handlers.action import SolidBiomassActionHandler
 from solid_biomass.serializers.action_excel_import import SolidBiomassActionExcelImportSerializer
@@ -248,6 +249,10 @@ class SolidBiomassActionExcelViewTest(TestCase):
         )
 
     def test_download_has_the_requested_headers_hints_and_dropdowns(self):
+        self.material.classification = Classification.objects.create(category="Biomasse forestière")
+        self.material.description = "Bois forestier"
+        self.material.is_waste_or_residue = True
+        self.material.save()
         MaterialFactory(name="Hydrogène", tags=[(Tag.INDUSTRY, Industry.H2)])
         MaterialFactory(name="Bois inactif", is_active=False, tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
         response = self.client.get(reverse("traceability-action-download-import-template"), self.query)
@@ -304,6 +309,19 @@ class SolidBiomassActionExcelViewTest(TestCase):
         )
         self.assertTrue(any("E3" in validation for validation in sheet.data_validations.dataValidation))
         self.assertEqual([references["F2"].value, references["F3"].value], ["Oui", "Non"])
+
+        fuels = workbook["Combustibles"]
+        self.assertEqual(fuels.sheet_state, "visible")
+        self.assertEqual(
+            [cell.value for cell in fuels[1]],
+            ["Nom", "Catégorie", "Description", "Référentiel RED", "Déchet ou résidu"],
+        )
+        self.assertEqual(
+            list(fuels.values)[1:],
+            [(self.material.name, "Biomasse forestière", "Bois forestier", self.red_material.code, True)],
+        )
+        self.assertEqual(fuels["A1"].alignment.indent, sheet["A1"].alignment.indent)
+        self.assertEqual(fuels["A1"].font.bold, sheet["A1"].font.bold)
 
     def test_import_stores_consumptions_in_kilograms_without_pos_ids(self):
         for _ in range(2):

@@ -16,6 +16,9 @@ class MaterialReferenceSerializer(serializers.ModelSerializer[Material]):
         model = Material
         sheet_title = "Combustibles"
         fields = ["name", "category", "description", "red_material", "is_waste_or_residue"]
-        source = Material.objects.filter(T(Tag.INDUSTRY, Industry.SOLID_BIOMASS), is_active=True).select_related(
-            "classification", "red_material"
+
+        source = (
+            Material.objects.filter(T(Tag.INDUSTRY, Industry.SOLID_BIOMASS), is_active=True)
+            .select_related("classification", "red_material")
+            .order_by("name")
         )
