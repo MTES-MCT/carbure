@@ -17883,6 +17883,8 @@ components:
         - KZR_INIG
         - CERTIFHY
         - BONSUCRO
+        - SURE
+        - PEFC
       type: string
       description: |-
         * `SYSTEME_NATIONAL` - SYSTEME_NATIONAL
@@ -17892,6 +17894,8 @@ components:
         * `KZR_INIG` - KZR_INIG
         * `CERTIFHY` - CERTIFHY
         * `BONSUCRO` - BONSUCRO
+        * `SURE` - SURE
+        * `PEFC` - PEFC
     ChangePasswordError:
       type: object
       properties:

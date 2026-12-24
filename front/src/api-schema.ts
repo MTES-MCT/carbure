@@ -5125,6 +5125,8 @@ export interface components {
          *     * `KZR_INIG` - KZR_INIG
          *     * `CERTIFHY` - CERTIFHY
          *     * `BONSUCRO` - BONSUCRO
+         *     * `SURE` - SURE
+         *     * `PEFC` - PEFC
          * @enum {string}
          */
         CertificateTypeEnum: CertificateTypeEnum;
@@ -17671,7 +17673,9 @@ export enum CertificateTypeEnum {
     Value2BS = "2BS",
     KZR_INIG = "KZR_INIG",
     CERTIFHY = "CERTIFHY",
-    BONSUCRO = "BONSUCRO"
+    BONSUCRO = "BONSUCRO",
+    SURE = "SURE",
+    PEFC = "PEFC"
 }
 export enum CollectionTypeEnum {
     PRIVATE = "PRIVATE",

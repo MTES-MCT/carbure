@@ -22,6 +22,8 @@ class GenericCertificate(models.Model):
     KZR_INIG = "KZR_INIG"
     CERTIFHY = "CERTIFHY"
     BONSUCRO = "BONSUCRO"
+    SURE = "SURE"
+    PEFC = "PEFC"
     CERTIFICATE_TYPES = (
         (SYSTEME_NATIONAL, SYSTEME_NATIONAL),
         (ISCC, ISCC),
@@ -30,6 +32,8 @@ class GenericCertificate(models.Model):
         (KZR_INIG, KZR_INIG),
         (CERTIFHY, CERTIFHY),
         (BONSUCRO, BONSUCRO),
+        (SURE, SURE),
+        (PEFC, PEFC),
     )
 
     certificate_id = models.CharField(max_length=96, blank=False, null=False)
