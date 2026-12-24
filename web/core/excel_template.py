@@ -9,6 +9,7 @@ from xlsxwriter.utility import xl_col_to_name
 HEADER_ROW = 1
 DATA_START_ROW = 2
 DATA_START_ROW_WITH_COMMENTS = 3
+FONT_SIZE = 14
 
 
 class TemplateColumns(TypedDict):
@@ -65,6 +66,7 @@ def get_data_start_row(columns: list[TemplateColumns]) -> int:
 def _cell_format(workbook, background=None, **props):
     props.setdefault("border", 1)
     props.setdefault("border_color", "#B4B4B4")
+    props.setdefault("font_size", FONT_SIZE)
     if background:
         props["bg_color"] = background
     return workbook.add_format(props)
@@ -149,6 +151,7 @@ def create_import_template(
 ):
     path = f"/tmp/{to_snake_case(title)}_import_template_{uuid4()}.xlsx"
     workbook = xlsxwriter.Workbook(path)
+    workbook.formats[0].set_font_size(FONT_SIZE)
     main_sheet = workbook.add_worksheet(title)
     reference_sheet = workbook.add_worksheet("References")
     reference_sheet.hide()
