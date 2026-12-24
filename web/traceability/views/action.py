@@ -5,7 +5,7 @@ from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils.decorators import decorator_from_middleware, method_decorator
 from django.utils.translation import gettext_lazy as _
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -16,11 +16,11 @@ from rest_framework.viewsets import GenericViewSet
 from core.filters import FiltersActionFactory
 from core.pagination import MetadataPageNumberPagination
 from traceability.exceptions import ActionNotDeletableError
-from traceability.filters import ActionFilter
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.middlewares import ActionHandlerMiddleware
 from traceability.models import Action, ActionStatus
-from traceability.serializers.action import ActionQuerySerializer, ActionSerializer
+from traceability.schema import ActionSchemaFilter, ActionSchemaSerializer
+from traceability.serializers.action import ActionQuerySerializer
 from traceability.serializers.action_status import (
     ActionStatusAuthorizationSerializer,
     BulkActionStatusResponseSerializer,
@@ -67,6 +67,10 @@ class ActionPagination(MetadataPageNumberPagination):
         ActionQuerySerializer,
     ]
 )
+@extend_schema_view(
+    list=extend_schema(responses=ActionSchemaSerializer),
+    retrieve=extend_schema(responses=ActionSchemaSerializer),
+)
 @method_decorator(decorator_from_middleware(ActionHandlerMiddleware), name="dispatch")
 class ActionViewset(
     YearsActionMixin,
@@ -79,8 +83,8 @@ class ActionViewset(
     GenericViewSet,
 ):
     queryset = Action.objects.all()
-    serializer_class = ActionSerializer
-    filterset_class = ActionFilter
+    serializer_class = ActionSchemaSerializer
+    filterset_class = ActionSchemaFilter
     pagination_class = ActionPagination
     search_fields = ["holder__name", "material__name", "carbure_id", "pos_id"]
 
@@ -92,9 +96,15 @@ class ActionViewset(
         return self.get_handler().get_permissions(self.action)
 
     def get_serializer_class(self):
+        # special handling for when generating types
+        if getattr(self, "swagger_fake_view", False):
+            return self.serializer_class
         return self.get_handler().get_serializer_class()
 
     def get_filterset_class(self):
+        # special handling for when generating types
+        if getattr(self, "swagger_fake_view", False):
+            return self.filterset_class
         return self.get_handler().get_filterset_class()
 
     def get_queryset(self):
@@ -149,7 +159,6 @@ class ActionViewset(
 
     @extend_schema(
         request=ActionCreateRequestSerializer,
-        responses={201: ActionSerializer, 400: None, 403: None},
         description="Create an action.",
     )
     def create(self, request, *args, **kwargs):
