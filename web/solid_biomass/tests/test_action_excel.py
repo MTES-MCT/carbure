@@ -67,7 +67,7 @@ class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
             "quantity": "12.345678",
             "delivery_year": 2026,
             "supply_country": self.country.name,
-            "shipping_distance": "1-500",
+            "shipping_distance": "1 - 500 km",
             "use_default_emissions": "Non",
             **dict.fromkeys(EMISSION_FIELDS, 0),
         }
@@ -126,10 +126,10 @@ class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
 
     def test_selected_range_unpacks_both_bounds_and_selects_default_emissions(self):
         for minimum, maximum, choice in (
-            (1, 500, "1-500"),
-            (500, 2500, "500-2500"),
-            (2500, 10000, "2500-10000"),
-            (10000, None, "10000+"),
+            (1, 500, "1 - 500 km"),
+            (500, 2500, "500 - 2500 km"),
+            (2500, 10000, "2500 - 10000 km"),
+            (10000, None, "> 10000 km"),
         ):
             with self.subTest(choice=choice):
                 self.default.distance_min = minimum
@@ -230,7 +230,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
             "quantity": Decimal("12.345678"),
             "delivery_year": 2026,
             "supply_country": "France",
-            "shipping_distance": "1-500",
+            "shipping_distance": "1 - 500 km",
             "use_default_emissions": "Non",
             **dict.fromkeys(EMISSION_FIELDS, 0),
             "etd": Decimal("15.339"),
@@ -306,7 +306,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
         self.assertIn("France", [cell.value for cell in references["D"]])
         self.assertEqual(
             [references[f"E{row}"].value for row in range(2, 6)],
-            ["1-500", "500-2500", "2500-10000", "10000+"],
+            ["1 - 500 km", "500 - 2500 km", "2500 - 10000 km", "> 10000 km"],
         )
         self.assertTrue(any("E3" in validation for validation in sheet.data_validations.dataValidation))
         self.assertEqual([references["F2"].value, references["F3"].value], ["Oui", "Non"])
@@ -351,7 +351,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
 
     def test_download_includes_ghg_default_reference_values(self):
         other_red_material = RedMaterial.objects.create(code="Autre combustible RED")
-        open_range = MaterialGhgDefault.objects.create(
+        MaterialGhgDefault.objects.create(
             red_material=other_red_material,
             distance_min=10000,
             distance_max=None,
@@ -370,22 +370,21 @@ class SolidBiomassActionExcelViewTest(TestCase):
             [
                 "Combustible",
                 "Distance de transport",
-                "clé",
                 "eec (gCO₂eq/MJ)",
                 "ep (gCO₂eq/MJ)",
                 "etd (gCO₂eq/MJ)",
-                "eu Émissions hors CO₂ (gCO₂eq/MJ)",
+                "eu, hors CO₂ (gCO₂eq/MJ)",
                 "Total (gCO₂eq/MJ)",
             ],
         )
         self.assertEqual(
             list(sheet.values)[1:],
             [
-                (other_red_material.code, "10000+", open_range.pk, 1.1, 0.4, 3.6, 0.5, 5.6),
-                (self.red_material.code, "1-500", self.default.pk, 1.1, 0.4, 3.6, 0.5, 5.6),
+                (other_red_material.code, "> 10000 km", 1.1, 0.4, 3.6, 0.5, 5.6),
+                (self.red_material.code, "1 - 500 km", 1.1, 0.4, 3.6, 0.5, 5.6),
             ],
         )
-        self.assertEqual(sheet["D2"].data_type, "n")
+        self.assertEqual(sheet["C2"].data_type, "n")
 
     def test_import_stores_consumptions_in_kilograms_without_pos_ids(self):
         for _ in range(2):
@@ -478,7 +477,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
         self.default.save()
 
         response = self.post_import(
-            shipping_distance="10000+", use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS)
+            shipping_distance="> 10000 km", use_default_emissions="Oui", **dict.fromkeys(EMISSION_FIELDS)
         )
 
         self.assertEqual(response.status_code, 201, response.content)

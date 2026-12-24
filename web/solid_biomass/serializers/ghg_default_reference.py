@@ -2,6 +2,7 @@ from functools import partial
 
 from rest_framework import serializers
 
+from traceability.formatters import format_shipping_distance
 from traceability.models import MaterialGhgDefault
 
 EmissionField = partial(
@@ -29,8 +30,4 @@ class GhgDefaultReferenceSerializer(serializers.ModelSerializer[MaterialGhgDefau
         source = MaterialGhgDefault.objects.select_related("red_material").order_by("red_material__code", "distance_min")
 
     def get_distance(self, obj):
-        if obj.distance_max is None:
-            return f"> {obj.distance_min} km"
-        if obj.distance_min == obj.distance_max:
-            return f"{obj.distance_min} km"
-        return f"{obj.distance_min} - {obj.distance_max} km"
+        return format_shipping_distance(obj.distance_min, obj.distance_max)

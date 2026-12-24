@@ -105,13 +105,11 @@ class TruncatingDecimalFieldTest(SimpleTestCase):
 class ShippingDistanceRangeFieldTests(SimpleTestCase):
     def test_configured_ranges_define_choices_and_bounds(self):
         field = ShippingDistanceRangeField(allowed_ranges=[(0, 0), (3, 30), (100, None)])
-        self.assertEqual(list(field.choices), ["0", "3-30", "100+"])
+        self.assertEqual(list(field.choices), ["0 km", "3 - 30 km", "> 100 km"])
         for value, expected in (
-            ("0", (0, 0)),
-            (0, (0, 0)),
-            (0.0, (0, 0)),
-            ("3-30", (3, 30)),
-            ("100+", (100, None)),
+            ("0 km", (0, 0)),
+            ("3 - 30 km", (3, 30)),
+            ("> 100 km", (100, None)),
         ):
             with self.subTest(value=value):
                 self.assertEqual(
@@ -130,6 +128,6 @@ class ShippingDistanceRangeFieldTests(SimpleTestCase):
         class DistanceSerializer(serializers.Serializer):
             distance = ShippingDistanceRangeField(allowed_ranges=[(1, 500)], source="*")
 
-        serializer = DistanceSerializer(data={"distance": "1-500"})
+        serializer = DistanceSerializer(data={"distance": "1 - 500 km"})
         self.assertTrue(serializer.is_valid(), serializer.errors)
         self.assertEqual(serializer.validated_data, {"shipping_distance_min": 1, "shipping_distance_max": 500})

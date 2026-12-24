@@ -26,9 +26,10 @@ export function formatShippingDistance(
   min: number | null | undefined,
   max: number | null | undefined
 ) {
-  if (min == null) return max?.toString() ?? ""
-  if (max == null) return `${min}+`
-  return `${min}-${max}`
+  if (min == null) return max == null ? "" : `${max} km`
+  if (max == null) return `> ${min} km`
+  if (min === max) return `${min} km`
+  return `${min} - ${max} km`
 }
 
 export function formatActionTotalEmissions(

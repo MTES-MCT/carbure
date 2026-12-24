@@ -30,11 +30,11 @@ export function ShippingDistanceSelect({
     <Select
       {...props}
       variant="form"
-      readOnlyValue={distance ? `${distance} km` : "-"}
+      readOnlyValue={distance || "-"}
       value={selected < 0 ? undefined : String(selected)}
       options={ranges.map(({ min, max }, index) => ({
         value: String(index),
-        label: `${formatShippingDistance(min, max)} km`,
+        label: formatShippingDistance(min, max),
       }))}
       onChange={(value) => {
         if (value === undefined) return

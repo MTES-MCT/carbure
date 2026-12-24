@@ -138,7 +138,7 @@ export function useActionColumns() {
           action.shipping_distance_max
         )
 
-        return <Cell text={distance || "-"} sub={distance ? "km" : undefined} />
+        return <Cell text={distance || "-"} />
       },
     },
 

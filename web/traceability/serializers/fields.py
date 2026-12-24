@@ -4,6 +4,8 @@ from datetime import datetime
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from traceability.formatters import format_shipping_distance
+
 
 class LookupSlugRelatedField(serializers.SlugRelatedField):
     """Resolve related objects from handler lookups, cached on the serializer context.
@@ -40,10 +42,7 @@ class LookupSlugRelatedField(serializers.SlugRelatedField):
 
 
 class ShippingDistanceRangeField(serializers.ChoiceField):
-    """Offer configured (min, max) pairs and unpack the selected range with source='*'.
-
-    Equal bounds are displayed as a single distance; a None maximum uses '+'.
-    """
+    """Offer configured (min, max) pairs and unpack the selected range with source='*'."""
 
     default_error_messages = {
         "invalid_choice": _("Sélectionnez une plage de distance parmi les choix proposés."),
@@ -51,21 +50,12 @@ class ShippingDistanceRangeField(serializers.ChoiceField):
 
     def __init__(self, *, allowed_ranges, **kwargs):
         self.allowed_ranges = tuple(allowed_ranges)
-        self.ranges_by_choice = {}
-        for minimum, maximum in self.allowed_ranges:
-            if maximum is None:
-                label = f"{minimum}+"
-            elif minimum == maximum:
-                label = str(minimum)
-            else:
-                label = f"{minimum}-{maximum}"
-            self.ranges_by_choice[label] = (minimum, maximum)
+        self.ranges_by_choice = {
+            format_shipping_distance(minimum, maximum): (minimum, maximum) for minimum, maximum in self.allowed_ranges
+        }
         super().__init__(choices=self.ranges_by_choice, **kwargs)
 
     def to_internal_value(self, data):
-        # Excel may read a single distance such as 0 as a float.
-        if isinstance(data, float) and data.is_integer():
-            data = int(data)
         choice = super().to_internal_value(data)
         minimum, maximum = self.ranges_by_choice[choice]
         return {"shipping_distance_min": minimum, "shipping_distance_max": maximum}
