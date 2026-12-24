@@ -38,8 +38,10 @@ export type ActionFieldConfig = {
   options?: Record<string, unknown>
 }
 
+type CustomFieldKey = "material_category" | "shipping_distance_range"
+
 export type ActionField = {
-  key: keyof Partial<Action> | InheritedFieldKey | "shipping_distance_range"
+  key: keyof Partial<Action> | InheritedFieldKey | CustomFieldKey
   label: string
   field: (config: ActionFieldConfig) => React.ReactNode
   condition?: (entity: EntityManager) => boolean
@@ -99,6 +101,18 @@ export function useActionFields() {
     material: materialField(),
     origin_material: materialField("origin_material"),
     previous_material: materialField("previous_material"),
+
+    material_category: {
+      key: "material_category",
+      label: t("Catégorie"),
+      field: ({ form, props }) => (
+        <TextInput
+          {...props}
+          readOnly
+          value={form.value.material?.category ?? ""}
+        />
+      ),
+    },
 
     quantity: {
       key: "quantity",

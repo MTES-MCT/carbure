@@ -16,7 +16,7 @@ const SOLID_BIOMASS_LOT_QUERY: Partial<ActionQuery> = {
 
 const SOLID_BIOMASS_DISTANCE_OPTIONS: ShippingDistanceOptions = {
   ranges: [
-    { min: 0, max: 500 },
+    { min: 1, max: 500 },
     { min: 500, max: 2500 },
     { min: 2500, max: 10000 },
     { min: 10000, max: null },
@@ -78,6 +78,7 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
         legend: t("Produit"),
         fields: [
           { ...fields.material, label: t("Combustible") },
+          fields.material_category,
           fields.quantity,
         ],
       },
