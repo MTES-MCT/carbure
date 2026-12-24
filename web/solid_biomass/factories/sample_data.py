@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from random import randint
 
 from core.factories.sample_data import set_user_access, setup_admin_user, setup_france, setup_regular_user
 from core.models import Entity
@@ -82,6 +83,14 @@ def setup_lots(producer: Entity, installation: EnergyInstallation) -> None:
             shipping_distance_max=distance_max,
             shipping_method=Action.ROAD,
             working_date=working_date,
+            eec=Decimal(randint(200, 800)) / 100,
+            el=Decimal(randint(0, 100)) / 100,
+            ep=Decimal(randint(100, 400)) / 100,
+            etd=Decimal(randint(50, 300)) / 100,
+            eu=Decimal(randint(0, 100)) / 100,
+            esca=Decimal(randint(0, 50)) / 100,
+            eccs=Decimal(randint(0, 50)) / 100,
+            eccr=Decimal(randint(0, 50)) / 100,
         )
 
 
