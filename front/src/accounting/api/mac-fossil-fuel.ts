@@ -1,5 +1,4 @@
 import { api, getDownloadUrl } from "common/services/api-fetch"
-import { apiTypes } from "common/services/api-fetch.types"
 
 export const downloadMacFossilFuel = (entity_id: number, year: number) =>
   getDownloadUrl("/tiruert/mac-fossil-fuel/export/", { entity_id, year })
@@ -37,18 +36,9 @@ export const getMacFossilFuels = async (
 }
 
 export const replaceMacFossilFuels = async (
-  entity_id: number,
-  year: number,
-  macs: apiTypes["MacFossilFuelInputRequest"][]
+  _entity_id: number,
+  _year: number,
+  _macs: Omit<MacFossilFuel, "year">[]
 ) => {
-  return api.PUT("/tiruert/mac-fossil-fuel/replace/", {
-    params: {
-      query: {
-        entity_id,
-        year,
-      },
-    },
-    body: macs,
-    bodySerializer: JSON.stringify,
-  })
+  throw new Error("La modification des mises à consommation est désactivée.")
 }
