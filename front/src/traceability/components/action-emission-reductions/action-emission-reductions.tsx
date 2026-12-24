@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { Dialog } from "common/components/dialog2"
 import { Divider } from "common/components/scaffold"
+import { formatPercentage } from "common/utils/formatters"
 import { ActionDecimalInput } from "traceability/components/action-decimal-input"
 import { useGhgEmissionTitles } from "traceability/hooks/use-ghg-emission-titles"
 import { Action, ActionEmissionField } from "traceability/types"
@@ -81,6 +82,24 @@ export const ActionEmissionReductions = ({
         }
         readOnly
       />
+      {action.ghg_reduction_heat != null && (
+        <ActionDecimalInput
+          label={t("Réduction GES chaleur")}
+          value={action.ghg_reduction_heat}
+          readOnlyValue={formatPercentage(Number(action.ghg_reduction_heat))}
+          readOnly
+        />
+      )}
+      {action.ghg_reduction_electricity != null && (
+        <ActionDecimalInput
+          label={t("Réduction GES électricité")}
+          value={action.ghg_reduction_electricity}
+          readOnlyValue={formatPercentage(
+            Number(action.ghg_reduction_electricity)
+          )}
+          readOnly
+        />
+      )}
     </Dialog.Section>
   )
 }

@@ -97,6 +97,24 @@ export const UnavailableEmissions: Story = {
   args: { action: { ...action, total_emissions: null } },
 }
 
+export const GhgReductions: Story = {
+  args: {
+    action: {
+      ...action,
+      ghg_reduction_heat: "85.29",
+      ghg_reduction_electricity: "0.00",
+    },
+  },
+}
+
+export const HeatReduction: Story = {
+  args: { action: { ...action, ghg_reduction_heat: "85.29" } },
+}
+
+export const ElectricityReduction: Story = {
+  args: { action: { ...action, ghg_reduction_electricity: "0.00" } },
+}
+
 const detailParameters = {
   reactRouter: reactRouterParameters({
     location: { hash: "#action/1" },
