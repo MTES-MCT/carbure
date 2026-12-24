@@ -5,7 +5,6 @@ from unittest.mock import Mock, patch
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django_filters import NumberFilter, OrderingFilter
-from rest_framework import serializers
 
 from core.models import Entity
 from core.tests_utils import setup_current_user
@@ -18,11 +17,6 @@ from traceability.handlers.action import ActionIndustryHandler
 from traceability.models import Action, Industry
 from traceability.serializers.action import ActionSerializer
 from traceability.views.action import ActionViewset
-
-
-class AnnotatedActionSerializer(ActionSerializer):
-    ghg_reduction_heat = serializers.DecimalField(max_digits=24, decimal_places=2, read_only=True, allow_null=True)
-    ghg_reduction_electricity = serializers.DecimalField(max_digits=24, decimal_places=2, read_only=True, allow_null=True)
 
 
 class AnnotatedActionFilter(ActionFilter):
@@ -93,9 +87,6 @@ class ActionViewsetAnnotationTest(TestCase):
         self.outsider = ActionFactory.create(industry=Industry.SOLID_BIOMASS)
         self.other_industry = ActionFactory.create(holder=self.entity, industry=Industry.H2)
         self.query = {"entity_id": self.entity.pk, "industry": Industry.SOLID_BIOMASS}
-        self.enterContext(
-            patch.object(SolidBiomassActionHandler, "get_serializer_class", return_value=AnnotatedActionSerializer)
-        )
         self.enterContext(patch.object(SolidBiomassActionHandler, "get_filterset_class", return_value=AnnotatedActionFilter))
 
     def test_annotation_runs_after_access_scoping(self):
@@ -135,6 +126,34 @@ class ActionViewsetAnnotationTest(TestCase):
         self.assertEqual(response.data["ghg_reduction_heat"], "85.29")
         self.assertIsNone(response.data["ghg_reduction_electricity"])
         self.assertIn("total", response.data["total_emissions"])
+
+    def test_retrieve_serializes_electricity_and_cogeneration_reductions(self):
+        for production_type, heat, electricity in (
+            (EnergyInstallation.ELECTRICITY, None, "84.39"),
+            (EnergyInstallation.COGENERATION, "91.60", "89.64"),
+        ):
+            with self.subTest(production_type=production_type):
+                self.installation.production_type = production_type
+                self.installation.thermal_efficiency = 50
+                self.installation.electrical_efficiency = 35
+                self.installation.useful_temperature = 150
+                self.installation.save()
+
+                response = self.client.get(reverse("traceability-action-detail", args=[self.lot.pk]), self.query)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data["ghg_reduction_heat"], heat)
+                self.assertEqual(response.data["ghg_reduction_electricity"], electricity)
+
+    def test_retrieve_serializes_null_reductions_without_a_site(self):
+        self.lot.site = None
+        self.lot.save()
+
+        response = self.client.get(reverse("traceability-action-detail", args=[self.lot.pk]), self.query)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["ghg_reduction_heat"])
+        self.assertIsNone(response.data["ghg_reduction_electricity"])
 
     def test_years_and_filter_options_can_use_industry_annotations(self):
         years = self.client.get(reverse("traceability-action-get-years"), {**self.query, "min_reduction": 90})
