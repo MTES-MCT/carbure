@@ -171,6 +171,7 @@ class GhgReductionAnnotationTest(TestCase):
         for pk in ids[1:]:
             self.assertIsNone(results[pk].ghg_reduction_heat)
             self.assertIsNone(results[pk].ghg_reduction_electricity)
+            self.assertIsNone(results[pk].ghg_reduction_sort_key)
 
     def test_can_filter_and_sort_in_sql_before_paginating(self):
         high_emissions = ActionFactory.create(

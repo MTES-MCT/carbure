@@ -13703,6 +13703,7 @@ paths:
                 - -carbure_id
                 - -ghg_reduction_electricity
                 - -ghg_reduction_heat
+                - -ghg_reduction_sort_key
                 - -holder
                 - -latest_status
                 - -material
@@ -13715,6 +13716,7 @@ paths:
                 - carbure_id
                 - ghg_reduction_electricity
                 - ghg_reduction_heat
+                - ghg_reduction_sort_key
                 - holder
                 - latest_status
                 - material
@@ -13776,6 +13778,10 @@ paths:
 
             * `-ghg_reduction_electricity` - Ghg reduction electricity
             (décroissant)
+
+            * `ghg_reduction_sort_key` - Ghg reduction sort key
+
+            * `-ghg_reduction_sort_key` - Ghg reduction sort key (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14185,6 +14191,7 @@ paths:
                 - -carbure_id
                 - -ghg_reduction_electricity
                 - -ghg_reduction_heat
+                - -ghg_reduction_sort_key
                 - -holder
                 - -latest_status
                 - -material
@@ -14197,6 +14204,7 @@ paths:
                 - carbure_id
                 - ghg_reduction_electricity
                 - ghg_reduction_heat
+                - ghg_reduction_sort_key
                 - holder
                 - latest_status
                 - material
@@ -14258,6 +14266,10 @@ paths:
 
             * `-ghg_reduction_electricity` - Ghg reduction electricity
             (décroissant)
+
+            * `ghg_reduction_sort_key` - Ghg reduction sort key
+
+            * `-ghg_reduction_sort_key` - Ghg reduction sort key (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14605,6 +14617,7 @@ paths:
                 - -carbure_id
                 - -ghg_reduction_electricity
                 - -ghg_reduction_heat
+                - -ghg_reduction_sort_key
                 - -holder
                 - -latest_status
                 - -material
@@ -14617,6 +14630,7 @@ paths:
                 - carbure_id
                 - ghg_reduction_electricity
                 - ghg_reduction_heat
+                - ghg_reduction_sort_key
                 - holder
                 - latest_status
                 - material
@@ -14678,6 +14692,10 @@ paths:
 
             * `-ghg_reduction_electricity` - Ghg reduction electricity
             (décroissant)
+
+            * `ghg_reduction_sort_key` - Ghg reduction sort key
+
+            * `-ghg_reduction_sort_key` - Ghg reduction sort key (décroissant)
           explode: false
           style: form
         - name: ordering

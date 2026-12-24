@@ -8,5 +8,6 @@ class SolidBiomassActionFilter(ActionFilter):
         *ActionFilter.ordering_fields,
         ("ghg_reduction_heat", "ghg_reduction_heat"),
         ("ghg_reduction_electricity", "ghg_reduction_electricity"),
+        ("ghg_reduction_sort_key", "ghg_reduction_sort_key"),
     )
     order_by = OrderingFilter(fields=ordering_fields)

@@ -6,7 +6,7 @@ See ``solid_biomass/docs/ghg_reduction.md`` for formulas and units.
 from decimal import Decimal
 
 from django.db.models import Case, DecimalField, F, FloatField, Q, QuerySet, Value, When
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 
 from solid_biomass.models import EnergyInstallation
 from traceability.models import Action, Industry
@@ -63,11 +63,19 @@ def annotate_ghg_reduction(
             output_field=output_field,
         )
 
-    return queryset.annotate(
+    queryset = queryset.annotate(
         ghg_reduction_heat=reduction(
             EnergyInstallation.HEAT, "thermal_efficiency", thermal_efficiency, heat_reference, carnot
         ),
         ghg_reduction_electricity=reduction(
             EnergyInstallation.ELECTRICITY, "electrical_efficiency", electrical_efficiency, electricity_reference, Value(1.0)
         ),
+    )
+    zero = Value(Decimal("0"), output_field=output_field)
+    return queryset.annotate(
+        ghg_reduction_sort_key=Case(
+            When(ghg_reduction_heat__isnull=True, ghg_reduction_electricity__isnull=True, then=Value(None)),
+            default=Coalesce("ghg_reduction_heat", zero) + Coalesce("ghg_reduction_electricity", zero),
+            output_field=output_field,
+        )
     )

@@ -16473,6 +16473,8 @@ export interface operations {
                  *     * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
                  *     * `ghg_reduction_electricity` - Ghg reduction electricity
                  *     * `-ghg_reduction_electricity` - Ghg reduction electricity (décroissant)
+                 *     * `ghg_reduction_sort_key` - Ghg reduction sort key
+                 *     * `-ghg_reduction_sort_key` - Ghg reduction sort key (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -16724,6 +16726,8 @@ export interface operations {
                  *     * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
                  *     * `ghg_reduction_electricity` - Ghg reduction electricity
                  *     * `-ghg_reduction_electricity` - Ghg reduction electricity (décroissant)
+                 *     * `ghg_reduction_sort_key` - Ghg reduction sort key
+                 *     * `-ghg_reduction_sort_key` - Ghg reduction sort key (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -16936,6 +16940,8 @@ export interface operations {
                  *     * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
                  *     * `ghg_reduction_electricity` - Ghg reduction electricity
                  *     * `-ghg_reduction_electricity` - Ghg reduction electricity (décroissant)
+                 *     * `ghg_reduction_sort_key` - Ghg reduction sort key
+                 *     * `-ghg_reduction_sort_key` - Ghg reduction sort key (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -17511,6 +17517,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinuscarbure_id = "-carbure_id",
     ValueMinusghg_reduction_electricity = "-ghg_reduction_electricity",
     ValueMinusghg_reduction_heat = "-ghg_reduction_heat",
+    ValueMinusghg_reduction_sort_key = "-ghg_reduction_sort_key",
     ValueMinusholder = "-holder",
     ValueMinuslatest_status = "-latest_status",
     ValueMinusmaterial = "-material",
@@ -17523,6 +17530,7 @@ export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     carbure_id = "carbure_id",
     ghg_reduction_electricity = "ghg_reduction_electricity",
     ghg_reduction_heat = "ghg_reduction_heat",
+    ghg_reduction_sort_key = "ghg_reduction_sort_key",
     holder = "holder",
     latest_status = "latest_status",
     material = "material",
