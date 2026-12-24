@@ -1,3 +1,4 @@
+from solid_biomass.filters import SolidBiomassActionFilter
 from solid_biomass.handlers import lookups
 from solid_biomass.serializers.action import SolidBiomassActionSerializer
 from solid_biomass.serializers.action_excel_import import SolidBiomassActionExcelImportSerializer
@@ -14,6 +15,10 @@ class SolidBiomassActionHandler(ActionIndustryHandler):
     @classmethod
     def get_serializer_class(cls):
         return SolidBiomassActionSerializer
+
+    @classmethod
+    def get_filterset_class(cls):
+        return SolidBiomassActionFilter
 
     @classmethod
     def enrich_queryset(cls, queryset):

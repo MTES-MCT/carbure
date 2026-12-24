@@ -43,22 +43,21 @@ class ActionFilter(RecursiveFilterSet):
             return queryset.filter(holder=entity)
         return queryset.filter(parent__holder=entity).exclude(holder=entity)
 
-    order_by = OrderingFilter(
-        fields=(
-            # The label starts with the year and the industry, so the primary key keeps the order.
-            ("carbure_id", "carbure_id"),
-            ("pos_id", "pos_id"),
-            ("holder__name", "holder"),
-            ("material__name", "material"),
-            ("quantity", "quantity"),
-            ("site__name", "site"),
-            ("shipping_distance_max", "shipping_distance_max"),
-            ("status", "status"),
-            ("working_date", "working_date"),
-            # Date of the current status row, not the status code.
-            ("latest_status_at", "latest_status"),
-        )
+    ordering_fields = (
+        # The label starts with the year and the industry, so the primary key keeps the order.
+        ("carbure_id", "carbure_id"),
+        ("pos_id", "pos_id"),
+        ("holder__name", "holder"),
+        ("material__name", "material"),
+        ("quantity", "quantity"),
+        ("site__name", "site"),
+        ("shipping_distance_max", "shipping_distance_max"),
+        ("status", "status"),
+        ("working_date", "working_date"),
+        # Date of the current status row, not the status code.
+        ("latest_status_at", "latest_status"),
     )
+    order_by = OrderingFilter(fields=ordering_fields)
 
     class Meta:
         model = Action
