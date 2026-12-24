@@ -11766,7 +11766,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PaginatedMacFossilFuelList"
+                $ref: "#/components/schemas/PaginatedAggregatedMacFossilFuelList"
           description: ""
   /api/tiruert/mac-fossil-fuel/export/:
     get:
@@ -11799,76 +11799,6 @@ paths:
                 ExampleOfExportResponse.:
                   value: mac_export.xlsx
                   summary: Example of export response.
-          description: ""
-  /api/tiruert/mac-fossil-fuel/replace/:
-    put:
-      operationId: tiruert_mac_fossil_fuel_replace_update
-      parameters:
-        - in: query
-          name: entity_id
-          schema:
-            type: integer
-          description: Authorised entity ID.
-          required: true
-        - name: ordering
-          required: false
-          in: query
-          description: Which field to use when ordering the results.
-          schema:
-            type: string
-        - name: page
-          required: false
-          in: query
-          description: A page number within the paginated result set.
-          schema:
-            type: integer
-        - name: page_size
-          required: false
-          in: query
-          description: Number of results to return per page.
-          schema:
-            type: integer
-        - name: search
-          required: false
-          in: query
-          description: A search term.
-          schema:
-            type: string
-        - in: query
-          name: year
-          schema:
-            type: integer
-          description: MAC year.
-          required: true
-      tags:
-        - tiruert
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-          application/x-www-form-urlencoded:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-          multipart/form-data:
-            schema:
-              type: array
-              items:
-                $ref: "#/components/schemas/MacFossilFuelInputRequest"
-        required: true
-      security:
-        - cookieAuth: []
-        - basicAuth: []
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaginatedMacFossilFuelList"
           description: ""
   /api/tiruert/objectives/:
     get:
@@ -13771,6 +13701,8 @@ paths:
               type: string
               enum:
                 - -carbure_id
+                - -ghg_reduction_electricity
+                - -ghg_reduction_heat
                 - -holder
                 - -latest_status
                 - -material
@@ -13781,6 +13713,8 @@ paths:
                 - -status
                 - -working_date
                 - carbure_id
+                - ghg_reduction_electricity
+                - ghg_reduction_heat
                 - holder
                 - latest_status
                 - material
@@ -13790,29 +13724,58 @@ paths:
                 - site
                 - status
                 - working_date
-          description: |-
+          description: >-
             Ordering
 
+
             * `carbure_id` - Carbure id
+
             * `-carbure_id` - Carbure id (décroissant)
+
             * `pos_id` - Pos id
+
             * `-pos_id` - Pos id (décroissant)
+
             * `holder` - Holder
+
             * `-holder` - Holder (décroissant)
+
             * `material` - Material
+
             * `-material` - Material (décroissant)
+
             * `quantity` - Quantity
+
             * `-quantity` - Quantity (décroissant)
+
             * `site` - Site
+
             * `-site` - Site (décroissant)
+
             * `shipping_distance_max` - Shipping distance max
+
             * `-shipping_distance_max` - Shipping distance max (décroissant)
+
             * `status` - Status
+
             * `-status` - Status (décroissant)
+
             * `working_date` - Working date
+
             * `-working_date` - Working date (décroissant)
+
             * `latest_status` - Latest status
+
             * `-latest_status` - Latest status (décroissant)
+
+            * `ghg_reduction_heat` - Ghg reduction heat
+
+            * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
+
+            * `ghg_reduction_electricity` - Ghg reduction electricity
+
+            * `-ghg_reduction_electricity` - Ghg reduction electricity
+            (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -13970,7 +13933,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PaginatedActionList"
+                $ref: "#/components/schemas/PaginatedActionSchemaList"
           description: ""
     post:
       operationId: traceability_actions_create
@@ -14016,12 +13979,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Action"
+                $ref: "#/components/schemas/ActionSchema"
           description: ""
-        "400":
-          description: No response body
-        "403":
-          description: No response body
   /api/traceability/actions/{id}/:
     get:
       operationId: traceability_actions_retrieve
@@ -14061,7 +14020,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Action"
+                $ref: "#/components/schemas/ActionSchema"
           description: ""
     delete:
       operationId: traceability_actions_destroy
@@ -14224,6 +14183,8 @@ paths:
               type: string
               enum:
                 - -carbure_id
+                - -ghg_reduction_electricity
+                - -ghg_reduction_heat
                 - -holder
                 - -latest_status
                 - -material
@@ -14234,6 +14195,8 @@ paths:
                 - -status
                 - -working_date
                 - carbure_id
+                - ghg_reduction_electricity
+                - ghg_reduction_heat
                 - holder
                 - latest_status
                 - material
@@ -14243,29 +14206,58 @@ paths:
                 - site
                 - status
                 - working_date
-          description: |-
+          description: >-
             Ordering
 
+
             * `carbure_id` - Carbure id
+
             * `-carbure_id` - Carbure id (décroissant)
+
             * `pos_id` - Pos id
+
             * `-pos_id` - Pos id (décroissant)
+
             * `holder` - Holder
+
             * `-holder` - Holder (décroissant)
+
             * `material` - Material
+
             * `-material` - Material (décroissant)
+
             * `quantity` - Quantity
+
             * `-quantity` - Quantity (décroissant)
+
             * `site` - Site
+
             * `-site` - Site (décroissant)
+
             * `shipping_distance_max` - Shipping distance max
+
             * `-shipping_distance_max` - Shipping distance max (décroissant)
+
             * `status` - Status
+
             * `-status` - Status (décroissant)
+
             * `working_date` - Working date
+
             * `-working_date` - Working date (décroissant)
+
             * `latest_status` - Latest status
+
             * `-latest_status` - Latest status (décroissant)
+
+            * `ghg_reduction_heat` - Ghg reduction heat
+
+            * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
+
+            * `ghg_reduction_electricity` - Ghg reduction electricity
+
+            * `-ghg_reduction_electricity` - Ghg reduction electricity
+            (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14611,6 +14603,8 @@ paths:
               type: string
               enum:
                 - -carbure_id
+                - -ghg_reduction_electricity
+                - -ghg_reduction_heat
                 - -holder
                 - -latest_status
                 - -material
@@ -14621,6 +14615,8 @@ paths:
                 - -status
                 - -working_date
                 - carbure_id
+                - ghg_reduction_electricity
+                - ghg_reduction_heat
                 - holder
                 - latest_status
                 - material
@@ -14630,29 +14626,58 @@ paths:
                 - site
                 - status
                 - working_date
-          description: |-
+          description: >-
             Ordering
 
+
             * `carbure_id` - Carbure id
+
             * `-carbure_id` - Carbure id (décroissant)
+
             * `pos_id` - Pos id
+
             * `-pos_id` - Pos id (décroissant)
+
             * `holder` - Holder
+
             * `-holder` - Holder (décroissant)
+
             * `material` - Material
+
             * `-material` - Material (décroissant)
+
             * `quantity` - Quantity
+
             * `-quantity` - Quantity (décroissant)
+
             * `site` - Site
+
             * `-site` - Site (décroissant)
+
             * `shipping_distance_max` - Shipping distance max
+
             * `-shipping_distance_max` - Shipping distance max (décroissant)
+
             * `status` - Status
+
             * `-status` - Status (décroissant)
+
             * `working_date` - Working date
+
             * `-working_date` - Working date (décroissant)
+
             * `latest_status` - Latest status
+
             * `-latest_status` - Latest status (décroissant)
+
+            * `ghg_reduction_heat` - Ghg reduction heat
+
+            * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
+
+            * `ghg_reduction_electricity` - Ghg reduction electricity
+
+            * `-ghg_reduction_electricity` - Ghg reduction electricity
+            (décroissant)
           explode: false
           style: form
         - name: ordering
@@ -14905,169 +14930,6 @@ components:
       description: |-
         * `PUBLIC` - Public
         * `PRIVATE` - Privé
-    Action:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        status:
-          allOf:
-            - $ref: "#/components/schemas/ActionStatusEnum"
-          readOnly: true
-          nullable: true
-        holder:
-          allOf:
-            - $ref: "#/components/schemas/EntityPreview"
-          readOnly: true
-        parent:
-          allOf:
-            - $ref: "#/components/schemas/ActionParent"
-          readOnly: true
-          nullable: true
-        material:
-          allOf:
-            - $ref: "#/components/schemas/Material"
-          readOnly: true
-          nullable: true
-        site:
-          allOf:
-            - $ref: "#/components/schemas/ActionSite"
-          readOnly: true
-        certificate:
-          allOf:
-            - $ref: "#/components/schemas/ActionCertificate"
-          readOnly: true
-          nullable: true
-        supply_country:
-          allOf:
-            - $ref: "#/components/schemas/Country"
-          readOnly: true
-          nullable: true
-        total_emissions:
-          allOf:
-            - $ref: "#/components/schemas/ActionTotalEmissions"
-          readOnly: true
-          nullable: true
-        inherited_fields:
-          allOf:
-            - $ref: "#/components/schemas/ActionInheritedFields"
-          readOnly: true
-        quantity_available:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,3})?$
-          readOnly: true
-          default: "0.000"
-        carbure_id:
-          type: string
-          readOnly: true
-          title: Identifiant Carbure
-        pos_id:
-          type: string
-          nullable: true
-          title: N° de POS
-          maxLength: 48
-        industry:
-          allOf:
-            - $ref: "#/components/schemas/IndustryEnum"
-          title: Filière
-        type:
-          allOf:
-            - $ref: "#/components/schemas/ActionTypeEnum"
-          title: Type d'action
-        quantity:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,3})?$
-          title: Quantité de matière
-        shipping_date:
-          type: string
-          format: date
-          nullable: true
-          title: Date d'expédition
-        shipping_distance_min:
-          type: integer
-          maximum: 4294967295
-          minimum: 0
-          format: int64
-          nullable: true
-          title: Distance de livraison minimale
-        shipping_distance_max:
-          type: integer
-          maximum: 4294967295
-          minimum: 0
-          format: int64
-          nullable: true
-          title: Distance de livraison maximale
-        shipping_method:
-          allOf:
-            - $ref: "#/components/schemas/ActionShippingMethodEnum"
-          nullable: true
-          title: Mode de transport
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-          title: Date de création
-        working_date:
-          type: string
-          format: date
-          title: Date de référence
-        eec:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        el:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        ei:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        ep:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        etd:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        eu:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        eccs:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        esca:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-        eccr:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
-      required:
-        - carbure_id
-        - certificate
-        - created_at
-        - holder
-        - id
-        - industry
-        - inherited_fields
-        - material
-        - parent
-        - quantity
-        - quantity_available
-        - site
-        - status
-        - supply_country
-        - total_emissions
-        - type
-        - working_date
     ActionCertificate:
       type: object
       properties:
@@ -15265,6 +15127,183 @@ components:
       required:
         - holder
         - id
+        - working_date
+    ActionSchema:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+            - $ref: "#/components/schemas/ActionStatusEnum"
+          readOnly: true
+          nullable: true
+        holder:
+          allOf:
+            - $ref: "#/components/schemas/EntityPreview"
+          readOnly: true
+        parent:
+          allOf:
+            - $ref: "#/components/schemas/ActionParent"
+          readOnly: true
+          nullable: true
+        material:
+          allOf:
+            - $ref: "#/components/schemas/Material"
+          readOnly: true
+          nullable: true
+        site:
+          allOf:
+            - $ref: "#/components/schemas/ActionSite"
+          readOnly: true
+        certificate:
+          allOf:
+            - $ref: "#/components/schemas/ActionCertificate"
+          readOnly: true
+          nullable: true
+        supply_country:
+          allOf:
+            - $ref: "#/components/schemas/Country"
+          readOnly: true
+          nullable: true
+        total_emissions:
+          allOf:
+            - $ref: "#/components/schemas/ActionTotalEmissions"
+          readOnly: true
+          nullable: true
+        inherited_fields:
+          allOf:
+            - $ref: "#/components/schemas/ActionInheritedFields"
+          readOnly: true
+        quantity_available:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,3})?$
+          readOnly: true
+          default: "0.000"
+        carbure_id:
+          type: string
+          readOnly: true
+          title: Identifiant Carbure
+        ghg_reduction_heat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,22}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        ghg_reduction_electricity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,22}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        pos_id:
+          type: string
+          nullable: true
+          title: N° de POS
+          maxLength: 48
+        industry:
+          allOf:
+            - $ref: "#/components/schemas/IndustryEnum"
+          title: Filière
+        type:
+          allOf:
+            - $ref: "#/components/schemas/ActionTypeEnum"
+          title: Type d'action
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,3})?$
+          title: Quantité de matière
+        shipping_date:
+          type: string
+          format: date
+          nullable: true
+          title: Date d'expédition
+        shipping_distance_min:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+          title: Distance de livraison minimale
+        shipping_distance_max:
+          type: integer
+          maximum: 4294967295
+          minimum: 0
+          format: int64
+          nullable: true
+          title: Distance de livraison maximale
+        shipping_method:
+          allOf:
+            - $ref: "#/components/schemas/ActionShippingMethodEnum"
+          nullable: true
+          title: Mode de transport
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Date de création
+        working_date:
+          type: string
+          format: date
+          title: Date de référence
+        eec:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        el:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        ei:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        ep:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        etd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        eu:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        eccs:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        esca:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+        eccr:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,10})?$
+      required:
+        - carbure_id
+        - certificate
+        - created_at
+        - ghg_reduction_electricity
+        - ghg_reduction_heat
+        - holder
+        - id
+        - industry
+        - inherited_fields
+        - material
+        - parent
+        - quantity
+        - quantity_available
+        - site
+        - status
+        - supply_country
+        - total_emissions
+        - type
         - working_date
     ActionShippingMethodEnum:
       enum:
@@ -15501,6 +15540,23 @@ components:
         - is_active
         - role
         - user_id
+    AggregatedMacFossilFuel:
+      type: object
+      properties:
+        fuel:
+          type: string
+        volume:
+          type: number
+          format: double
+        period:
+          type: integer
+        year:
+          type: integer
+      required:
+        - fuel
+        - period
+        - volume
+        - year
     AgreementLists:
       type: object
       properties:
@@ -21039,63 +21095,6 @@ components:
         * `OTHER` - Autre
         * `EP2AM` - EP2AM
         * `CAT3` - Graisses de catégorie 3
-    MacFossilFuel:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        fuel:
-          type: string
-        operator:
-          type: string
-        volume:
-          type: number
-          format: double
-        period:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-        year:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-        depot:
-          type: string
-          nullable: true
-        start_date:
-          type: string
-          format: date
-        end_date:
-          type: string
-          format: date
-      required:
-        - depot
-        - end_date
-        - fuel
-        - id
-        - operator
-        - period
-        - start_date
-        - year
-    MacFossilFuelInputRequest:
-      type: object
-      properties:
-        fuel:
-          type: string
-          minLength: 1
-        month:
-          type: integer
-          maximum: 12
-          minimum: 1
-        volume:
-          type: number
-          format: double
-          minimum: 0
-      required:
-        - fuel
-        - month
-        - volume
     MainObjective:
       type: object
       properties:
@@ -21895,7 +21894,7 @@ components:
         * `OWN` - Propre
         * `THIRD_PARTY` - Tiers
         * `PROCESSING` - Processing
-    PaginatedActionList:
+    PaginatedActionSchemaList:
       type: object
       required:
         - count
@@ -21917,7 +21916,7 @@ components:
         results:
           type: array
           items:
-            $ref: "#/components/schemas/Action"
+            $ref: "#/components/schemas/ActionSchema"
         total_quantity:
           type: string
           format: decimal
@@ -21944,6 +21943,29 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AdminUserRow"
+    PaginatedAggregatedMacFossilFuelList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/AggregatedMacFossilFuel"
     PaginatedBalanceResponseList:
       type: object
       required:
@@ -22261,29 +22283,6 @@ components:
             $ref: "#/components/schemas/H2Station"
         total_count:
           type: integer
-    PaginatedMacFossilFuelList:
-      type: object
-      required:
-        - count
-        - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: "#/components/schemas/MacFossilFuel"
     PaginatedOperationListList:
       type: object
       required:

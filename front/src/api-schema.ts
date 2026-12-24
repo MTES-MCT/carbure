@@ -3099,22 +3099,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/tiruert/mac-fossil-fuel/replace/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["tiruert_mac_fossil_fuel_replace_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/tiruert/objectives/": {
         parameters: {
             query?: never;
@@ -3664,81 +3648,6 @@ export interface components {
          * @enum {string}
          */
         AccessTypeEnum: PathsApiH2StationsGetParametersQueryAccess_type;
-        Action: {
-            readonly id: number;
-            readonly status: components["schemas"]["ActionStatusEnum"] | null;
-            readonly holder: components["schemas"]["EntityPreview"];
-            readonly parent: components["schemas"]["ActionParent"] | null;
-            readonly material: components["schemas"]["Material"] | null;
-            readonly site: components["schemas"]["ActionSite"];
-            readonly certificate: components["schemas"]["ActionCertificate"] | null;
-            readonly supply_country: components["schemas"]["Country"] | null;
-            readonly total_emissions: components["schemas"]["ActionTotalEmissions"] | null;
-            readonly inherited_fields: components["schemas"]["ActionInheritedFields"];
-            /**
-             * Format: decimal
-             * @default 0.000
-             */
-            readonly quantity_available: string;
-            /** Identifiant Carbure */
-            readonly carbure_id: string;
-            /** N° de POS */
-            pos_id?: string | null;
-            /** Filière */
-            industry: components["schemas"]["IndustryEnum"];
-            /** Type d'action */
-            type: components["schemas"]["ActionTypeEnum"];
-            /**
-             * Quantité de matière
-             * Format: decimal
-             */
-            quantity: string;
-            /**
-             * Date d'expédition
-             * Format: date
-             */
-            shipping_date?: string | null;
-            /**
-             * Distance de livraison minimale
-             * Format: int64
-             */
-            shipping_distance_min?: number | null;
-            /**
-             * Distance de livraison maximale
-             * Format: int64
-             */
-            shipping_distance_max?: number | null;
-            /** Mode de transport */
-            shipping_method?: components["schemas"]["ActionShippingMethodEnum"] | null;
-            /**
-             * Date de création
-             * Format: date-time
-             */
-            readonly created_at: string;
-            /**
-             * Date de référence
-             * Format: date
-             */
-            working_date: string;
-            /** Format: decimal */
-            eec?: string;
-            /** Format: decimal */
-            el?: string;
-            /** Format: decimal */
-            ei?: string;
-            /** Format: decimal */
-            ep?: string;
-            /** Format: decimal */
-            etd?: string;
-            /** Format: decimal */
-            eu?: string;
-            /** Format: decimal */
-            eccs?: string;
-            /** Format: decimal */
-            esca?: string;
-            /** Format: decimal */
-            eccr?: string;
-        };
         ActionCertificate: {
             readonly id: number;
             certificate_id: string;
@@ -3840,6 +3749,85 @@ export interface components {
              * Format: date
              */
             working_date: string;
+        };
+        ActionSchema: {
+            readonly id: number;
+            readonly status: components["schemas"]["ActionStatusEnum"] | null;
+            readonly holder: components["schemas"]["EntityPreview"];
+            readonly parent: components["schemas"]["ActionParent"] | null;
+            readonly material: components["schemas"]["Material"] | null;
+            readonly site: components["schemas"]["ActionSite"];
+            readonly certificate: components["schemas"]["ActionCertificate"] | null;
+            readonly supply_country: components["schemas"]["Country"] | null;
+            readonly total_emissions: components["schemas"]["ActionTotalEmissions"] | null;
+            readonly inherited_fields: components["schemas"]["ActionInheritedFields"];
+            /**
+             * Format: decimal
+             * @default 0.000
+             */
+            readonly quantity_available: string;
+            /** Identifiant Carbure */
+            readonly carbure_id: string;
+            /** Format: decimal */
+            readonly ghg_reduction_heat: string | null;
+            /** Format: decimal */
+            readonly ghg_reduction_electricity: string | null;
+            /** N° de POS */
+            pos_id?: string | null;
+            /** Filière */
+            industry: components["schemas"]["IndustryEnum"];
+            /** Type d'action */
+            type: components["schemas"]["ActionTypeEnum"];
+            /**
+             * Quantité de matière
+             * Format: decimal
+             */
+            quantity: string;
+            /**
+             * Date d'expédition
+             * Format: date
+             */
+            shipping_date?: string | null;
+            /**
+             * Distance de livraison minimale
+             * Format: int64
+             */
+            shipping_distance_min?: number | null;
+            /**
+             * Distance de livraison maximale
+             * Format: int64
+             */
+            shipping_distance_max?: number | null;
+            /** Mode de transport */
+            shipping_method?: components["schemas"]["ActionShippingMethodEnum"] | null;
+            /**
+             * Date de création
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Date de référence
+             * Format: date
+             */
+            working_date: string;
+            /** Format: decimal */
+            eec?: string;
+            /** Format: decimal */
+            el?: string;
+            /** Format: decimal */
+            ei?: string;
+            /** Format: decimal */
+            ep?: string;
+            /** Format: decimal */
+            etd?: string;
+            /** Format: decimal */
+            eu?: string;
+            /** Format: decimal */
+            eccs?: string;
+            /** Format: decimal */
+            esca?: string;
+            /** Format: decimal */
+            eccr?: string;
         };
         /**
          * @description * `ROAD` - Road transport
@@ -6456,26 +6444,6 @@ export interface components {
          * @enum {string}
          */
         MPCategoriesEnum: PathsApiTiruertOperationsGetParametersQueryCustoms_category;
-        MacFossilFuel: {
-            readonly id: number;
-            fuel: string;
-            operator: string;
-            /** Format: double */
-            volume?: number;
-            period: number;
-            year: number;
-            depot: string | null;
-            /** Format: date */
-            start_date: string;
-            /** Format: date */
-            end_date: string;
-        };
-        MacFossilFuelInputRequest: {
-            fuel: string;
-            month: number;
-            /** Format: double */
-            volume: number;
-        };
         MainObjective: {
             /** Format: double */
             available_balance: number;
@@ -6817,7 +6785,7 @@ export interface components {
          * @enum {string}
          */
         OwnershipTypeEnum: OwnershipTypeEnum;
-        PaginatedActionList: {
+        PaginatedActionSchemaList: {
             /** @example 123 */
             count: number;
             /**
@@ -6830,7 +6798,7 @@ export interface components {
              * @example http://api.example.org/accounts/?page=2
              */
             previous?: string | null;
-            results: components["schemas"]["Action"][];
+            results: components["schemas"]["ActionSchema"][];
             /** Format: decimal */
             total_quantity?: string;
         };
@@ -7067,21 +7035,6 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["H2Station"][];
             total_count?: number;
-        };
-        PaginatedMacFossilFuelList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["MacFossilFuel"][];
         };
         PaginatedOperationListList: {
             /** @example 123 */
@@ -15426,44 +15379,6 @@ export interface operations {
             };
         };
     };
-    tiruert_mac_fossil_fuel_replace_update: {
-        parameters: {
-            query: {
-                /** @description Authorised entity ID. */
-                entity_id: number;
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                page_size?: number;
-                /** @description A search term. */
-                search?: string;
-                /** @description MAC year. */
-                year: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MacFossilFuelInputRequest"][];
-                "application/x-www-form-urlencoded": components["schemas"]["MacFossilFuelInputRequest"][];
-                "multipart/form-data": components["schemas"]["MacFossilFuelInputRequest"][];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedMacFossilFuelList"];
-                };
-            };
-        };
-    };
     tiruert_objectives_retrieve: {
         parameters: {
             query: {
@@ -16554,6 +16469,10 @@ export interface operations {
                  *     * `-working_date` - Working date (décroissant)
                  *     * `latest_status` - Latest status
                  *     * `-latest_status` - Latest status (décroissant)
+                 *     * `ghg_reduction_heat` - Ghg reduction heat
+                 *     * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
+                 *     * `ghg_reduction_electricity` - Ghg reduction electricity
+                 *     * `-ghg_reduction_electricity` - Ghg reduction electricity (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -16610,7 +16529,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedActionList"];
+                    "application/json": components["schemas"]["PaginatedActionSchemaList"];
                 };
             };
         };
@@ -16643,22 +16562,8 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Action"];
+                    "application/json": components["schemas"]["ActionSchema"];
                 };
-            };
-            /** @description No response body */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No response body */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -16687,7 +16592,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Action"];
+                    "application/json": components["schemas"]["ActionSchema"];
                 };
             };
         };
@@ -16815,6 +16720,10 @@ export interface operations {
                  *     * `-working_date` - Working date (décroissant)
                  *     * `latest_status` - Latest status
                  *     * `-latest_status` - Latest status (décroissant)
+                 *     * `ghg_reduction_heat` - Ghg reduction heat
+                 *     * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
+                 *     * `ghg_reduction_electricity` - Ghg reduction electricity
+                 *     * `-ghg_reduction_electricity` - Ghg reduction electricity (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -17023,6 +16932,10 @@ export interface operations {
                  *     * `-working_date` - Working date (décroissant)
                  *     * `latest_status` - Latest status
                  *     * `-latest_status` - Latest status (décroissant)
+                 *     * `ghg_reduction_heat` - Ghg reduction heat
+                 *     * `-ghg_reduction_heat` - Ghg reduction heat (décroissant)
+                 *     * `ghg_reduction_electricity` - Ghg reduction electricity
+                 *     * `-ghg_reduction_electricity` - Ghg reduction electricity (décroissant)
                  */
                 order_by?: PathsApiTraceabilityActionsGetParametersQueryOrder_by[];
                 /** @description Which field to use when ordering the results. */
@@ -17596,6 +17509,8 @@ export enum PathsApiTraceabilityActionsGetParametersQueryIndustry {
 }
 export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinuscarbure_id = "-carbure_id",
+    ValueMinusghg_reduction_electricity = "-ghg_reduction_electricity",
+    ValueMinusghg_reduction_heat = "-ghg_reduction_heat",
     ValueMinusholder = "-holder",
     ValueMinuslatest_status = "-latest_status",
     ValueMinusmaterial = "-material",
@@ -17606,6 +17521,8 @@ export enum PathsApiTraceabilityActionsGetParametersQueryOrder_by {
     ValueMinusstatus = "-status",
     ValueMinusworking_date = "-working_date",
     carbure_id = "carbure_id",
+    ghg_reduction_electricity = "ghg_reduction_electricity",
+    ghg_reduction_heat = "ghg_reduction_heat",
     holder = "holder",
     latest_status = "latest_status",
     material = "material",
