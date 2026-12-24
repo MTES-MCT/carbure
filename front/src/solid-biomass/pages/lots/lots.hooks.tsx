@@ -9,6 +9,7 @@ import { useActionFields } from "traceability/hooks/action-fields"
 import { useActionFilters } from "traceability/hooks/use-action-filters"
 import { ActionIndustry, ActionQuery, ActionType } from "traceability/types"
 import { formatUnitActionDecimal } from "traceability/utils/formatters"
+import { GhgReductionCell } from "solid-biomass/components/ghg-reduction-cell"
 
 const SOLID_BIOMASS_LOT_QUERY: Partial<ActionQuery> = {
   type: [ActionType.CONSUME],
@@ -71,6 +72,11 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
       { ...columns.working_year, header: t("Année de livraison") },
       columns.shipping_distance_range,
       columns.quantity,
+      {
+        key: "ghg_reduction_sort_key",
+        header: t("Réduction GES"),
+        cell: (action) => <GhgReductionCell action={action} />,
+      },
     ],
 
     fieldsets: [
