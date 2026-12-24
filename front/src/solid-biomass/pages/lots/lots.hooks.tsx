@@ -84,12 +84,13 @@ export function useSolidBiomassLotsPage(): ActionsPageProps {
       {
         legend: t("Livraison"),
         fields: [
+          { ...fields.working_year, label: t("Année de livraison") },
           fields.supply_country,
           {
             ...fields.shipping_distance_range,
             options: SOLID_BIOMASS_DISTANCE_OPTIONS,
           },
-          { ...fields.working_year, label: t("Année de livraison") },
+          fields.site,
         ],
       },
     ],
