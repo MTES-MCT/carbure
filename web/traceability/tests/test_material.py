@@ -1,8 +1,19 @@
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from traceability.handlers import lookups
 from traceability.models import Material
+
+
+class MaterialAdemeCodeTest(SimpleTestCase):
+    def test_ademe_code_choices(self):
+        field = Material._meta.get_field("ademe_code")
+        for value in ("1A-PFA", "3A-BFVBD", "4A-GR"):
+            self.assertEqual(field.clean(value, None), value)
+        self.assertIsNone(field.clean(None, None))
+        with self.assertRaises(ValidationError):
+            field.clean("4A-GR / C1", None)
 
 
 class MaterialLookupsTest(TestCase):

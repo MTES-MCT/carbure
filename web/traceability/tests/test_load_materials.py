@@ -46,6 +46,29 @@ class LoadMaterialsTest(TestCase):
 
         red_material_ids = MaterialGhgDefault.objects.values("red_material_id")
         self.assertTrue(Material.objects.filter(is_active=True, red_material_id__in=red_material_ids).exists())
+        expected_codes = {
+            "BOIS-SSD": "3A-BFVBD",
+            "BOIS-2910B": "3B-BFVBD",
+            "BOIS-2771": "3C-BFVBD",
+            "BOIS-2770": "3D-BFVBD",
+            "PLQ-BOC-AGRO": "1B-PFA",
+            "PLQ-VERGERS": "1B-PFA",
+            "PLQ-PAYSAGE": "1C-PFA",
+            "GRAN-CONNEXE-1": "4A-GR",
+            "GRAN-CONNEXE-2": "4A-GR",
+            "GRAN-CONNEXE-3": "4A-GR",
+            "GRAN-REMANENT-1": "4A-GR",
+            "GRAN-REMANENT-2": "4A-GR",
+            "GRAN-REMANENT-3": "4A-GR",
+            "GRAN-AGRICOLE": "4B-GR",
+            "GRAN-BOIS-THERM": "4C-GR",
+            "PLQ-REMANENTS": "1A-PFA",
+            "ECORCES": "2A-CIB",
+            "PLQ-SCIERIE": "2B-CIB",
+        }
+        self.assertEqual(
+            dict(Material.objects.filter(ademe_code__isnull=False).values_list("code", "ademe_code")), expected_codes
+        )
 
     def test_retires_and_reactivates_materials_without_replacing_them(self):
         self.load("code,name,unit\nA,Alpha,kg\n")
@@ -76,13 +99,13 @@ class LoadMaterialsTest(TestCase):
 
     def test_imports_and_clears_optional_fields(self):
         catalog = (
-            "code,name,unit,description,category,is_waste_or_residue\n"
-            "A,Alpha,kg,Une description,Bois, 1 \n"
-            "B,Beta,kg,,,0\n"
+            "code,name,unit,description,category,is_waste_or_residue,ademe_code\n"
+            "A,Alpha,kg,Une description,Bois, 1 ,1B-PFA\n"
+            "B,Beta,kg,,,0,\n"
         )
         reset_catalogs = {
             "missing columns": "code,name,unit\nA,Alpha,kg\n",
-            "blank cells": "code,name,unit,description,category,is_waste_or_residue\nA,Alpha,kg,,,\n",
+            "blank cells": "code,name,unit,description,category,is_waste_or_residue,ademe_code\nA,Alpha,kg,,,,\n",
         }
 
         for case, reset_catalog in reset_catalogs.items():
@@ -93,6 +116,8 @@ class LoadMaterialsTest(TestCase):
                 self.other.refresh_from_db()
                 self.assertEqual(self.material.description, "Une description")
                 self.assertEqual(self.material.classification.category, "Bois")
+                self.assertEqual(self.material.ademe_code, "1B-PFA")
+                self.assertIsNone(self.other.ademe_code)
                 self.assertTrue(self.material.is_waste_or_residue)
                 self.assertFalse(self.other.is_waste_or_residue)
 
@@ -100,6 +125,7 @@ class LoadMaterialsTest(TestCase):
                 self.material.refresh_from_db()
                 self.assertEqual(self.material.description, "")
                 self.assertIsNone(self.material.classification)
+                self.assertIsNone(self.material.ademe_code)
                 self.assertFalse(self.material.is_waste_or_residue)
 
     def test_reuses_category_from_the_catalog_classification(self):

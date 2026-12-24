@@ -119,6 +119,7 @@ def sync_materials(catalog, red_materials):
             "unit": row["unit"],
             "is_active": True,
             "description": row.get("description", ""),
+            "ademe_code": row.get("ademe_code") or None,
             "lhv": row.get("lhv") or None,
             "density": row.get("density") or None,
             "classification": classifications.get(row.get("category")),

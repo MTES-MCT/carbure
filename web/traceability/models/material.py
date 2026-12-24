@@ -1,6 +1,21 @@
 from django.db import models
 from django.db.models import Q
 
+ADEME_CODES = {
+    "1A-PFA": "1A-PFA - Plaquettes forestières",
+    "1B-PFA": "1B-PFA - Plaquettes bocagères ou agroforestières",
+    "1C-PFA": "1C-PFA - Plaquettes paysagères ligneuses résiduelles",
+    "2A-CIB": "2A-CIB - Écorces",
+    "2B-CIB": "2B-CIB - Plaquettes produits connexes de scierie (PCS)",
+    "3A-BFVBD": "3A-BFVBD - Déchets de bois non dangereux rubrique réglementaire 2910-A ICPE",
+    "3B-BFVBD": "3B-BFVBD - Déchets de bois non dangereux rubrique réglementaire 2910-B ICPE",
+    "3C-BFVBD": "3C-BFVBD - Déchets de bois non dangereux rubrique réglementaire 2771 ICPE",
+    "3D-BFVBD": "3D-BFVBD - Déchets de bois dangereux rubrique réglementaire 2770 ICPE",
+    "4A-GR": "4A-GR - Granulés bois",
+    "4B-GR": "4B-GR - Granulés d’origine agricole",
+    "4C-GR": "4C-GR - Granulés bois traités thermiquement",
+}
+
 
 class Material(models.Model):
     is_active = models.BooleanField(verbose_name="Active", default=True)
@@ -46,6 +61,14 @@ class Material(models.Model):
         null=True,
         blank=True,
         related_name="materials",
+    )
+
+    ademe_code = models.CharField(
+        verbose_name="Code ADEME",
+        max_length=16,
+        choices=ADEME_CODES,
+        null=True,
+        blank=True,
     )
 
     is_waste_or_residue = models.BooleanField(verbose_name="Déchet ou résidu", default=False)
