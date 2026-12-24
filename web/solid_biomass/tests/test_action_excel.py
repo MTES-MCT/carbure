@@ -15,6 +15,7 @@ from feedstocks.models.classification import Classification
 from solid_biomass.handlers import lookups
 from solid_biomass.handlers.action import SolidBiomassActionHandler
 from solid_biomass.serializers.action_excel_import import SolidBiomassActionExcelImportSerializer
+from solid_biomass.serializers.material_reference import MaterialReferenceSerializer
 from solid_biomass.services.emissions import EMISSION_FIELDS
 from traceability.factories import MaterialFactory
 from traceability.models import Action, ActionStatus, Industry, MaterialGhgDefault, RedMaterial, Tag
@@ -314,16 +315,39 @@ class SolidBiomassActionExcelViewTest(TestCase):
         self.assertEqual(fuels.sheet_state, "visible")
         self.assertEqual(
             [cell.value for cell in fuels[1]],
-            ["Nom", "Catégorie", "Description", "Référentiel RED", "Déchet ou résidu"],
+            ["Nom", "Catégorie", "Description", "Référentiel RED", "Déchet ou résidu", "Valeur GES par défaut ?"],
         )
         self.assertEqual(
             list(fuels.values)[1:],
-            [(self.material.name, "Biomasse forestière", "Bois forestier", self.red_material.code, "Oui")],
+            [(self.material.name, "Biomasse forestière", "Bois forestier", self.red_material.code, "Oui", "Oui")],
         )
         self.assertEqual(fuels["A1"].alignment.indent, sheet["A1"].alignment.indent)
         self.assertEqual(fuels["A1"].font.bold, sheet["A1"].font.bold)
         self.assertAlmostEqual(fuels.column_dimensions["C"].width, 80.7109375)
         self.assertAlmostEqual(fuels.column_dimensions["D"].width, 50.7109375)
+
+    def test_material_reference_identifies_available_ghg_defaults(self):
+        no_defaults = RedMaterial.objects.create(code="Sans valeurs GES")
+        material_without_defaults = MaterialFactory(
+            name="Sans valeurs GES", red_material=no_defaults, tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)]
+        )
+        material_without_red = MaterialFactory(
+            name="Sans matière RED", red_material=None, tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)]
+        )
+        rows = MaterialReferenceSerializer(MaterialReferenceSerializer.Meta.source, many=True).data
+        values = {row["name"]: row["has_ghg_defaults"] for row in rows}
+        self.assertIs(values[self.material.name], True)
+        self.assertIs(values[material_without_defaults.name], False)
+        self.assertIs(values[material_without_red.name], False)
+
+        response = self.client.get(reverse("traceability-action-download-import-template"), self.query)
+        self.assertEqual(response.status_code, 200)
+        workbook = load_workbook(BytesIO(response.content))
+        self.addCleanup(workbook.close)
+        values = {row[0]: row[5] for row in list(workbook["Combustibles"].values)[1:]}
+        self.assertEqual(values[self.material.name], "Oui")
+        self.assertEqual(values[material_without_defaults.name], "Non")
+        self.assertEqual(values[material_without_red.name], "Non")
 
     def test_download_includes_ghg_default_reference_values(self):
         other_red_material = RedMaterial.objects.create(code="Autre combustible RED")

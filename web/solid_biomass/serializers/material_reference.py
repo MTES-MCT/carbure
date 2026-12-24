@@ -1,6 +1,7 @@
+from django.db.models import Exists, OuterRef
 from rest_framework import serializers
 
-from traceability.models import Material
+from traceability.models import Material, MaterialGhgDefault
 from traceability.models.action import Industry
 from traceability.models.material_tag import T, Tag
 
@@ -15,14 +16,18 @@ class MaterialReferenceSerializer(serializers.ModelSerializer[Material]):
         source="red_material.code", label="Référentiel RED", allow_null=True, style={"width": 50}
     )
     is_waste_or_residue = serializers.BooleanField(label="Déchet ou résidu")
+    has_ghg_defaults = serializers.BooleanField(label="Valeur GES par défaut ?", read_only=True)
 
     class Meta:
         model = Material
         sheet_title = "Combustibles"
-        fields = ["name", "category", "description", "red_material", "is_waste_or_residue"]
+        fields = ["name", "category", "description", "red_material", "is_waste_or_residue", "has_ghg_defaults"]
 
         source = (
             Material.objects.filter(T(Tag.INDUSTRY, Industry.SOLID_BIOMASS), is_active=True)
             .select_related("classification", "red_material")
             .order_by("name")
+            .annotate(
+                has_ghg_defaults=Exists(MaterialGhgDefault.objects.filter(red_material_id=OuterRef("red_material_id")))
+            )
         )
