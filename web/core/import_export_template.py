@@ -121,12 +121,15 @@ def _cell_format(workbook, background=None, **props):
     return workbook.add_format(props)
 
 
-def _formats_for_column(workbook, background=None):
+def _formats_for_column(workbook, background=None, indent=0, valign=None):
     """Header, hint row and data cells of a column share the same background."""
+    alignment = {"valign": valign} if valign else {}
     return {
-        "header": _cell_format(workbook, background, bold=True, text_wrap=True, valign="vcenter"),
-        "comment": _cell_format(workbook, background, italic=True, font_color="#000000", text_wrap=True),
-        "column": _cell_format(workbook, background),
+        "header": _cell_format(workbook, background, bold=True, text_wrap=True, valign="vcenter", indent=indent),
+        "comment": _cell_format(
+            workbook, background, italic=True, font_color="#000000", text_wrap=True, indent=indent, **alignment
+        ),
+        "column": _cell_format(workbook, background, indent=indent, **alignment),
     }
 
 
@@ -161,10 +164,13 @@ def _add_dropdown(main_sheet, reference_sheet, col, spec, first_data_row, data_f
             main_sheet.write_blank(row, col, None, data_format)
 
 
-def create_import_template(title: str, columns: list[TemplateColumns]):
+def create_import_template(
+    title: str, columns: list[TemplateColumns], indent: int = 0, data_row_height: int = 15, valign: str | None = None
+):
     path = f"/tmp/{to_snake_case(title)}_import_template_{uuid4()}.xlsx"
     workbook = xlsxwriter.Workbook(path)
     main_sheet = workbook.add_worksheet(title)
+    main_sheet.set_default_row(data_row_height)
     reference_sheet = workbook.add_worksheet("References")
     reference_sheet.hide()
     reference_sheet.protect()
@@ -176,7 +182,7 @@ def create_import_template(title: str, columns: list[TemplateColumns]):
         main_sheet.set_row(DATA_START_ROW - 1, 60)
 
     for col, spec in enumerate(columns):
-        formats = _formats_for_column(workbook, spec.get("background"))
+        formats = _formats_for_column(workbook, spec.get("background"), indent=indent, valign=valign)
         _write_column(main_sheet, col, spec, formats, has_comments)
         _add_dropdown(main_sheet, reference_sheet, col, spec, first_data_row, formats["column"])
 

@@ -39,4 +39,4 @@ def generate_template(fields, title):
     columns = build_template_columns(fields)
     for column, field in zip(columns, fields.values()):
         column["options"] = get_field_options(field)
-    return create_import_template(title, columns)
+    return create_import_template(title, columns, indent=1, data_row_height=18, valign="vcenter")

@@ -23,6 +23,7 @@ SBMaterialField = partial(
     MaterialField,
     label="Combustible",
     help_text="Référentiel",
+    style={"background": ExcelColor.GREEN},
 )
 
 DeliveredQuantityField = partial(

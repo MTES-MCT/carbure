@@ -1,5 +1,6 @@
 from django.test import TestCase
 from openpyxl import load_workbook
+from rest_framework import serializers
 
 from traceability.services.excel_parser import ExcelParseError, parse_file
 from traceability.services.excel_template import generate_template
@@ -7,6 +8,28 @@ from traceability.tests.excel import GENERIC_ROW, GenericExcelHandler, fill_acti
 
 
 class ActionExcelTemplateTest(TestCase):
+    def test_template_cells_have_text_indent(self):
+        fields = {
+            "name": serializers.CharField(label="Nom", help_text="Indication"),
+            "type": serializers.ChoiceField(label="Type", choices=["A", "B"]),
+        }
+        with generate_template(fields, "Actions") as file_handle:
+            workbook = load_workbook(filename=file_handle)
+        self.addCleanup(workbook.close)
+        sheet = workbook["Actions"]
+
+        self.assertEqual(sheet["A1"].alignment.indent, 1)
+        self.assertEqual(sheet["A2"].alignment.indent, 1)
+        self.assertEqual(sheet.column_dimensions["A"].alignment.indent, 1)
+        self.assertEqual(sheet["B3"].alignment.indent, 1)
+        self.assertEqual(sheet.sheet_format.defaultRowHeight, 18)
+        self.assertEqual(sheet.row_dimensions[1].height, 30)
+        self.assertEqual(sheet.row_dimensions[2].height, 60)
+        self.assertEqual(sheet["A1"].alignment.vertical, "center")
+        self.assertEqual(sheet["A2"].alignment.vertical, "center")
+        self.assertEqual(sheet.column_dimensions["A"].alignment.vertical, "center")
+        self.assertEqual(sheet["B3"].alignment.vertical, "center")
+
     def test_template_headers_match_handler_columns(self):
         handler = GenericExcelHandler()
         serializer = handler.excel_import_serializer_class(context={"handler": handler})
