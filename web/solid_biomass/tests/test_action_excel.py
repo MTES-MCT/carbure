@@ -252,6 +252,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
     def test_download_has_the_requested_headers_hints_and_dropdowns(self):
         self.material.classification = Classification.objects.create(category="Biomasse forestière")
         self.material.description = "Bois forestier"
+        self.material.ademe_code = "1A-PFA"
         self.material.is_waste_or_residue = True
         self.material.save()
         MaterialFactory(name="Hydrogène", tags=[(Tag.INDUSTRY, Industry.H2)])
@@ -315,16 +316,24 @@ class SolidBiomassActionExcelViewTest(TestCase):
         self.assertEqual(fuels.sheet_state, "visible")
         self.assertEqual(
             [cell.value for cell in fuels[1]],
-            ["Nom", "Catégorie", "Description", "Référentiel RED", "Déchet ou résidu", "Valeur GES par défaut ?"],
+            [
+                "Nom",
+                "Référentiel ADEM",
+                "Catégorie",
+                "Description",
+                "Référentiel RED",
+                "Déchet ou résidu",
+                "Valeur GES par défaut ?",
+            ],
         )
         self.assertEqual(
             list(fuels.values)[1:],
-            [(self.material.name, "Biomasse forestière", "Bois forestier", self.red_material.code, "Oui", "Oui")],
+            [(self.material.name, "1A-PFA", "Biomasse forestière", "Bois forestier", self.red_material.code, "Oui", "Oui")],
         )
         self.assertEqual(fuels["A1"].alignment.indent, sheet["A1"].alignment.indent)
         self.assertEqual(fuels["A1"].font.bold, sheet["A1"].font.bold)
-        self.assertAlmostEqual(fuels.column_dimensions["C"].width, 80.7109375)
-        self.assertAlmostEqual(fuels.column_dimensions["D"].width, 50.7109375)
+        self.assertAlmostEqual(fuels.column_dimensions["D"].width, 80.7109375)
+        self.assertAlmostEqual(fuels.column_dimensions["E"].width, 50.7109375)
 
     def test_material_reference_identifies_available_ghg_defaults(self):
         no_defaults = RedMaterial.objects.create(code="Sans valeurs GES")
@@ -344,7 +353,9 @@ class SolidBiomassActionExcelViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         workbook = load_workbook(BytesIO(response.content))
         self.addCleanup(workbook.close)
-        values = {row[0]: row[5] for row in list(workbook["Combustibles"].values)[1:]}
+        rows = list(workbook["Combustibles"].values)[1:]
+        self.assertIsNone(next(row[1] for row in rows if row[0] == material_without_red.name))
+        values = {row[0]: row[6] for row in rows}
         self.assertEqual(values[self.material.name], "Oui")
         self.assertEqual(values[material_without_defaults.name], "Non")
         self.assertEqual(values[material_without_red.name], "Non")
