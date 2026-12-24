@@ -92,7 +92,7 @@ class ActionViewset(
     def get_queryset(self):
         queryset = self.scope_queryset(self.queryset)
         if self.request.method in ("GET", "HEAD"):
-            queryset = self.request.handler.enrich_queryset(queryset, self.request.entity)
+            queryset = self.request.handler.enrich_queryset(queryset)
         if self.action == "status":
             return queryset.select_for_update()
         return queryset
@@ -114,7 +114,7 @@ class ActionViewset(
             return actions
 
         ids = [action.pk for action in actions]
-        queryset = self.request.handler.enrich_queryset(self.queryset.filter(pk__in=ids), self.request.entity)
+        queryset = self.request.handler.enrich_queryset(self.queryset.filter(pk__in=ids))
         annotated = {action.pk: action for action in annotate_parent_chain(queryset)}
         ordered = [annotated[pk] for pk in ids]
         return attach_inherited_fields(ordered)

@@ -11,5 +11,5 @@ class SolidBiomassActionHandler(ActionIndustryHandler):
     excel_import_serializer_class = SolidBiomassActionExcelImportSerializer
 
     @classmethod
-    def enrich_queryset(cls, queryset, entity):
-        return annotate_ghg_reduction(queryset, entity)
+    def enrich_queryset(cls, queryset):
+        return annotate_ghg_reduction(queryset)

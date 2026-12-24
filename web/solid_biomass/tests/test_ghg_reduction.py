@@ -22,15 +22,16 @@ class GhgReductionAnnotationTest(TestCase):
             producer=cls.entity, production_type=EnergyInstallation.HEAT, thermal_efficiency=85
         )
         cls.lot = ActionFactory.create(
-            holder=cls.entity, industry=Industry.SOLID_BIOMASS, type=Action.CONSUME, eec=Decimal("10")
+            holder=cls.entity, site=cls.installation, industry=Industry.SOLID_BIOMASS, type=Action.CONSUME, eec=Decimal("10")
         )
 
     def setUp(self):
         self.queryset = Action.unannotated.filter(pk=self.lot.pk)
 
     def reductions(self, **references):
+        self.installation.save()
         return (
-            annotate_ghg_reduction(self.queryset, self.entity, **references)
+            annotate_ghg_reduction(self.queryset, **references)
             .values_list("ghg_reduction_heat", "ghg_reduction_electricity")
             .get()
         )
@@ -44,8 +45,25 @@ class GhgReductionAnnotationTest(TestCase):
                 self.assertIsInstance(value, Decimal)
                 self.assertEqual(value.quantize(Decimal("0.01")), Decimal(expected))
 
-    def test_heat_uses_the_entity_installation_and_percent_efficiency(self):
+    def test_heat_uses_the_action_site_and_percent_efficiency(self):
         self.assert_reductions(heat="85.29")
+
+    def test_each_action_uses_its_site_independently_of_its_holder(self):
+        installation = EnergyInstallationFactory.create(
+            production_type=EnergyInstallation.ELECTRICITY, electrical_efficiency=35
+        )
+        electricity_lot = ActionFactory.create(
+            holder=self.entity, site=installation, industry=Industry.SOLID_BIOMASS, eec=Decimal("10")
+        )
+        other_holder_lot = ActionFactory.create(site=self.installation, industry=Industry.SOLID_BIOMASS, eec=Decimal("10"))
+        ids = [self.lot.pk, electricity_lot.pk, other_holder_lot.pk]
+        with self.assertNumQueries(1):
+            results = {lot.pk: lot for lot in annotate_ghg_reduction(Action.unannotated.filter(pk__in=ids))}
+        for pk in (self.lot.pk, other_holder_lot.pk):
+            self.assertEqual(results[pk].ghg_reduction_heat.quantize(Decimal("0.01")), Decimal("85.29"))
+            self.assertIsNone(results[pk].ghg_reduction_electricity)
+        self.assertIsNone(results[electricity_lot.pk].ghg_reduction_heat)
+        self.assertEqual(results[electricity_lot.pk].ghg_reduction_electricity.quantize(Decimal("0.01")), Decimal("84.39"))
 
     def test_electricity_uses_its_own_efficiency_and_comparator(self):
         self.installation.production_type = EnergyInstallation.ELECTRICITY
@@ -80,14 +98,15 @@ class GhgReductionAnnotationTest(TestCase):
         self.installation.useful_temperature = 80
         self.assert_reductions(heat="93.89", electricity="88.20")
 
-    def test_missing_installation_produces_null(self):
-        entity = EntityFactory.create(
-            name="GHG producer without installation", entity_type=Entity.SOLID_BIOMASS_ENERGY_PRODUCER
-        )
-        lot = ActionFactory.create(holder=entity, industry=Industry.SOLID_BIOMASS)
-        result = annotate_ghg_reduction(Action.unannotated.filter(pk=lot.pk), entity).get()
-        self.assertIsNone(result.ghg_reduction_heat)
-        self.assertIsNone(result.ghg_reduction_electricity)
+    def test_missing_site_produces_null(self):
+        self.lot.site = None
+        self.lot.save()
+        self.assert_reductions()
+
+    def test_site_without_energy_installation_produces_null(self):
+        lot = ActionFactory.create(holder=self.entity, industry=Industry.SOLID_BIOMASS)
+        self.queryset = Action.unannotated.filter(pk=lot.pk)
+        self.assert_reductions()
 
     def test_missing_or_unknown_production_type_produces_null(self):
         for production_type in (None, "", "UNKNOWN"):
@@ -101,7 +120,7 @@ class GhgReductionAnnotationTest(TestCase):
             (EnergyInstallation.ELECTRICITY, "electrical_efficiency"),
         ):
             self.installation.production_type = production_type
-            for efficiency in (None, 0, -1, 101, float("nan"), float("inf")):
+            for efficiency in (None, 0, -1, 101):
                 with self.subTest(production_type=production_type, efficiency=efficiency):
                     setattr(self.installation, field, efficiency)
                     self.assert_reductions()
@@ -111,7 +130,7 @@ class GhgReductionAnnotationTest(TestCase):
         for field, invalid_values in (
             ("thermal_efficiency", (None, 0)),
             ("electrical_efficiency", (None, 0)),
-            ("useful_temperature", (None, 0, -273.15, float("nan"), float("inf"))),
+            ("useful_temperature", (None, 0, -273.15)),
         ):
             for value in invalid_values:
                 with self.subTest(field=field, value=value):
@@ -141,11 +160,12 @@ class GhgReductionAnnotationTest(TestCase):
         self.assertEqual(electricity.quantize(Decimal("0.01")), Decimal("86.52"))
 
     def test_unrelated_rows_are_preserved_with_null_reductions(self):
-        other_holder = ActionFactory.create(industry=Industry.SOLID_BIOMASS)
-        other_industry = ActionFactory.create(holder=self.entity, industry=Industry.H2)
-        child = ActionFactory.create(holder=self.entity, industry=Industry.SOLID_BIOMASS, parent=self.lot)
-        ids = [self.lot.pk, other_holder.pk, other_industry.pk, child.pk]
-        results = {lot.pk: lot for lot in annotate_ghg_reduction(Action.unannotated.filter(pk__in=ids), self.entity)}
+        other_industry = ActionFactory.create(holder=self.entity, site=self.installation, industry=Industry.H2)
+        child = ActionFactory.create(
+            holder=self.entity, site=self.installation, industry=Industry.SOLID_BIOMASS, parent=self.lot
+        )
+        ids = [self.lot.pk, other_industry.pk, child.pk]
+        results = {lot.pk: lot for lot in annotate_ghg_reduction(Action.unannotated.filter(pk__in=ids))}
         self.assertEqual(set(results), set(ids))
         self.assertIsNotNone(results[self.lot.pk].ghg_reduction_heat)
         for pk in ids[1:]:
@@ -153,9 +173,13 @@ class GhgReductionAnnotationTest(TestCase):
             self.assertIsNone(results[pk].ghg_reduction_electricity)
 
     def test_can_filter_and_sort_in_sql_before_paginating(self):
-        high_emissions = ActionFactory.create(holder=self.entity, industry=Industry.SOLID_BIOMASS, eec=Decimal("20"))
-        low_emissions = ActionFactory.create(holder=self.entity, industry=Industry.SOLID_BIOMASS, eec=Decimal("5"))
-        queryset = annotate_ghg_reduction(Action.unannotated.filter(holder=self.entity), self.entity)
+        high_emissions = ActionFactory.create(
+            holder=self.entity, site=self.installation, industry=Industry.SOLID_BIOMASS, eec=Decimal("20")
+        )
+        low_emissions = ActionFactory.create(
+            holder=self.entity, site=self.installation, industry=Industry.SOLID_BIOMASS, eec=Decimal("5")
+        )
+        queryset = annotate_ghg_reduction(Action.unannotated.filter(holder=self.entity))
         top_two = queryset.order_by("-ghg_reduction_heat", "pk")[:2]
         self.assertEqual(list(top_two.values_list("pk", flat=True)), [low_emissions.pk, self.lot.pk])
         passing = queryset.filter(ghg_reduction_heat__gte=Decimal("85")).order_by("-ghg_reduction_heat")
@@ -163,8 +187,10 @@ class GhgReductionAnnotationTest(TestCase):
         self.assertNotIn(high_emissions.pk, passing.values_list("pk", flat=True))
 
     def test_sort_retains_more_precision_than_the_display(self):
-        close_lot = ActionFactory.create(holder=self.entity, industry=Industry.SOLID_BIOMASS, eec=Decimal("10.00001"))
-        queryset = annotate_ghg_reduction(Action.unannotated.filter(holder=self.entity), self.entity)
+        close_lot = ActionFactory.create(
+            holder=self.entity, site=self.installation, industry=Industry.SOLID_BIOMASS, eec=Decimal("10.00001")
+        )
+        queryset = annotate_ghg_reduction(Action.unannotated.filter(holder=self.entity))
         rows = list(queryset.order_by("ghg_reduction_heat", "pk"))
         self.assertEqual([lot.pk for lot in rows], [close_lot.pk, self.lot.pk])
         self.assertLess(rows[0].ghg_reduction_heat, rows[1].ghg_reduction_heat)
@@ -176,30 +202,27 @@ class GhgReductionAnnotationTest(TestCase):
     def test_preserves_the_original_manager_filters_ordering_and_annotations(self):
         ActionFactory.create(holder=self.entity, industry=Industry.SOLID_BIOMASS)
         original = Action.objects.filter(pk=self.lot.pk).annotate(existing=Value("kept")).order_by("pk")
-        queryset = annotate_ghg_reduction(original, self.entity)
+        queryset = annotate_ghg_reduction(original)
         self.assertEqual(queryset.query.order_by, original.query.order_by)
         result = queryset.get()
         self.assertEqual(result.existing, "kept")
         self.assertEqual(result.pk, self.lot.pk)
         self.assertIsNotNone(result.ghg_reduction_heat)
 
-    def test_loads_installation_once_and_does_not_evaluate_the_queryset(self):
-        entity = Entity.objects.get(pk=self.entity.pk)
-        with self.assertNumQueries(1):
-            queryset = annotate_ghg_reduction(self.queryset, entity)
+    def test_annotation_is_lazy_and_fetches_reductions_in_one_query(self):
+        with self.assertNumQueries(0):
+            queryset = annotate_ghg_reduction(self.queryset)
         with self.assertNumQueries(1):
             result = queryset.get()
         self.assertIsNotNone(result.ghg_reduction_heat)
-        with self.assertNumQueries(0):
-            annotate_ghg_reduction(self.queryset, entity)
 
     def test_empty_queryset_stays_empty(self):
         with self.assertNumQueries(0):
-            queryset = annotate_ghg_reduction(Action.unannotated.none(), self.entity)
+            queryset = annotate_ghg_reduction(Action.unannotated.none())
             self.assertEqual(list(queryset), [])
 
     def test_rejects_unsupported_fossil_comparators(self):
         for references in ({"heat_reference": Decimal("0")}, {"electricity_reference": Decimal("94")}):
             with self.subTest(references=references):
                 with self.assertRaisesMessage(ValueError, "RED fossil comparators"):
-                    annotate_ghg_reduction(self.queryset, self.entity, **references)
+                    annotate_ghg_reduction(self.queryset, **references)

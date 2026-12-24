@@ -47,7 +47,7 @@ Le graphe commun des changements de statut est défini par `ActionStatus.TRANSIT
 
 Le viewset restreint le queryset à la filière du handler et aux actions détenues par l'entité ou dont elle détient le parent. Si l'entité satisfait `handler.admin_permission`, elle voit toutes les actions de cette filière.
 
-Les lectures `GET` et `HEAD` passent ensuite par `handler.enrich_queryset(queryset, entity)`, avant les filtres et la pagination. Le hook est neutre par défaut ; biomasse solide y ajoute ses réductions GES. Il s'applique aussi aux lectures `/filters/` et `/years/`. Pour la liste, le détail et la réponse de création, `ActionViewset.enrich_actions` recharge les actions sélectionnées avec les annotations communes et rappelle le hook du handler pour les annotations métier.
+Les lectures `GET` et `HEAD` passent ensuite par `handler.enrich_queryset(queryset)`, avant les filtres et la pagination. Le hook est neutre par défaut ; biomasse solide y ajoute ses réductions GES à partir du site de chaque action. Il s'applique aussi aux lectures `/filters/` et `/years/`. Pour la liste, le détail et la réponse de création, `ActionViewset.enrich_actions` recharge les actions sélectionnées avec les annotations communes et rappelle le hook du handler pour les annotations métier.
 
 ## Ce que la filière personnalise
 

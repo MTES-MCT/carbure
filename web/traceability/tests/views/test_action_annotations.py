@@ -35,7 +35,7 @@ class AnnotatedActionFilter(ActionFilter):
 class AnnotationHookTest(SimpleTestCase):
     def test_default_hook_returns_the_original_queryset(self):
         queryset = Action.unannotated.all()
-        self.assertIs(ActionIndustryHandler.enrich_queryset(queryset, Entity(pk=1)), queryset)
+        self.assertIs(ActionIndustryHandler.enrich_queryset(queryset), queryset)
 
     def test_writes_skip_annotations_and_status_keeps_its_lock(self):
         for method, action in (("POST", "status"), ("POST", "bulk_status"), ("POST", "create"), ("DELETE", "destroy")):
@@ -57,14 +57,25 @@ class ActionViewsetAnnotationTest(TestCase):
     def setUp(self):
         self.entity = Entity.objects.create(name="Biomass heat producer", entity_type=Entity.SOLID_BIOMASS_ENERGY_PRODUCER)
         setup_current_user(self, "annotations@carbure.local", "Tester", "password", [(self.entity, "RW")])
-        EnergyInstallationFactory.create(
+        self.installation = EnergyInstallationFactory.create(
             producer=self.entity, production_type=EnergyInstallation.HEAT, thermal_efficiency=85
         )
         self.lot = ActionFactory.create(
-            holder=self.entity, industry=Industry.SOLID_BIOMASS, working_date="2024-12-31", eec=Decimal("10")
+            holder=self.entity,
+            site=self.installation,
+            industry=Industry.SOLID_BIOMASS,
+            working_date="2024-12-31",
+            eec=Decimal("10"),
+        )
+        other_installation = EnergyInstallationFactory.create(
+            production_type=EnergyInstallation.HEAT, thermal_efficiency=100
         )
         self.better_lot = ActionFactory.create(
-            holder=self.entity, industry=Industry.SOLID_BIOMASS, working_date="2026-12-31", eec=Decimal("5")
+            holder=self.entity,
+            site=other_installation,
+            industry=Industry.SOLID_BIOMASS,
+            working_date="2026-12-31",
+            eec=Decimal("5"),
         )
         self.outsider = ActionFactory.create(industry=Industry.SOLID_BIOMASS)
         self.other_industry = ActionFactory.create(holder=self.entity, industry=Industry.H2)
@@ -76,10 +87,9 @@ class ActionViewsetAnnotationTest(TestCase):
         scoped_ids = []
         enrich_queryset = SolidBiomassActionHandler.enrich_queryset
 
-        def capture(queryset, entity):
+        def capture(queryset):
             scoped_ids.append(list(queryset.values_list("pk", flat=True)))
-            self.assertEqual(entity, self.entity)
-            return enrich_queryset(queryset, entity)
+            return enrich_queryset(queryset)
 
         with patch.object(SolidBiomassActionHandler, "enrich_queryset", side_effect=capture):
             response = self.client.get(reverse("traceability-action-list"), self.query)
@@ -99,7 +109,7 @@ class ActionViewsetAnnotationTest(TestCase):
         self.assertEqual(len(response.data["results"]), 1)
         row = response.data["results"][0]
         self.assertEqual(row["id"], self.better_lot.pk)
-        self.assertEqual(row["ghg_reduction_heat"], "92.65")
+        self.assertEqual(row["ghg_reduction_heat"], "93.75")
         self.assertIsNone(row["ghg_reduction_electricity"])
         self.assertIn("total", row["total_emissions"])
         self.assertEqual(row["inherited_fields"]["origin_material"]["id"], self.better_lot.material_id)
@@ -126,9 +136,7 @@ class ActionViewsetAnnotationTest(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_page_enrichment_preserves_order_and_industry_values(self):
-        queryset = SolidBiomassActionHandler.enrich_queryset(
-            Action.objects.filter(pk__in=[self.lot.pk, self.better_lot.pk]), self.entity
-        )
+        queryset = SolidBiomassActionHandler.enrich_queryset(Action.objects.filter(pk__in=[self.lot.pk, self.better_lot.pk]))
         page = list(queryset.order_by("-ghg_reduction_heat"))
         view = ActionViewset()
         view.request = SimpleNamespace(entity=self.entity, handler=SolidBiomassActionHandler)

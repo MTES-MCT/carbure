@@ -56,6 +56,6 @@ class ActionIndustryHandler:
         return [permission()]
 
     @classmethod
-    def enrich_queryset(cls, queryset, _entity: Entity):
+    def enrich_queryset(cls, queryset):
         """Prepare the industry queryset for filtering, ordering and serialization."""
         return queryset

@@ -23,9 +23,7 @@ E = eec + el + ep + etd + eu - esca - eccs - eccr
 
 ## 2. Émissions de l'énergie produite
 
-Les émissions du combustible sont rapportées à l'énergie produite en tenant
-compte du rendement de l'installation. Les rendements ci-dessous sont exprimés
-en fractions : par exemple, un rendement de 80 % vaut `0,80`.
+Les émissions du combustible sont rapportées à l'énergie produite en tenant compte des caractéristiques de l'installation énergétique définie par le site de chaque action. Les rendements ci-dessous sont exprimés en fractions : par exemple, un rendement de 80 % vaut `0,80`.
 
 Pour une production de **chaleur seule**, avec le rendement thermique `ηh` :
 
