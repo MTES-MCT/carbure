@@ -318,7 +318,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
         )
         self.assertEqual(
             list(fuels.values)[1:],
-            [(self.material.name, "Biomasse forestière", "Bois forestier", self.red_material.code, True)],
+            [(self.material.name, "Biomasse forestière", "Bois forestier", self.red_material.code, "Oui")],
         )
         self.assertEqual(fuels["A1"].alignment.indent, sheet["A1"].alignment.indent)
         self.assertEqual(fuels["A1"].font.bold, sheet["A1"].font.bold)

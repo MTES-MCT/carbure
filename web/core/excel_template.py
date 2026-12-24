@@ -104,6 +104,8 @@ def write_data_sheet(workbook, definition: ExcelSheet, indent=0, valign=None):
     for row_index, row in enumerate(definition["rows"], start=data_row - 1):
         for col, value in enumerate(row):
             cell_format = formats[col]["column"]
+            if isinstance(value, bool):
+                value = "Oui" if value else "Non"
             if isinstance(value, str):
                 sheet.write_string(row_index, col, value, cell_format)
             else:

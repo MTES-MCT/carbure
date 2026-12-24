@@ -63,7 +63,7 @@ class ReferenceSheetTemplateTest(SimpleTestCase):
         self.assertEqual(workbook.sheetnames, ["Actions", "References", "Combustibles", "Sites"])
         self.assertEqual(
             list(workbook["Combustibles"].values),
-            [("Nom", "Catégorie", "Déchet"), ("Bois", "Forêt", False), ("=texte", None, True)],
+            [("Nom", "Catégorie", "Déchet"), ("Bois", "Forêt", "Non"), ("=texte", None, "Oui")],
         )
         self.assertEqual(workbook["Combustibles"]["A3"].data_type, "s")
         self.assertEqual(workbook["Sites"]["A1"].value, "Site")
