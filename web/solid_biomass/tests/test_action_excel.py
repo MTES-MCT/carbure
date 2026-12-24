@@ -325,6 +325,44 @@ class SolidBiomassActionExcelViewTest(TestCase):
         self.assertAlmostEqual(fuels.column_dimensions["C"].width, 80.7109375)
         self.assertAlmostEqual(fuels.column_dimensions["D"].width, 50.7109375)
 
+    def test_download_includes_ghg_default_reference_values(self):
+        other_red_material = RedMaterial.objects.create(code="Autre combustible RED")
+        open_range = MaterialGhgDefault.objects.create(
+            red_material=other_red_material,
+            distance_min=10000,
+            distance_max=None,
+            **self.default_values,
+            total=Decimal("5.6"),
+        )
+        response = self.client.get(reverse("traceability-action-download-import-template"), self.query)
+
+        self.assertEqual(response.status_code, 200)
+        workbook = load_workbook(BytesIO(response.content))
+        self.addCleanup(workbook.close)
+        sheet = workbook["Valeurs GES par défaut"]
+        self.assertEqual(sheet.sheet_state, "visible")
+        self.assertEqual(
+            [cell.value for cell in sheet[1]],
+            [
+                "Combustible",
+                "Distance de transport",
+                "clé",
+                "eec (gCO₂eq/MJ)",
+                "ep (gCO₂eq/MJ)",
+                "etd (gCO₂eq/MJ)",
+                "eu Émissions hors CO₂ (gCO₂eq/MJ)",
+                "Total (gCO₂eq/MJ)",
+            ],
+        )
+        self.assertEqual(
+            list(sheet.values)[1:],
+            [
+                (other_red_material.code, "10000+", open_range.pk, 1.1, 0.4, 3.6, 0.5, 5.6),
+                (self.red_material.code, "1-500", self.default.pk, 1.1, 0.4, 3.6, 0.5, 5.6),
+            ],
+        )
+        self.assertEqual(sheet["D2"].data_type, "n")
+
     def test_import_stores_consumptions_in_kilograms_without_pos_ids(self):
         for _ in range(2):
             response = self.post_import()

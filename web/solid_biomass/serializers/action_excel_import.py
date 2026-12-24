@@ -8,6 +8,7 @@ from rest_framework import serializers
 from core.excel import ExcelColor
 from core.serializer_fields import LabelChoiceField
 from core.serializers import check_fields_required
+from solid_biomass.serializers.ghg_default_reference import GhgDefaultReferenceSerializer
 from solid_biomass.serializers.material_reference import MaterialReferenceSerializer
 from solid_biomass.services.emissions import EMISSION_FIELDS, get_default_emissions
 from traceability.models import Action, ActionStatus
@@ -93,6 +94,7 @@ class SolidBiomassActionExcelImportSerializer(ActionExcelImportSerializer):
         initial_status = ActionStatus.PENDING
         reference_sheets = [
             MaterialReferenceSerializer,
+            GhgDefaultReferenceSerializer,
         ]
         fields = [
             "material",
