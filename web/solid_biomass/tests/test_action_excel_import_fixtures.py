@@ -8,6 +8,7 @@ from rest_framework.test import APITestCase
 
 from core.models import Entity, StoredFile
 from core.tests_utils import setup_current_user
+from solid_biomass.factories import EnergyInstallationFactory
 from traceability.factories import MaterialFactory
 from traceability.models import Action, ActionStatus, Industry, MaterialGhgDefault, RedMaterial, Tag
 
@@ -19,6 +20,7 @@ class SolidBiomassActionExcelImportFixtureTest(APITestCase):
 
     def setUp(self):
         self.entity = Entity.objects.create(name="Chaufferie", entity_type=Entity.SOLID_BIOMASS_ENERGY_PRODUCER)
+        self.installation = EnergyInstallationFactory(producer=self.entity)
         setup_current_user(self, "biomass@carbure.local", "Tester", "password", [(self.entity, "RW")])
         self.wood = self.create_material("WOOD", "Plaquettes forestières issues de rémanents")
         self.pellets = self.create_material("PELLETS", "Granulés de bois connexes de procédés (type 1)")
@@ -98,6 +100,7 @@ class SolidBiomassActionExcelImportFixtureTest(APITestCase):
                 self.assertEqual(action.status, ActionStatus.PENDING)
                 self.assertEqual(action.industry, Industry.SOLID_BIOMASS)
                 self.assertEqual(action.holder, self.entity)
+                self.assertEqual(action.site, self.installation.site_ptr)
                 self.assertEqual(action.material, material)
                 self.assertEqual(action.quantity, Decimal(quantity))
                 self.assertEqual(action.working_date, date(year, 12, 31))

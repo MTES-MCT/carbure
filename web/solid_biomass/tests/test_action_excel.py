@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 
 from core.models import Entity, Pays, StoredFile
 from core.tests_utils import setup_current_user
+from solid_biomass.factories import EnergyInstallationFactory
 from solid_biomass.handlers import lookups
 from solid_biomass.handlers.action import SolidBiomassActionHandler
 from solid_biomass.serializers.action_excel_import import SolidBiomassActionExcelImportSerializer
@@ -52,13 +53,15 @@ class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
             red_material=SimpleNamespace(ghg_defaults=Mock(all=Mock(return_value=self.defaults))),
         )
         self.country = SimpleNamespace(name="France")
+        self.site = SimpleNamespace(name="Chaufferie")
         self.context = {
+            "entity": SimpleNamespace(energy_installation=SimpleNamespace(site_ptr=self.site)),
             "handler": SimpleNamespace(
                 lookups=SimpleNamespace(
                     material=Mock(return_value=[self.material]),
                     supply_country=Mock(return_value=[self.country]),
                 )
-            )
+            ),
         }
         self.row = {
             "material": self.material.name,
@@ -88,6 +91,11 @@ class SolidBiomassActionExcelSerializerTest(SimpleTestCase):
 
     def test_converted_quantity_fits_model_precision(self):
         self.assertEqual(self.serialize(quantity="9999999.999999")["quantity"], Decimal("9999999999.999"))
+
+    def test_site_is_fixed_to_importing_entity_installation(self):
+        attrs = self.serialize(site="Autre site")
+
+        self.assertIs(attrs["site"], self.site)
 
     def test_rejects_invalid_values(self):
         for field, value in (
@@ -204,6 +212,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
 
     def setUp(self):
         self.entity = Entity.objects.create(name="Chaufferie", entity_type=Entity.SOLID_BIOMASS_ENERGY_PRODUCER)
+        self.installation = EnergyInstallationFactory(producer=self.entity)
         setup_current_user(self, "biomass@carbure.local", "Tester", "password", [(self.entity, "RW")])
         self.query = {"entity_id": self.entity.pk, "industry": Industry.SOLID_BIOMASS}
         self.material = MaterialFactory(name="Plaquettes forestières", tags=[(Tag.INDUSTRY, Industry.SOLID_BIOMASS)])
@@ -319,6 +328,7 @@ class SolidBiomassActionExcelViewTest(TestCase):
             self.assertEqual(action.type, Action.CONSUME)
             self.assertEqual(action.status, ActionStatus.PENDING)
             self.assertEqual(action.holder, self.entity)
+            self.assertEqual(action.site, self.installation.site_ptr)
             self.assertEqual(action.quantity, Decimal("12345.678"))
             self.assertEqual(action.working_date, date(2026, 12, 31))
             self.assertEqual(action.supply_country.code_pays, "FR")

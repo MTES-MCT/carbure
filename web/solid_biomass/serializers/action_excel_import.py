@@ -134,4 +134,5 @@ class SolidBiomassActionExcelImportSerializer(ActionExcelImportSerializer):
         attrs["quantity"] *= 1000
         attrs["working_date"] = date(attrs.pop("delivery_year"), 12, 31)
         attrs["type"] = Action.CONSUME
+        attrs["site"] = self.context["entity"].energy_installation.site_ptr
         return attrs
