@@ -6,24 +6,23 @@ import { Action } from "traceability/types"
 
 export const GhgReductionCell = ({ action }: { action: Action }) => {
   const { t } = useTranslation()
+  const heat = action.ghg_reduction_heat
+  const electricity = action.ghg_reduction_electricity
 
-  const heatLabel = action.ghg_reduction_heat
-    ? `${t("Chaleur")} : ${formatReduction(action.ghg_reduction_heat)}`
-    : ""
+  if (heat == null || electricity == null) {
+    return <Cell text={formatReduction(heat ?? electricity)} />
+  }
 
-  const electricityLabel = action.ghg_reduction_electricity
-    ? `${t("Électricité")} : ${formatReduction(action.ghg_reduction_electricity)}`
-    : ""
-
-  if (!heatLabel && !electricityLabel) return <Cell text="-" />
+  const heatLabel = `${t("Chaleur")} : ${formatReduction(heat)}`
+  const electricityLabel = `${t("Électricité")} : ${formatReduction(electricity)}`
 
   return (
     <Cell
-      tooltipText={[heatLabel, electricityLabel].filter(Boolean).join(" / ")}
+      tooltipText={`${heatLabel} / ${electricityLabel}`}
       text={
         <>
-          {heatLabel && <span>{heatLabel}</span>}
-          {electricityLabel && <span>{electricityLabel}</span>}
+          <span>{heatLabel}</span>
+          <span>{electricityLabel}</span>
         </>
       }
     />
