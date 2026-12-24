@@ -25,4 +25,11 @@ class ExcelTemplateActionMixin:
 
         serializer = request.handler.excel_import_serializer_class(context=self.get_serializer_context())
 
-        return ExcelResponse(generate_template(serializer.excel_fields, serializer.template_title))
+        return ExcelResponse(
+            generate_template(
+                serializer.excel_fields,
+                serializer.template_title,
+                reference_sheets=serializer.Meta.reference_sheets,
+                context=serializer.context,
+            )
+        )

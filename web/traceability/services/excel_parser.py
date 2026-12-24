@@ -2,8 +2,7 @@
 
 from openpyxl import load_workbook
 
-from core.import_export_template import DATA_START_ROW_WITH_COMMENTS, get_data_start_row
-from traceability.services.excel_template import build_template_columns
+from core.excel_template import DATA_START_ROW_WITH_COMMENTS, build_template_columns, get_data_start_row
 
 
 class ExcelParseError(ValueError):

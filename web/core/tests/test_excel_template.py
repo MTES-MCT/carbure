@@ -3,7 +3,7 @@ import os
 from django.test import SimpleTestCase
 from openpyxl import load_workbook
 
-from core.import_export_template import (
+from core.excel_template import (
     DATA_START_ROW,
     DATA_START_ROW_WITH_COMMENTS,
     HEADER_ROW,

@@ -3,26 +3,8 @@
 from django.utils.encoding import force_str
 from rest_framework import serializers
 
-from core.import_export_template import create_import_template
+from core.excel_template import build_serialized_sheet, build_template_columns, create_import_template
 from core.serializer_fields import LabelChoiceField
-
-
-def build_template_columns(fields):
-    columns = []
-    headers = set()
-    for name, field in fields.items():
-        header = force_str(field.label or name)
-        if header in headers:
-            raise ValueError("Excel field labels must be unique.")
-        headers.add(header)
-        columns.append(
-            {
-                "header": header,
-                "comment": force_str(field.help_text or ""),
-                "background": field.style.get("background"),
-            }
-        )
-    return columns
 
 
 def get_field_options(field):
@@ -35,8 +17,13 @@ def get_field_options(field):
     return []
 
 
-def generate_template(fields, title):
+def generate_template(fields, title, reference_sheets=(), context=None):
     columns = build_template_columns(fields)
     for column, field in zip(columns, fields.values()):
         column["options"] = get_field_options(field)
-    return create_import_template(title, columns, indent=1, data_row_height=18, valign="vcenter")
+
+    sheets = []
+    for serializer_class in reference_sheets:
+        serializer = serializer_class(serializer_class.Meta.source.all(), many=True, context=context)
+        sheets.append(build_serialized_sheet(serializer_class.Meta.sheet_title, serializer))
+    return create_import_template(title, columns, indent=1, data_row_height=18, valign="vcenter", reference_sheets=sheets)

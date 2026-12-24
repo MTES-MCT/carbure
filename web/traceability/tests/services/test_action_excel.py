@@ -1,10 +1,76 @@
-from django.test import TestCase
+from io import BytesIO
+from unittest.mock import Mock
+
+import xlsxwriter
+from django.test import SimpleTestCase, TestCase
 from openpyxl import load_workbook
 from rest_framework import serializers
 
+from core.excel_template import build_serialized_sheet, write_data_sheet
 from traceability.services.excel_parser import ExcelParseError, parse_file
 from traceability.services.excel_template import generate_template
 from traceability.tests.excel import GENERIC_ROW, GenericExcelHandler, fill_action_template
+
+
+class ReferenceSheetTemplateTest(SimpleTestCase):
+    def test_serialized_sheet_can_be_written_to_a_workbook(self):
+        class ExportSerializer(serializers.Serializer):
+            name = serializers.CharField(label="Nom")
+            quantity = serializers.IntegerField(label="Quantité")
+
+        serializer = ExportSerializer([{"name": "Bois", "quantity": 42}], many=True)
+        output = BytesIO()
+        workbook = xlsxwriter.Workbook(output, {"in_memory": True})
+        write_data_sheet(workbook, build_serialized_sheet("Export", serializer), indent=1)
+        workbook.close()
+        output.seek(0)
+        result = load_workbook(output)
+        self.addCleanup(result.close)
+
+        self.assertEqual(list(result["Export"].values), [("Nom", "Quantité"), ("Bois", 42)])
+        self.assertEqual(result["Export"]["A2"].alignment.indent, 1)
+
+    def test_reference_sheets_have_styled_headers_and_serialized_rows(self):
+        class FuelsSerializer(serializers.Serializer):
+            name = serializers.CharField(label="Nom", help_text="Nom du combustible")
+            category = serializers.CharField(label="Catégorie", allow_null=True)
+            waste = serializers.BooleanField(label="Déchet")
+
+            class Meta:
+                sheet_title = "Combustibles"
+                source = Mock(
+                    all=Mock(
+                        return_value=[
+                            {"name": "Bois", "category": "Forêt", "waste": False},
+                            {"name": "=texte", "category": None, "waste": True},
+                        ]
+                    )
+                )
+
+        class SitesSerializer(serializers.Serializer):
+            name = serializers.CharField(label="Site")
+
+            class Meta:
+                sheet_title = "Sites"
+                source = Mock(all=Mock(return_value=[{"name": "Chaufferie"}]))
+
+        with generate_template(
+            {"name": serializers.CharField(label="Nom")}, "Actions", [FuelsSerializer, SitesSerializer]
+        ) as file_handle:
+            workbook = load_workbook(file_handle)
+        self.addCleanup(workbook.close)
+
+        self.assertEqual(workbook.sheetnames, ["Actions", "References", "Combustibles", "Sites"])
+        self.assertEqual(
+            list(workbook["Combustibles"].values),
+            [("Nom", "Catégorie", "Déchet"), ("Bois", "Forêt", False), ("=texte", None, True)],
+        )
+        self.assertEqual(workbook["Combustibles"]["A3"].data_type, "s")
+        self.assertEqual(workbook["Sites"]["A1"].value, "Site")
+        self.assertEqual(workbook["Sites"]["A2"].value, "Chaufferie")
+        self.assertEqual(workbook["Combustibles"]["A1"].alignment.indent, workbook["Actions"]["A1"].alignment.indent)
+        self.assertTrue(workbook["Combustibles"]["A1"].font.bold)
+        self.assertEqual(workbook["Combustibles"]["A2"].alignment.indent, 1)
 
 
 class ActionExcelTemplateTest(TestCase):

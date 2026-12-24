@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from core.excel import ExcelColor
-from core.import_export_template import get_data_start_row
+from core.excel_template import build_template_columns, get_data_start_row
 from core.serializer_fields import LabelChoiceField
 from core.serializer_validators import UniqueInListSerializer
 from traceability.models import Action
@@ -17,7 +17,6 @@ from traceability.serializers.fields import (
     TruncatingDecimalField,
 )
 from traceability.services.action_excel_import import create_actions_from_excel
-from traceability.services.excel_template import build_template_columns
 
 MaterialField = partial(
     LookupSlugRelatedField,
