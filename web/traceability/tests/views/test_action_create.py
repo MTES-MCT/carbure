@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.relations import PrimaryKeyRelatedField
 from rest_framework.test import APIRequestFactory, force_authenticate
 from rest_framework.validators import UniqueValidator
@@ -14,6 +14,7 @@ from core.tests_utils import setup_current_user
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.handlers.registry import ACTION_HANDLERS
 from traceability.models import Action, ActionStatus, Industry
+from traceability.serializers.action import ActionSerializer
 from traceability.views.action import ActionViewset
 
 
@@ -152,6 +153,16 @@ class ActionCreateIntegrationTest(TestCase):
                 "is_in_europe": country.is_in_europe,
             },
         )
+
+    def test_creation_response_uses_the_handler_serializer(self):
+        class IndustryActionSerializer(ActionSerializer):
+            holder_name = serializers.CharField(source="holder.name", read_only=True)
+
+        with patch.object(GenericActionHandler, "get_serializer_class", return_value=IndustryActionSerializer):
+            response = self.post(self.payload)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["holder_name"], self.holder.name)
 
     def test_creates_action_with_null_supply_country(self):
         response = self.post({**self.payload, "supply_country": None})

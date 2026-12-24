@@ -1,8 +1,10 @@
 from django.test import SimpleTestCase, TestCase
 
+from traceability.filters import ActionFilter
 from traceability.handlers.action import ActionIndustryHandler
 from traceability.handlers.registry import get_action_handler
 from traceability.models import Action, Industry
+from traceability.serializers.action import ActionSerializer
 from traceability.serializers.consumption import ConsumptionSerializer
 from traceability.serializers.transfer import TransferSerializer
 
@@ -12,6 +14,10 @@ class GenericActionHandler(ActionIndustryHandler):
 
 
 class ActionCreationSerializersTest(SimpleTestCase):
+    def test_industry_inherits_default_action_classes(self):
+        self.assertIs(GenericActionHandler.get_serializer_class(), ActionSerializer)
+        self.assertIs(GenericActionHandler.get_filterset_class(), ActionFilter)
+
     def test_industry_inherits_default_serializer(self):
         self.assertIs(GenericActionHandler.get_action_creation_serializers()[Action.CONSUME], ConsumptionSerializer)
 

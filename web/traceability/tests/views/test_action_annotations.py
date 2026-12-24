@@ -20,8 +20,6 @@ from traceability.serializers.action import ActionSerializer
 from traceability.views.action import ActionViewset
 
 
-# Temporary API fields exercise the extension without adding biomass fields to
-# the shared serializer or filterset.
 class AnnotatedActionSerializer(ActionSerializer):
     ghg_reduction_heat = serializers.DecimalField(max_digits=24, decimal_places=2, read_only=True, allow_null=True)
     ghg_reduction_electricity = serializers.DecimalField(max_digits=24, decimal_places=2, read_only=True, allow_null=True)
@@ -33,6 +31,21 @@ class AnnotatedActionFilter(ActionFilter):
 
 
 class AnnotationHookTest(SimpleTestCase):
+    def test_view_uses_default_classes_without_a_handler(self):
+        view = ActionViewset()
+        view.request = SimpleNamespace()
+
+        self.assertIs(view.get_serializer_class(), ActionSerializer)
+        self.assertIs(view.get_filterset_class(), ActionFilter)
+
+    def test_view_uses_handler_classes(self):
+        view = ActionViewset()
+        view.request = SimpleNamespace(handler=SolidBiomassActionHandler())
+
+        self.assertIs(view.get_serializer_class(), SolidBiomassActionHandler.get_serializer_class())
+        with patch.object(SolidBiomassActionHandler, "get_filterset_class", return_value=AnnotatedActionFilter):
+            self.assertIs(view.get_filterset_class(), AnnotatedActionFilter)
+
     def test_default_hook_returns_the_original_queryset(self):
         queryset = Action.unannotated.all()
         self.assertIs(ActionIndustryHandler.enrich_queryset(queryset), queryset)
@@ -80,8 +93,10 @@ class ActionViewsetAnnotationTest(TestCase):
         self.outsider = ActionFactory.create(industry=Industry.SOLID_BIOMASS)
         self.other_industry = ActionFactory.create(holder=self.entity, industry=Industry.H2)
         self.query = {"entity_id": self.entity.pk, "industry": Industry.SOLID_BIOMASS}
-        self.enterContext(patch.object(ActionViewset, "serializer_class", AnnotatedActionSerializer))
-        self.enterContext(patch.object(ActionViewset, "filterset_class", AnnotatedActionFilter))
+        self.enterContext(
+            patch.object(SolidBiomassActionHandler, "get_serializer_class", return_value=AnnotatedActionSerializer)
+        )
+        self.enterContext(patch.object(SolidBiomassActionHandler, "get_filterset_class", return_value=AnnotatedActionFilter))
 
     def test_annotation_runs_after_access_scoping(self):
         scoped_ids = []
@@ -134,6 +149,14 @@ class ActionViewsetAnnotationTest(TestCase):
     def test_head_supports_the_same_annotation_filters(self):
         response = self.client.head(reverse("traceability-action-list"), {**self.query, "min_reduction": 90})
         self.assertEqual(response.status_code, 200)
+
+    def test_filter_options_include_handler_filters(self):
+        response = self.client.get(
+            reverse("traceability-action-filters"), {**self.query, "filter": "min_reduction", "min_reduction": 95}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([value.quantize(Decimal("0.01")) for value in response.data], [Decimal("85.29"), Decimal("93.75")])
 
     def test_page_enrichment_preserves_order_and_industry_values(self):
         queryset = SolidBiomassActionHandler.enrich_queryset(Action.objects.filter(pk__in=[self.lot.pk, self.better_lot.pk]))

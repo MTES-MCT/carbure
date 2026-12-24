@@ -3,7 +3,9 @@ from collections.abc import Callable
 import traceability.handlers.lookups as default_lookups
 from core.models import Entity
 from core.permissions import HasEntityReadRights, HasEntityWriteRights
+from traceability.filters import ActionFilter
 from traceability.models import Action
+from traceability.serializers.action import ActionSerializer
 from traceability.serializers.consumption import ConsumptionSerializer
 from traceability.serializers.transfer import TransferSerializer
 
@@ -30,6 +32,14 @@ class ActionIndustryHandler:
     read_permission = HasEntityReadRights
     write_permission = HasEntityWriteRights
     admin_permission = None
+
+    @classmethod
+    def get_serializer_class(cls):
+        return ActionSerializer
+
+    @classmethod
+    def get_filterset_class(cls):
+        return ActionFilter
 
     @classmethod
     def get_action_creation_serializers(cls):

@@ -84,10 +84,18 @@ class ActionViewset(
     pagination_class = ActionPagination
     search_fields = ["holder__name", "material__name", "carbure_id", "pos_id"]
 
-    def get_permissions(self):
+    def get_handler(self):
         # prevent DRF from raising an exception when generating the schema
-        handler = getattr(self.request, "handler", None) or ActionIndustryHandler()
-        return handler.get_permissions(self.action)
+        return getattr(self.request, "handler", None) or ActionIndustryHandler()
+
+    def get_permissions(self):
+        return self.get_handler().get_permissions(self.action)
+
+    def get_serializer_class(self):
+        return self.get_handler().get_serializer_class()
+
+    def get_filterset_class(self):
+        return self.get_handler().get_filterset_class()
 
     def get_queryset(self):
         queryset = self.scope_queryset(self.queryset)
@@ -178,7 +186,7 @@ class ActionViewset(
 
         action = self.enrich_actions([action])[0]
 
-        return Response(ActionSerializer(action, context=context).data, status=status.HTTP_201_CREATED)
+        return Response(self.get_serializer(action).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(
         request=ActionStatusAuthorizationSerializer,
