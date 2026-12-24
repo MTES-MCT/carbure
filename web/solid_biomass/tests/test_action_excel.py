@@ -322,6 +322,8 @@ class SolidBiomassActionExcelViewTest(TestCase):
         )
         self.assertEqual(fuels["A1"].alignment.indent, sheet["A1"].alignment.indent)
         self.assertEqual(fuels["A1"].font.bold, sheet["A1"].font.bold)
+        self.assertAlmostEqual(fuels.column_dimensions["C"].width, 80.7109375)
+        self.assertAlmostEqual(fuels.column_dimensions["D"].width, 50.7109375)
 
     def test_import_stores_consumptions_in_kilograms_without_pos_ids(self):
         for _ in range(2):

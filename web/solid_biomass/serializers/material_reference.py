@@ -6,10 +6,14 @@ from traceability.models.material_tag import T, Tag
 
 
 class MaterialReferenceSerializer(serializers.ModelSerializer[Material]):
-    name = serializers.CharField(label="Nom")
-    category = serializers.CharField(source="classification.category", label="Catégorie", allow_null=True)
-    description = serializers.CharField(label="Description")
-    red_material = serializers.CharField(source="red_material.code", label="Référentiel RED", allow_null=True)
+    name = serializers.CharField(label="Nom", style={"width": 50})
+    category = serializers.CharField(
+        source="classification.category", label="Catégorie", allow_null=True, style={"width": 50}
+    )
+    description = serializers.CharField(label="Description", style={"width": 80})
+    red_material = serializers.CharField(
+        source="red_material.code", label="Référentiel RED", allow_null=True, style={"width": 50}
+    )
     is_waste_or_residue = serializers.BooleanField(label="Déchet ou résidu")
 
     class Meta:
