@@ -10,7 +10,7 @@ export { PathsApiTraceabilityActionsGetParametersQueryIndustry as ActionIndustry
 import { QueryBuilder } from "common/hooks/query-builder-2"
 import { apiTypes } from "common/services/api-fetch.types"
 
-export type Action = apiTypes["Action"]
+export type Action = apiTypes["ActionSchema"]
 export type ActionCreateRequest = apiTypes["ActionCreateRequestRequest"]
 export type InheritedFieldKey = keyof Action["inherited_fields"]
 export type ActionTotalEmissions = NonNullable<Action["total_emissions"]>

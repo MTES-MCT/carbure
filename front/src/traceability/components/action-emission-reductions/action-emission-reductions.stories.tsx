@@ -32,6 +32,8 @@ const action: Action = {
   quantity_available: "100.000",
   created_at: "2026-12-22T10:00:00Z",
   working_date: "2026-12-22",
+  ghg_reduction_electricity: null,
+  ghg_reduction_heat: null,
   inherited_fields: { previous_material: null, origin_material: null },
   total_emissions: {
     ei: "121.0000000000",
