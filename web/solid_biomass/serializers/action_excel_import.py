@@ -8,6 +8,7 @@ from rest_framework import serializers
 from core.excel import ExcelColor
 from core.serializer_fields import LabelChoiceField
 from core.serializers import check_fields_required
+from solid_biomass.serializers.material_reference import MaterialReferenceSerializer
 from solid_biomass.services.emissions import EMISSION_FIELDS, get_default_emissions
 from traceability.models import Action, ActionStatus
 from traceability.serializers.excel import (
@@ -90,6 +91,9 @@ class SolidBiomassActionExcelImportSerializer(ActionExcelImportSerializer):
     class Meta(ActionExcelImportSerializer.Meta):
         template_title = "Lots de biomasse solide"
         initial_status = ActionStatus.PENDING
+        reference_sheets = [
+            MaterialReferenceSerializer,
+        ]
         fields = [
             "material",
             "quantity",

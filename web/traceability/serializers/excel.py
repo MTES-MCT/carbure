@@ -235,6 +235,7 @@ class ActionExcelImportSerializer(serializers.ModelSerializer):
         model = Action
         template_title = "Actions"
         list_serializer_class = ActionExcelImportListSerializer
+        reference_sheets = []
 
     @property
     def template_title(self):
