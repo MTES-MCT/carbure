@@ -59,13 +59,14 @@ def setup_materials() -> tuple[Material, Material, Material]:
 
 def setup_lots(producer: Entity, installation: EnergyInstallation) -> None:
     materials = setup_materials()
+    supply_country = setup_france()
     year = date.today().year
-    for number, material, quantity, distance, working_date in (
-        (1, materials[0], "125000.000", 45, date(year, 1, 15)),
-        (2, materials[1], "84000.000", 120, date(year, 2, 20)),
-        (3, materials[2], "210000.000", 320, date(year, 3, 10)),
-        (4, materials[0], "67000.000", 75, date(year, 4, 5)),
-        (5, materials[1], "95000.000", 180, date(year - 1, 11, 12)),
+    for number, material, quantity, distance_min, distance_max, working_date in (
+        (1, materials[0], "125000.000", 1, 500, date(year, 1, 15)),
+        (2, materials[1], "84000.000", 500, 2500, date(year, 2, 20)),
+        (3, materials[2], "210000.000", 2500, 10000, date(year, 3, 10)),
+        (4, materials[0], "67000.000", 10000, None, date(year, 4, 5)),
+        (5, materials[1], "95000.000", 1, 500, date(year - 1, 11, 12)),
     ):
         ActionFactory(
             pos_id=f"SB-DEMO-LOT-{number:03d}",
@@ -75,8 +76,10 @@ def setup_lots(producer: Entity, installation: EnergyInstallation) -> None:
             material=material,
             quantity=Decimal(quantity),
             site=installation,
+            supply_country=supply_country,
             shipping_date=working_date,
-            shipping_distance_max=distance,
+            shipping_distance_min=distance_min,
+            shipping_distance_max=distance_max,
             shipping_method=Action.ROAD,
             working_date=working_date,
         )
